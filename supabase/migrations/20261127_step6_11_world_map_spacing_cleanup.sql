@@ -395,8 +395,7 @@ BEGIN
 
   UPDATE public.player_profiles
   SET map_x = p_target_x,
-      map_y = p_target_y,
-      updated_at = v_now
+      map_y = p_target_y
   WHERE id = v_user_id OR user_id = v_user_id;
 
   v_result := jsonb_build_object(

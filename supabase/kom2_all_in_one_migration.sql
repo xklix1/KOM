@@ -17387,12 +17387,13 @@ BEGIN
     v_used_ticket := true;
     v_bullion_cost := 0;
     IF v_bag.quantity = 1 THEN
-      DELETE FROM public.player_bag_items WHERE id = v_bag.id;
+      DELETE FROM public.player_bag_items
+      WHERE user_id = v_user_id AND item_key = 'city_relocate';
     ELSE
       UPDATE public.player_bag_items
       SET quantity = quantity - 1,
           updated_at = v_now
-      WHERE id = v_bag.id;
+      WHERE user_id = v_user_id AND item_key = 'city_relocate';
     END IF;
   ELSE
     v_bullion_cost := 150;
@@ -17456,8 +17457,7 @@ BEGIN
 
   UPDATE public.player_profiles
   SET map_x = p_target_x,
-      map_y = p_target_y,
-      updated_at = v_now
+      map_y = p_target_y
   WHERE id = v_user_id OR user_id = v_user_id;
 
   v_result := jsonb_build_object(
