@@ -1,0 +1,230 @@
+name: iOS IPA Cloud Build & Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      export_method:
+        description: "IPA export method when Apple signing secrets are configured"
+        required: false
+        default: "ad-hoc"
+        type: choice
+        options:
+          - ad-hoc
+          - development
+          - app-store-connect
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality_gates:
+    name: Analyze & Test Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.8"
+          channel: "stable"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run full Flutter test suite
+        run: flutter test
+
+  build_and_verify_ios:
+    name: Build iOS & Verify IPA
+    runs-on: macos-latest
+    needs: quality_gates
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.8"
+          channel: "stable"
+          cache: true
+
+      - name: Validate Supabase Secrets & Write .env
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing required GitHub Secrets: SUPABASE_URL and SUPABASE_ANON_KEY. Add them in Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          cat <<EOF > .env
+          SUPABASE_URL=$SUPABASE_URL
+          SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+          EOF
+          chmod 600 .env
+
+      - name: Precache iOS artifacts & get packages
+        run: |
+          flutter precache --ios
+          flutter pub get
+
+      - name: Build ARM64 iOS Release (.app)
+        run: |
+          flutter build ios --release --no-codesign --dart-define-from-file=.env
+          test -d build/ios/iphoneos/Runner.app
+          lipo -info build/ios/iphoneos/Runner.app/Runner
+          echo "Release Runner.app size:"
+          du -sh build/ios/iphoneos/Runner.app
+
+      - name: Package Unsigned IPA (for Sideloadly / AltStore / Manual Signing)
+        run: |
+          rm -rf build/ipa_staging build/kom-unsigned.ipa
+          mkdir -p build/ipa_staging/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa_staging/Payload/
+          (cd build/ipa_staging && zip -r -y ../kom-unsigned.ipa Payload)
+          test -f build/kom-unsigned.ipa
+          unzip -t build/kom-unsigned.ipa | tail -n 5
+          ls -lh build/kom-unsigned.ipa
+
+      - name: Build iOS Simulator Debug App & Verify Runtime Boot
+        run: |
+          flutter build ios --simulator --debug --dart-define-from-file=.env
+          test -d build/ios/iphonesimulator/Runner.app
+
+          SIM_UDID=$(python3 - <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]).decode())
+          chosen = None
+          for runtime, devs in sorted(data.get("devices", {}).items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      chosen = d["udid"]
+                      print(f"Selected simulator: {d['name']} ({runtime}) [{chosen}]", file=sys.stderr, flush=True)
+                      break
+              if chosen:
+                  break
+          if not chosen:
+              raise SystemExit("No available iPhone simulator found")
+          print(chosen)
+          PY
+          )
+
+          xcrun simctl boot "$SIM_UDID"
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+
+          mkdir -p build/ios_verify
+          xcrun simctl launch --terminate-running-process "$SIM_UDID" com.kom.kom > build/ios_verify/launch.log 2>&1
+          sleep 8
+
+          RUNNING=$(xcrun simctl spawn "$SIM_UDID" launchctl list | grep "com.kom.kom" || true)
+          echo "Launchctl status: $RUNNING" | tee -a build/ios_verify/launch.log
+          if [ -z "$RUNNING" ]; then
+            echo "::error::App process com.kom.kom exited unexpectedly after launch!"
+            ls -la ~/Library/Logs/DiagnosticReports/ | tee -a build/ios_verify/launch.log || true
+            exit 1
+          fi
+
+          # Capture screenshot & syslog slice as proof of live UI startup
+          xcrun simctl io "$SIM_UDID" screenshot build/ios_verify/simulator_launch.png || true
+          xcrun simctl shutdown "$SIM_UDID" || true
+
+      - name: Build Signed IPA (when Apple Signing Secrets are configured)
+        id: signed_ipa
+        if: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_PROVISION_PROFILE_BASE64 != '' }}
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          EXPORT_METHOD: ${{ github.event.inputs.export_method || 'ad-hoc' }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          P12_PATH="$RUNNER_TEMP/cert.p12"
+
+          echo "$IOS_P12_BASE64" | base64 --decode > "$P12_PATH"
+          echo "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$P12_PATH" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          PP_PLIST="$RUNNER_TEMP/profile.plist"
+          security cms -D -i "$PP_PATH" > "$PP_PLIST"
+          PP_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$PP_PLIST")
+          TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print TeamIdentifier:0" "$PP_PLIST")
+          cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/"$PP_UUID".mobileprovision
+
+          cat <<EOF > "$RUNNER_TEMP/ExportOptions.plist"
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>$EXPORT_METHOD</string>
+            <key>teamID</key>
+            <string>$TEAM_ID</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.kom.kom</key>
+              <string>$PP_UUID</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+          flutter build ipa --release \
+            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
+            --dart-define-from-file=.env
+
+          ls -lh build/ios/ipa/
+
+      - name: Cleanup Temporary Keychain & Secrets
+        if: always()
+        run: |
+          rm -f .env
+          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
+
+      - name: Upload Verification Logs & Screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-verify-logs
+          path: build/ios_verify/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: kom-ios-unsigned-ipa
+          path: build/kom-unsigned.ipa
+          retention-days: 14
+
+      - name: Upload Signed IPA
+        if: steps.signed_ipa.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kom-ios-signed-ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 14

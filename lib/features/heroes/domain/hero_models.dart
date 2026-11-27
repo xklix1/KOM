@@ -1,0 +1,369 @@
+import 'package:kom/features/combat/domain/combat_catalog.dart';
+import 'package:kom/features/heroes/domain/hero_catalog.dart';
+
+class PlayerHero {
+  const PlayerHero({
+    required this.heroKey,
+    this.isUnlocked = false,
+    this.level = 1,
+    this.xp = 0,
+    this.stars = 1,
+    this.shards = 0,
+    this.garrisonSlot,
+    this.serverXpToNext,
+    this.serverNextStarShards,
+  });
+
+  final String heroKey;
+  final bool isUnlocked;
+  final int level;
+  final int xp;
+  final int stars;
+  final int shards;
+  final int? garrisonSlot;
+  final int? serverXpToNext;
+  final int? serverNextStarShards;
+
+  HeroDefinition get definition => HeroCatalog.byKey(heroKey);
+
+  bool get isGarrison => garrisonSlot != null && garrisonSlot! >= 1;
+
+  bool get isMaxLevel => level >= HeroCatalog.maxLevel;
+
+  bool get isMaxStars => stars >= HeroCatalog.maxStars;
+
+  int get xpToNext => serverXpToNext ?? HeroCatalog.xpToNextLevel(level);
+
+  int get nextStarShardCost =>
+      serverNextStarShards ?? HeroCatalog.starUpShardCost(stars);
+
+  int get requiredShardsForNextAction =>
+      isUnlocked ? nextStarShardCost : definition.recruitShards;
+
+  int availableShards(int genericShards) => shards + genericShards;
+
+  bool canRecruit(int genericShards) =>
+      !isUnlocked && availableShards(genericShards) >= definition.recruitShards;
+
+  bool canStarUp(int genericShards) =>
+      isUnlocked && !isMaxStars && availableShards(genericShards) >= nextStarShardCost;
+
+  int get powerScore => isUnlocked ? (level * 45) + (stars * 180) : 0;
+
+  Map<String, int> activeBonusesMap() {
+    if (!isUnlocked) {
+      return const <String, int>{};
+    }
+    final Map<String, int> out = <String, int>{};
+    for (final HeroSkillSpec skill in definition.skills) {
+      final int val = skill.bpsAt(
+        level: level,
+        stars: stars,
+        isUnlocked: isUnlocked,
+      );
+      if (val != 0) {
+        out[skill.statKey] = (out[skill.statKey] ?? 0) + val;
+      }
+    }
+    return out;
+  }
+
+  PlayerHero copyWith({
+    bool? isUnlocked,
+    int? level,
+    int? xp,
+    int? stars,
+    int? shards,
+    int? garrisonSlot,
+    bool clearGarrisonSlot = false,
+  }) {
+    return PlayerHero(
+      heroKey: heroKey,
+      isUnlocked: isUnlocked ?? this.isUnlocked,
+      level: level ?? this.level,
+      xp: xp ?? this.xp,
+      stars: stars ?? this.stars,
+      shards: shards ?? this.shards,
+      garrisonSlot: clearGarrisonSlot ? null : (garrisonSlot ?? this.garrisonSlot),
+    );
+  }
+
+  factory PlayerHero.fromJson(Map<Object?, Object?> raw) {
+    final String key = HeroCatalog.normalizeHeroKey(
+      _readString(raw, const <String>['hero_key']) ?? 'hero_infantry_tariq',
+    );
+    final int lvl = (_readInt(raw, const <String>['level']) ?? 1)
+        .clamp(1, HeroCatalog.maxLevel);
+    final int st = (_readInt(raw, const <String>['stars']) ?? 1)
+        .clamp(1, HeroCatalog.maxStars);
+    return PlayerHero(
+      heroKey: key,
+      isUnlocked: _readBool(raw, const <String>['is_unlocked']) ??
+          HeroCatalog.byKey(key).isStarter,
+      level: lvl,
+      xp: (_readInt(raw, const <String>['xp']) ?? 0).clamp(0, 999999999),
+      stars: st,
+      shards: (_readInt(raw, const <String>['shards']) ?? 0).clamp(0, 999999),
+      garrisonSlot: _readInt(raw, const <String>['garrison_slot']),
+      serverXpToNext: _readInt(raw, const <String>['xp_to_next']),
+      serverNextStarShards: _readInt(raw, const <String>['next_star_shards']),
+    );
+  }
+
+  static List<PlayerHero> starterRoster() {
+    return HeroCatalog.heroes.map((HeroDefinition def) {
+      return PlayerHero(
+        heroKey: def.heroKey,
+        isUnlocked: def.isStarter,
+        level: 1,
+        xp: 0,
+        stars: 1,
+        shards: 0,
+        garrisonSlot: def.isStarter ? 1 : null,
+      );
+    }).toList();
+  }
+}
+
+final class HeroBonusesCalculator {
+  const HeroBonusesCalculator._();
+
+  static Map<String, int> aggregateForHeroes(List<PlayerHero> heroes) {
+    final Map<String, int> totals = <String, int>{};
+    for (final PlayerHero hero in heroes) {
+      if (!hero.isUnlocked) {
+        continue;
+      }
+      final Map<String, int> map = hero.activeBonusesMap();
+      for (final MapEntry<String, int> entry in map.entries) {
+        totals[entry.key] = (totals[entry.key] ?? 0) + entry.value;
+      }
+    }
+    return totals;
+  }
+
+  static List<PlayerHero> pickGarrisonHeroes(List<PlayerHero> heroes) {
+    final List<PlayerHero> out = heroes
+        .where((PlayerHero h) => h.isUnlocked && h.garrisonSlot != null)
+        .toList();
+    out.sort((PlayerHero a, PlayerHero b) {
+      return (a.garrisonSlot ?? 9).compareTo(b.garrisonSlot ?? 9);
+    });
+    return out;
+  }
+
+  static int totalHeroesPower(List<PlayerHero> heroes) {
+    int total = 0;
+    for (final PlayerHero h in heroes) {
+      total += h.powerScore;
+    }
+    return total;
+  }
+}
+
+class HeroesSnapshot {
+  const HeroesSnapshot({
+    required this.heroes,
+    this.maxMarchHeroes = 2,
+    this.genericShards = 0,
+    this.xpBooksSmall = 0,
+    this.xpBooksLarge = 0,
+    this.busyHeroKeys = const <String>[],
+  });
+
+  final List<PlayerHero> heroes;
+  final int maxMarchHeroes;
+  final int genericShards;
+  final int xpBooksSmall;
+  final int xpBooksLarge;
+  final List<String> busyHeroKeys;
+
+  factory HeroesSnapshot.fromJson(Map<Object?, Object?> raw) {
+    final List<PlayerHero> parsed = <PlayerHero>[];
+    final Object? heroesObj = raw['heroes'];
+    if (heroesObj is List<Object?>) {
+      for (final Object? entry in heroesObj) {
+        if (entry is Map<Object?, Object?>) {
+          parsed.add(PlayerHero.fromJson(entry));
+        }
+      }
+    }
+    parsed.sort((PlayerHero a, PlayerHero b) {
+      return a.definition.sortOrder.compareTo(b.definition.sortOrder);
+    });
+
+    final List<String> busy = <String>[];
+    final Object? busyObj = raw['busy_hero_keys'];
+    if (busyObj is List<Object?>) {
+      for (final Object? item in busyObj) {
+        if (item != null) {
+          final String clean = item.toString().trim().toLowerCase();
+          if (clean.isNotEmpty) {
+            busy.add(clean);
+          }
+        }
+      }
+    }
+
+    return HeroesSnapshot(
+      heroes: parsed.isEmpty ? PlayerHero.starterRoster() : parsed,
+      maxMarchHeroes:
+          (_readInt(raw, const <String>['max_march_heroes']) ?? 2).clamp(2, 5),
+      genericShards:
+          (_readInt(raw, const <String>['generic_shards']) ?? 0).clamp(0, 999999),
+      xpBooksSmall:
+          (_readInt(raw, const <String>['xp_books_small']) ?? 0).clamp(0, 999999),
+      xpBooksLarge:
+          (_readInt(raw, const <String>['xp_books_large']) ?? 0).clamp(0, 999999),
+      busyHeroKeys: busy,
+    );
+  }
+}
+
+class HeroesState {
+  const HeroesState({
+    this.isLoading = false,
+    this.isMutating = false,
+    this.mutatingHeroKey,
+    this.heroes = const <PlayerHero>[],
+    this.maxMarchHeroes = 2,
+    this.genericShards = 0,
+    this.xpBooksSmall = 0,
+    this.xpBooksLarge = 0,
+    this.busyHeroKeys = const <String>[],
+    this.errorMessage,
+    this.feedbackMessage,
+    this.isOffline = false,
+  });
+
+  final bool isLoading;
+  final bool isMutating;
+  final String? mutatingHeroKey;
+  final List<PlayerHero> heroes;
+  final int maxMarchHeroes;
+  final int genericShards;
+  final int xpBooksSmall;
+  final int xpBooksLarge;
+  final List<String> busyHeroKeys;
+  final String? errorMessage;
+  final String? feedbackMessage;
+  final bool isOffline;
+
+  List<PlayerHero> get unlockedHeroes =>
+      heroes.where((PlayerHero h) => h.isUnlocked).toList();
+
+  List<PlayerHero> get garrisonHeroes =>
+      HeroBonusesCalculator.pickGarrisonHeroes(heroes);
+
+  int get totalPower => HeroBonusesCalculator.totalHeroesPower(heroes);
+
+  bool isHeroBusy(String heroKey) =>
+      busyHeroKeys.contains(heroKey.trim().toLowerCase());
+
+  PlayerHero? heroByKey(String heroKey) {
+    final String clean = heroKey.trim().toLowerCase();
+    for (final PlayerHero h in heroes) {
+      if (h.heroKey == clean) {
+        return h;
+      }
+    }
+    return null;
+  }
+
+  List<PlayerHero> filteredByClass(UnitType? unitClass) {
+    if (unitClass == null) {
+      return heroes;
+    }
+    return heroes
+        .where((PlayerHero h) => h.definition.unitClass == unitClass)
+        .toList();
+  }
+
+  HeroesState copyWith({
+    bool? isLoading,
+    bool? isMutating,
+    String? mutatingHeroKey,
+    bool clearMutatingHeroKey = false,
+    List<PlayerHero>? heroes,
+    int? maxMarchHeroes,
+    int? genericShards,
+    int? xpBooksSmall,
+    int? xpBooksLarge,
+    List<String>? busyHeroKeys,
+    String? errorMessage,
+    bool clearErrorMessage = false,
+    String? feedbackMessage,
+    bool clearFeedbackMessage = false,
+    bool? isOffline,
+  }) {
+    return HeroesState(
+      isLoading: isLoading ?? this.isLoading,
+      isMutating: isMutating ?? this.isMutating,
+      mutatingHeroKey:
+          clearMutatingHeroKey ? null : (mutatingHeroKey ?? this.mutatingHeroKey),
+      heroes: heroes ?? this.heroes,
+      maxMarchHeroes: maxMarchHeroes ?? this.maxMarchHeroes,
+      genericShards: genericShards ?? this.genericShards,
+      xpBooksSmall: xpBooksSmall ?? this.xpBooksSmall,
+      xpBooksLarge: xpBooksLarge ?? this.xpBooksLarge,
+      busyHeroKeys: busyHeroKeys ?? this.busyHeroKeys,
+      errorMessage:
+          clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
+      feedbackMessage:
+          clearFeedbackMessage ? null : (feedbackMessage ?? this.feedbackMessage),
+      isOffline: isOffline ?? this.isOffline,
+    );
+  }
+}
+
+Object? _firstPresent(Map<Object?, Object?> raw, List<String> keys) {
+  for (final String key in keys) {
+    if (raw.containsKey(key) && raw[key] != null) {
+      return raw[key];
+    }
+  }
+  return null;
+}
+
+String? _readString(Map<Object?, Object?> raw, List<String> keys) {
+  final Object? value = _firstPresent(raw, keys);
+  if (value == null) {
+    return null;
+  }
+  final String text = value.toString().trim();
+  return text.isEmpty ? null : text;
+}
+
+bool? _readBool(Map<Object?, Object?> raw, List<String> keys) {
+  final Object? value = _firstPresent(raw, keys);
+  if (value is bool) {
+    return value;
+  }
+  if (value is num) {
+    return value != 0;
+  }
+  if (value is String) {
+    final String lower = value.trim().toLowerCase();
+    if (lower == 'true' || lower == '1') {
+      return true;
+    }
+    if (lower == 'false' || lower == '0') {
+      return false;
+    }
+  }
+  return null;
+}
+
+int? _readInt(Map<Object?, Object?> raw, List<String> keys) {
+  final Object? value = _firstPresent(raw, keys);
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.toInt();
+  }
+  if (value is String) {
+    return int.tryParse(value.trim());
+  }
+  return null;
+}

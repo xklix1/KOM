@@ -1,0 +1,129 @@
+workflows:
+  kom-ci-verify:
+    name: KOM Static Analysis & Test Gate
+    max_build_duration: 25
+    instance_type: linux_x2
+    environment:
+      flutter: 3.47.8
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: main
+          include: true
+        - pattern: develop
+          include: true
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Run Flutter analyzer
+        script: flutter analyze
+      - name: Run Flutter test suite
+        script: flutter test
+
+  kom-android-release:
+    name: KOM Android App Bundle (Google Play)
+    max_build_duration: 45
+    instance_type: linux_x2
+    environment:
+      groups:
+        - kom_supabase_prod
+        - kom_android_signing
+      flutter: 3.47.8
+      java: 17
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: v*
+          include: true
+    scripts:
+      - name: Install dependencies
+        script: flutter pub get
+      - name: Verify analyzer and unit tests
+        script: |
+          flutter analyze
+          flutter test
+      - name: Decode Android upload keystore from secret
+        script: |
+          if [ -n "$CM_KEYSTORE_BASE64" ]; then
+            echo "$CM_KEYSTORE_BASE64" | base64 --decode > "$CM_BUILD_DIR/android/upload-keystore.jks"
+            cat <<EOF > "$CM_BUILD_DIR/android/key.properties"
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_BUILD_DIR/android/upload-keystore.jks
+          EOF
+          fi
+      - name: Build obfuscated Android App Bundle
+        script: |
+          flutter build appbundle --release \
+            --obfuscate \
+            --split-debug-info=build/app/outputs/symbols \
+            --build-name="$CM_BUILD_NAME" \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/mapping/release/**
+      - build/app/outputs/symbols/**
+    publishing:
+      google_play:
+        credentials: $GPLAY_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
+
+  kom-ios-release:
+    name: KOM iOS App Store & TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: KOM App Store Connect
+    environment:
+      groups:
+        - kom_supabase_prod
+        - kom_ios_signing
+      flutter: 3.47.8
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: v*
+          include: true
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Verify analyzer and unit tests
+        script: |
+          flutter analyze
+          flutter test
+      - name: Fetch App Store signing files and configure Xcode
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "com.kom.kom" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build obfuscated iOS IPA
+        script: |
+          flutter build ipa --release \
+            --obfuscate \
+            --split-debug-info=build/ios/symbols \
+            --build-name="$CM_BUILD_NAME" \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/symbols/**
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

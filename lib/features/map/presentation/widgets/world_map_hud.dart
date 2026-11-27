@@ -1,0 +1,632 @@
+import 'package:flutter/material.dart';
+import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/conquerors_hud/conquerors_bottom_dock.dart';
+import 'package:kom/core/widgets/conquerors_hud/conquerors_top_hud.dart';
+import 'package:kom/features/boot/domain/boot_models.dart';
+import 'package:kom/features/chat/domain/chat_models.dart';
+import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+class WorldMapHudOverlay extends StatefulWidget {
+  const WorldMapHudOverlay({
+    required this.mapState,
+    required this.isArabic,
+    required this.onBackTap,
+    required this.onCoordPillTap,
+    required this.onJumpToMyHqTap,
+    required this.onJumpToExchangeTap,
+    required this.onZoomInTap,
+    required this.onZoomOutTap,
+    required this.onBookmarksTap,
+    required this.onRefreshTap,
+    required this.onFilterSelected,
+    this.profile,
+    this.onCombatHubTap,
+    this.onRadarSearchTap,
+    this.onMiniMapTap,
+    this.onAllianceTap,
+    this.onProfileTap,
+    this.onVipTap,
+    this.onStoreTap,
+    this.onHeroesTap,
+    this.onBagTap,
+    this.onMailTap,
+    this.onChatTap,
+    this.onResourcesTap,
+    this.onPowerTap,
+    this.latestChatPreview,
+    this.bagBadgeCount = 0,
+    this.homeDirectionRadians,
+    this.homeDistanceTiles,
+    this.activeMarchesCount = 0,
+    this.unreadReportsCount = 0,
+    this.serverNowUtc,
+    super.key,
+  });
+
+  final WorldMapState mapState;
+  final bool isArabic;
+  final VoidCallback onBackTap;
+  final VoidCallback onCoordPillTap;
+  final VoidCallback onJumpToMyHqTap;
+  final VoidCallback onJumpToExchangeTap;
+  final VoidCallback onZoomInTap;
+  final VoidCallback onZoomOutTap;
+  final VoidCallback onBookmarksTap;
+  final VoidCallback onRefreshTap;
+  final ValueChanged<WorldTileType?> onFilterSelected;
+  final PlayerProfile? profile;
+  final VoidCallback? onCombatHubTap;
+  final VoidCallback? onRadarSearchTap;
+  final VoidCallback? onMiniMapTap;
+  final VoidCallback? onAllianceTap;
+  final VoidCallback? onProfileTap;
+  final VoidCallback? onVipTap;
+  final VoidCallback? onStoreTap;
+  final VoidCallback? onHeroesTap;
+  final VoidCallback? onBagTap;
+  final VoidCallback? onMailTap;
+  final VoidCallback? onChatTap;
+  final VoidCallback? onResourcesTap;
+  final VoidCallback? onPowerTap;
+  final ChatMessage? latestChatPreview;
+  final int bagBadgeCount;
+  final double? homeDirectionRadians;
+  final int? homeDistanceTiles;
+  final int activeMarchesCount;
+  final int unreadReportsCount;
+  final DateTime? serverNowUtc;
+
+  @override
+  State<WorldMapHudOverlay> createState() => _WorldMapHudOverlayState();
+}
+
+class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
+  bool _filtersExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isArabic = widget.isArabic;
+    final WorldMapState mapState = widget.mapState;
+    final PlayerProfile? profile = widget.profile;
+    final List<WorldTileType?> filters = <WorldTileType?>[
+      null,
+      WorldTileType.rebelCamp,
+      WorldTileType.playerHq,
+      WorldTileType.oilWell,
+      WorldTileType.mineralMine,
+      WorldTileType.farmland,
+      WorldTileType.powerPlant,
+      WorldTileType.pveFirm,
+    ];
+
+    final bool showHomeIndicator =
+        widget.homeDistanceTiles != null && widget.homeDistanceTiles! >= 4;
+    final DateTime effectiveNowUtc =
+        widget.serverNowUtc ?? DateTime.now().toUtc();
+    final int curStamina = profile?.effectiveStaminaAt(effectiveNowUtc) ?? 120;
+    final int maxStamina = profile?.staminaMax ?? 120;
+
+    return Stack(
+      children: <Widget>[
+        // 1. Unified Conquerors Top HUD
+        PositionedDirectional(
+          top: 0,
+          start: 0,
+          end: 0,
+          child: ConquerorsTopHud(
+            profile: profile,
+            hqLevel: profile?.hqLevel ?? 1,
+            isArabic: isArabic,
+            resourceButtonKey: const Key('map_resource_vault_button'),
+            onProfileTap: widget.onProfileTap ?? () {},
+            onVipTap: widget.onVipTap ?? () {},
+            onStoreTap: widget.onStoreTap ?? () {},
+            onResourcesTap: widget.onResourcesTap,
+            onPowerTap: widget.onPowerTap,
+          ),
+        ),
+
+        // 2. Commander Stamina Bar + Floating Home Direction Indicator
+        PositionedDirectional(
+          top: 80,
+          start: AppSpacing.xs,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Tooltip(
+                message: isArabic
+                    ? 'طاقة القائد لمهاجمة المتمردين (+1 كل 5 دقائق)'
+                    : 'Commander Stamina for Rebel attacks (+1 / 5 min)',
+                child: Container(
+                  key: const Key('map_stamina_pill'),
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.hudPillGradient,
+                    borderRadius: AppRadii.pillRadius,
+                    border: Border.all(
+                      color: AppColors.goldPrimary.withValues(alpha: 0.85),
+                      width: 1.1,
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: AppColors.bgNightSky.withValues(alpha: 0.72),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(
+                        LucideIcons.zap,
+                        size: 14,
+                        color: AppColors.goldBright,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        isArabic
+                            ? 'طاقة $curStamina/$maxStamina'
+                            : 'STA $curStamina/$maxStamina',
+                        style: AppTypography.tabular(
+                          Theme.of(context).textTheme.labelSmall!.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 10.5,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 42,
+                        child: ClipRRect(
+                          borderRadius: AppRadii.pillRadius,
+                          child: LinearProgressIndicator(
+                            value: maxStamina > 0
+                                ? (curStamina / maxStamina).clamp(0.0, 1.0)
+                                : 0.0,
+                            minHeight: 5,
+                            backgroundColor: AppColors.bgNightSky,
+                            color: AppColors.statusSuccess,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (showHomeIndicator) ...<Widget>[
+                const SizedBox(height: 6),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('map_home_direction_pill'),
+                    onTap: widget.onJumpToMyHqTap,
+                    borderRadius: AppRadii.pillRadius,
+                    child: Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AppSpacing.xs,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: AppColors.hudPillGradient,
+                        borderRadius: AppRadii.pillRadius,
+                        border: Border.all(
+                          color:
+                              AppColors.neonTechAccent.withValues(alpha: 0.85),
+                          width: 1.2,
+                        ),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: AppColors.bgNightSky.withValues(alpha: 0.72),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Transform.rotate(
+                            angle: widget.homeDirectionRadians ?? 0.0,
+                            child: const Icon(
+                              LucideIcons.arrowRight,
+                              size: 16,
+                              color: AppColors.neonTechAccent,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isArabic
+                                ? '${widget.homeDistanceTiles} كم · مقري'
+                                : '${widget.homeDistanceTiles} km · My HQ',
+                            style: AppTypography.tabular(
+                              Theme.of(context).textTheme.labelSmall!.copyWith(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // 3. End-Edge Tactical Medallion Rail
+        PositionedDirectional(
+          top: 98,
+          end: AppSpacing.xs,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (widget.onRadarSearchTap != null) ...<Widget>[
+                _HudCircleButton(
+                  key: const Key('map_radar_search_button'),
+                  icon: LucideIcons.radar,
+                  tooltip: isArabic ? 'رادار الموارد' : 'Radar Search',
+                  accentColor: AppColors.neonTechAccent,
+                  onTap: widget.onRadarSearchTap!,
+                ),
+                const SizedBox(height: 4),
+              ],
+              if (widget.onMiniMapTap != null) ...<Widget>[
+                _HudCircleButton(
+                  key: const Key('map_minimap_button'),
+                  icon: LucideIcons.globe,
+                  tooltip: isArabic ? 'خريطة القارة' : 'Continent Mini-Map',
+                  onTap: widget.onMiniMapTap!,
+                ),
+                const SizedBox(height: 4),
+              ],
+              _HudCircleButton(
+                key: const Key('map_bookmarks_button'),
+                icon: LucideIcons.bookmark,
+                tooltip: isArabic ? 'المفضلة والانتقال' : 'Jump & Bookmarks',
+                onTap: widget.onBookmarksTap,
+              ),
+              const SizedBox(height: 4),
+              _HudCircleButton(
+                key: const Key('map_zoom_in_button'),
+                icon: LucideIcons.zoomIn,
+                tooltip: isArabic ? 'تكبير' : 'Zoom In',
+                onTap: widget.onZoomInTap,
+              ),
+              const SizedBox(height: 4),
+              _HudCircleButton(
+                key: const Key('map_zoom_out_button'),
+                icon: LucideIcons.zoomOut,
+                tooltip: isArabic ? 'تصغير' : 'Zoom Out',
+                onTap: widget.onZoomOutTap,
+              ),
+              const SizedBox(height: 4),
+              _HudCircleButton(
+                key: const Key('map_refresh_button'),
+                icon: LucideIcons.refreshCw,
+                tooltip: isArabic ? 'تحديث' : 'Refresh',
+                onTap: widget.onRefreshTap,
+              ),
+            ],
+          ),
+        ),
+
+        // 4. Tactical World Strip + Bottom Unified Conquerors Dock
+        PositionedDirectional(
+          bottom: 0,
+          start: 0,
+          end: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (_filtersExpanded)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 6),
+                  child: Row(
+                    children: filters.map((WorldTileType? type) {
+                      final bool selected = mapState.activeFilter == type;
+                      final Color accent =
+                          type == null ? AppColors.goldBright : type.accentColor;
+                      final String label = type == null
+                          ? (isArabic ? 'الكل' : 'All')
+                          : type.label(isArabic: isArabic);
+                      final IconData icon =
+                          type == null ? LucideIcons.globe : type.icon;
+
+                      return Padding(
+                        padding:
+                            const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                        child: InkWell(
+                          key: Key('map_filter_${type?.key ?? 'all'}'),
+                          onTap: () => widget.onFilterSelected(type),
+                          borderRadius: AppRadii.pillRadius,
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient:
+                                  selected ? null : AppColors.hudPillGradient,
+                              color: selected
+                                  ? accent.withValues(alpha: 0.24)
+                                  : null,
+                              borderRadius: AppRadii.pillRadius,
+                              border: Border.all(
+                                color: selected
+                                    ? accent
+                                    : AppColors.goldPrimary.withValues(alpha: 0.6),
+                                width: selected ? 1.4 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(icon, size: 14, color: accent),
+                                const SizedBox(width: 5),
+                                Text(
+                                  label,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: selected
+                                            ? AppColors.textPrimary
+                                            : AppColors.textSecondary,
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+
+              // Compact World Quick-Jump & Coord Row
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 6),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('map_coord_pill'),
+                        onTap: widget.onCoordPillTap,
+                        borderRadius: AppRadii.pillRadius,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.hudPillGradient,
+                            borderRadius: AppRadii.pillRadius,
+                            border: Border.all(
+                              color:
+                                  AppColors.goldPrimary.withValues(alpha: 0.85),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                LucideIcons.search,
+                                size: 13,
+                                color: AppColors.neonTechAccent,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'K1',
+                                style: AppTypography.coordinates.copyWith(
+                                  fontSize: 11,
+                                  color: AppColors.goldBright,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                mapState.cameraCenter.formatted,
+                                style: AppTypography.coordinates.copyWith(
+                                  fontSize: 12,
+                                ),
+                              ),
+                              if (mapState.isLoadingViewport) ...<Widget>[
+                                const SizedBox(width: 6),
+                                const SizedBox(
+                                  width: 10,
+                                  height: 10,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.6,
+                                    color: AppColors.goldBright,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    _WorldMiniActionPill(
+                      key: const Key('map_jump_my_hq_button'),
+                      icon: LucideIcons.crosshair,
+                      label: isArabic ? 'مقري' : 'My HQ',
+                      accentColor: AppColors.neonTechAccent,
+                      onTap: widget.onJumpToMyHqTap,
+                    ),
+                    _WorldMiniActionPill(
+                      key: const Key('map_jump_exchange_button'),
+                      icon: LucideIcons.crown,
+                      label: isArabic ? 'البورصة' : 'Exchange',
+                      accentColor: AppColors.goldBright,
+                      onTap: widget.onJumpToExchangeTap,
+                    ),
+                    if (widget.onCombatHubTap != null)
+                      _WorldMiniActionPill(
+                        key: const Key('map_combat_hub_button'),
+                        icon: LucideIcons.swords,
+                        label: isArabic ? 'القيادة' : 'Combat',
+                        accentColor: AppColors.statusDanger,
+                        onTap: widget.onCombatHubTap!,
+                      ),
+                    _WorldMiniActionPill(
+                      key: const Key('map_filter_toggle_button'),
+                      icon: LucideIcons.slidersHorizontal,
+                      label: isArabic ? 'فلترة' : 'Filter',
+                      accentColor: _filtersExpanded ||
+                              mapState.activeFilter != null
+                          ? AppColors.goldBright
+                          : AppColors.textSecondary,
+                      onTap: () => setState(
+                        () => _filtersExpanded = !_filtersExpanded,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              ConquerorsBottomDock(
+                isArabic: isArabic,
+                isWorldMap: true,
+                onToggleCityWorldTap: widget.onBackTap,
+                onHeroesTap: widget.onHeroesTap ?? () {},
+                onBagTap: widget.onBagTap ?? () {},
+                onMailTap: widget.onMailTap ?? widget.onCombatHubTap ?? () {},
+                onAllianceTap: widget.onAllianceTap ?? () {},
+                onChatTap: widget.onChatTap ?? () {},
+                latestChatPreview: widget.latestChatPreview,
+                bagBadgeCount: widget.bagBadgeCount,
+                unreadMailCount: widget.unreadReportsCount,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorldMiniActionPill extends StatelessWidget {
+  const _WorldMiniActionPill({
+    required this.icon,
+    required this.label,
+    required this.accentColor,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadii.pillRadius,
+        child: Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 8,
+            vertical: 5,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.hudPanelDark.withValues(alpha: 0.92),
+            borderRadius: AppRadii.pillRadius,
+            border: Border.all(
+              color: accentColor.withValues(alpha: 0.65),
+              width: 1.0,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 13, color: accentColor),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10.5,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HudCircleButton extends StatelessWidget {
+  const _HudCircleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.accentColor = AppColors.goldBright,
+    super.key,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 34,
+            height: 34,
+            padding: const EdgeInsetsDirectional.all(1.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.goldBevelGradient,
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: AppColors.bgNightSky.withValues(alpha: 0.72),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppColors.medallionSurfaceGradient,
+              ),
+              child: Icon(icon, size: 16, color: accentColor),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

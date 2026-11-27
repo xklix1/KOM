@@ -1,0 +1,431 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flame/game.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/time_sync/server_time_service.dart';
+import 'package:kom/core/widgets/kom_offline_banner.dart';
+import 'package:kom/core/widgets/kom_skeleton.dart';
+import 'package:kom/features/alliance/application/alliance_controller.dart';
+import 'package:kom/features/bag/application/bag_controller.dart';
+import 'package:kom/features/boot/application/boot_controller.dart';
+import 'package:kom/features/boot/domain/boot_models.dart';
+import 'package:kom/features/chat/application/chat_controller.dart';
+import 'package:kom/features/combat/application/combat_controller.dart';
+import 'package:kom/features/combat/domain/combat_models.dart';
+import 'package:kom/features/hq/application/hq_controller.dart';
+import 'package:kom/features/hq/presentation/widgets/resource_vault_exchange_sheet.dart';
+import 'package:kom/features/map/application/world_map_controller.dart';
+import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:kom/features/map/presentation/flame/world_map_flame_game.dart';
+import 'package:kom/features/map/presentation/widgets/coordinate_jump_sheet.dart';
+import 'package:kom/features/map/presentation/widgets/world_map_hud.dart';
+import 'package:kom/features/map/presentation/widgets/world_map_radar_sheet.dart';
+import 'package:kom/features/map/presentation/widgets/world_minimap_dialog.dart';
+import 'package:kom/features/map/presentation/widgets/world_tile_detail_sheet.dart';
+
+class WorldMapScreen extends ConsumerStatefulWidget {
+  const WorldMapScreen({super.key});
+
+  @override
+  ConsumerState<WorldMapScreen> createState() => _WorldMapScreenState();
+}
+
+class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
+  final WorldMapFlameGame _flameGame = WorldMapFlameGame();
+  Timer? _panDebounceTimer;
+  Timer? _marchTickerTimer;
+  double _scaleStartZoom = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (!mounted) {
+        return;
+      }
+      final WorldMapState current = ref.read(worldMapControllerProvider);
+      final PlayerProfile? profile = ref.read(hqControllerProvider).profile ??
+          ref.read(bootControllerProvider).playerProfile;
+      if (profile != null &&
+          current.myHqCoord == null &&
+          !current.isLoading) {
+        ref.read(worldMapControllerProvider.notifier).initializeWorldMap(
+              userId: profile.id,
+            );
+      }
+      final CombatState combatState = ref.read(combatControllerProvider);
+      if (profile != null &&
+          combatState.defense == null &&
+          !combatState.isLoading) {
+        unawaited(
+          ref.read(combatControllerProvider.notifier).initializeCombat(
+                userId: profile.id,
+                fallbackProfile: profile,
+              ),
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _panDebounceTimer?.cancel();
+    _marchTickerTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncMarchTicker(bool hasActiveMarches) {
+    if (!hasActiveMarches) {
+      _marchTickerTimer?.cancel();
+      _marchTickerTimer = null;
+      return;
+    }
+    if (_marchTickerTimer != null) {
+      return;
+    }
+    _marchTickerTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (Timer _) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {});
+        final CombatState combatState = ref.read(combatControllerProvider);
+        final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
+        final bool hasDue = combatState.activeMarches.any(
+          (WorldMarch march) => march.isReadyToResolveAt(nowUtc),
+        );
+        if (hasDue && !combatState.isMutating) {
+          unawaited(
+            ref.read(combatControllerProvider.notifier).resolveDueMarchesNow(),
+          );
+        }
+      },
+    );
+  }
+
+  void _scheduleViewportLoad() {
+    _panDebounceTimer?.cancel();
+    _panDebounceTimer = Timer(const Duration(milliseconds: 220), () {
+      if (!mounted) {
+        return;
+      }
+      ref.read(worldMapControllerProvider.notifier).loadViewportAround(
+            _flameGame.currentCameraCoord(),
+          );
+    });
+  }
+
+  void _retryMapLoad() {
+    final WorldMapState mapState = ref.read(worldMapControllerProvider);
+    final PlayerProfile? profile = ref.read(hqControllerProvider).profile ??
+        ref.read(bootControllerProvider).playerProfile;
+    if (mapState.myHqCoord == null && profile != null) {
+      ref.read(worldMapControllerProvider.notifier).initializeWorldMap(
+            userId: profile.id,
+          );
+      return;
+    }
+    ref.read(worldMapControllerProvider.notifier).loadViewportAround(
+          mapState.cameraCenter,
+          force: true,
+        );
+  }
+
+  Future<void> _handleTileTap(TapUpDetails details) async {
+    final MapCoord coord = _flameGame.screenToTileCoord(details.localPosition);
+    ref.read(worldMapControllerProvider.notifier).selectTile(coord);
+    await WorldTileDetailSheet.show(context, coord: coord);
+  }
+
+  Future<void> _openJumpSheet() async {
+    final MapCoord? target = await CoordinateJumpSheet.show(context);
+    if (target != null && mounted) {
+      await _jumpAndOpenDetail(target);
+    }
+  }
+
+  Future<void> _openRadarSheet() async {
+    final MapCoord? target = await WorldMapRadarSheet.show(context);
+    if (target != null && mounted) {
+      await _jumpAndOpenDetail(target);
+    }
+  }
+
+  Future<void> _openMiniMapDialog() async {
+    final MapCoord? target = await WorldMiniMapDialog.show(
+      context,
+      mapState: ref.read(worldMapControllerProvider),
+      activeMarches: ref.read(activeWorldMarchesProvider),
+    );
+    if (target != null && mounted) {
+      await ref.read(worldMapControllerProvider.notifier).jumpToCoord(
+            target,
+            selectTile: false,
+          );
+    }
+  }
+
+  Future<void> _jumpAndOpenDetail(MapCoord target) async {
+    await ref.read(worldMapControllerProvider.notifier).jumpToCoord(target);
+    if (!mounted) {
+      return;
+    }
+    await WorldTileDetailSheet.show(context, coord: target.clamped());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final WorldMapState mapState = ref.watch(worldMapControllerProvider);
+    final List<WorldMarch> activeMarches = ref.watch(activeWorldMarchesProvider);
+    final int unreadReportsCount = ref.watch(unreadBattleReportsCountProvider);
+    final PlayerProfile? profile = ref.watch(hqControllerProvider).profile ??
+        ref.watch(bootControllerProvider).playerProfile;
+    final String? myAllianceTag =
+        ref.watch(allianceControllerProvider).myAlliance?.tag;
+    final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
+
+    _syncMarchTicker(activeMarches.isNotEmpty);
+
+    ref.listen<WorldMapState>(
+      worldMapControllerProvider,
+      (WorldMapState? previous, WorldMapState next) {
+        _flameGame.syncState(
+          mapState: next,
+          serverNowUtc: ref.read(serverTimeProvider.notifier).nowUtc,
+          centerOnCamera: previous?.jumpVersion != next.jumpVersion,
+          activeMarches: ref.read(activeWorldMarchesProvider),
+          myAllianceTag: ref.read(allianceControllerProvider).myAlliance?.tag,
+          isArabic: Localizations.localeOf(context).languageCode == 'ar',
+        );
+      },
+    );
+
+    _flameGame.syncState(
+      mapState: mapState,
+      serverNowUtc: nowUtc,
+      centerOnCamera: false,
+      activeMarches: activeMarches,
+      myAllianceTag: myAllianceTag,
+      isArabic: isArabic,
+    );
+
+    int? homeDistanceTiles;
+    double? homeDirectionRadians;
+    final MapCoord? hq = mapState.myHqCoord;
+    if (hq != null) {
+      homeDistanceTiles = hq.distanceTo(mapState.cameraCenter).round();
+      if (homeDistanceTiles >= 4) {
+        final Size viewSize = MediaQuery.sizeOf(context);
+        final Offset camScreen = _flameGame.tileCenterToScreen(
+          mapState.cameraCenter.x.toDouble(),
+          mapState.cameraCenter.y.toDouble(),
+          viewportWidth: viewSize.width,
+          viewportHeight: viewSize.height,
+        );
+        final Offset hqScreen = _flameGame.tileCenterToScreen(
+          hq.x.toDouble(),
+          hq.y.toDouble(),
+          viewportWidth: viewSize.width,
+          viewportHeight: viewSize.height,
+        );
+        final Offset delta = hqScreen - camScreen;
+        homeDirectionRadians = math.atan2(delta.dy, delta.dx);
+      }
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.bgNightSky,
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          GestureDetector(
+            key: const Key('world_map_gesture_surface'),
+            onTapUp: (TapUpDetails details) {
+              unawaited(_handleTileTap(details));
+            },
+            onScaleStart: (ScaleStartDetails _) {
+              _scaleStartZoom = mapState.zoom;
+            },
+            onScaleUpdate: (ScaleUpdateDetails details) {
+              if ((details.scale - 1.0).abs() > 0.02) {
+                final double nextZoom =
+                    (_scaleStartZoom * details.scale).clamp(0.65, 1.75);
+                _flameGame.setZoom(nextZoom);
+                ref.read(worldMapControllerProvider.notifier).setZoom(nextZoom);
+              }
+              if (details.focalPointDelta != Offset.zero) {
+                _flameGame.panByScreenDelta(details.focalPointDelta);
+                ref
+                    .read(worldMapControllerProvider.notifier)
+                    .updateCameraCenterPreview(
+                      _flameGame.currentCameraCoord(),
+                    );
+              }
+            },
+            onScaleEnd: (ScaleEndDetails _) {
+              _scheduleViewportLoad();
+            },
+            child: GameWidget<WorldMapFlameGame>(
+              game: _flameGame,
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: <Widget>[
+                if (mapState.isOffline) const KomOfflineBanner(),
+                if (mapState.errorMessage != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsetsDirectional.fromSTEB(
+                      AppSpacing.xs,
+                      AppSpacing.xs,
+                      AppSpacing.xs,
+                      0,
+                    ),
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.hudPanelElevated.withValues(alpha: 0.96),
+                      borderRadius: AppRadii.cardRadius,
+                      border: Border.all(
+                        color: AppColors.statusDanger.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            mapState.errorMessage!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                  color: AppColors.textPrimary,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        OutlinedButton(
+                          key: const Key('world_map_retry_button'),
+                          onPressed: _retryMapLoad,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: 4,
+                            ),
+                            side: const BorderSide(color: AppColors.goldBright),
+                          ),
+                          child: Text(
+                            isArabic ? 'إعادة المحاولة' : 'Retry',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(color: AppColors.goldBright),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: WorldMapHudOverlay(
+                    mapState: mapState,
+                    isArabic: isArabic,
+                    profile: profile,
+                    homeDirectionRadians: homeDirectionRadians,
+                    homeDistanceTiles: homeDistanceTiles,
+                    onBackTap: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/home');
+                      }
+                    },
+                    onCoordPillTap: _openJumpSheet,
+                    onJumpToMyHqTap: () {
+                      final MapCoord? hqCoord = mapState.myHqCoord;
+                      if (hqCoord != null) {
+                        unawaited(_jumpAndOpenDetail(hqCoord));
+                      }
+                    },
+                    onJumpToExchangeTap: () {
+                      unawaited(
+                        _jumpAndOpenDetail(WorldMapConfig.exchangeCoord),
+                      );
+                    },
+                    onZoomInTap: () {
+                      final double next = (mapState.zoom + 0.15).clamp(0.65, 1.75);
+                      _flameGame.setZoom(next);
+                      ref
+                          .read(worldMapControllerProvider.notifier)
+                          .setZoom(next);
+                    },
+                    onZoomOutTap: () {
+                      final double next = (mapState.zoom - 0.15).clamp(0.65, 1.75);
+                      _flameGame.setZoom(next);
+                      ref
+                          .read(worldMapControllerProvider.notifier)
+                          .setZoom(next);
+                    },
+                    onBookmarksTap: _openJumpSheet,
+                    onRefreshTap: _retryMapLoad,
+                    onFilterSelected: (WorldTileType? type) {
+                      ref
+                          .read(worldMapControllerProvider.notifier)
+                          .setFilter(type);
+                    },
+                    onRadarSearchTap: _openRadarSheet,
+                    onMiniMapTap: _openMiniMapDialog,
+                    onAllianceTap: () => context.push('/alliance'),
+                    onProfileTap: () => context.push('/profile-gear'),
+                    onVipTap: () => context.push('/vip'),
+                    onStoreTap: () => context.push('/store'),
+                    onHeroesTap: () => context.push('/heroes'),
+                    onBagTap: () => context.push('/bag'),
+                    onMailTap: () => context.push('/combat?tab=reports'),
+                    onChatTap: () => context.push('/chat'),
+                    latestChatPreview: ref.watch(latestChatPreviewProvider),
+                    bagBadgeCount:
+                        ref.watch(bagControllerProvider).totalItemCount,
+                    onResourcesTap: () => unawaited(
+                      ResourceVaultExchangeSheet.show(context),
+                    ),
+                    onPowerTap: () => context.push('/commander-power'),
+                    onCombatHubTap: () => context.push('/combat'),
+                    activeMarchesCount: activeMarches.length,
+                    unreadReportsCount: unreadReportsCount,
+                    serverNowUtc: nowUtc,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (mapState.isLoading && mapState.myHqCoord == null)
+            ColoredBox(
+              color: AppColors.bgNightSky.withValues(alpha: 0.78),
+              child: const SafeArea(
+                child: Padding(
+                  padding: AppSpacing.pagePadding,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      KomSkeletonCard(),
+                      SizedBox(height: AppSpacing.md),
+                      KomSkeletonCard(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

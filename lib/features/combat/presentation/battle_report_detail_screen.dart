@@ -1,0 +1,2153 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/constants/game_assets.dart';
+import 'package:kom/core/economy/resource_bundle.dart';
+import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/utils/number_formatter.dart';
+import 'package:kom/features/combat/application/combat_controller.dart';
+import 'package:kom/features/combat/domain/combat_catalog.dart';
+import 'package:kom/features/combat/domain/combat_models.dart';
+import 'package:kom/features/combat/presentation/widgets/unit_tier_avatar.dart';
+import 'package:kom/features/heroes/presentation/widgets/hero_portrait_avatar.dart';
+import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+class BattleReportDetailScreen extends ConsumerStatefulWidget {
+  const BattleReportDetailScreen({
+    required this.report,
+    this.onToggleFavorite,
+    this.onShareToChat,
+    this.onDeleteReport,
+    super.key,
+  });
+
+  final BattleReport report;
+  final Future<bool?> Function(String reportId)? onToggleFavorite;
+  final Future<bool> Function(String reportId, String channel)? onShareToChat;
+  final Future<bool> Function(String reportId)? onDeleteReport;
+
+  @override
+  ConsumerState<BattleReportDetailScreen> createState() =>
+      _BattleReportDetailScreenState();
+}
+
+class _BattleReportDetailScreenState
+    extends ConsumerState<BattleReportDetailScreen> {
+  int _selectedTabIndex = 0;
+  late bool _localFavorite;
+  bool _isBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _localFavorite = widget.report.isFavorite;
+  }
+
+  BattleReport _resolveLiveReport(CombatState combatState) {
+    for (final BattleReport item in combatState.reports) {
+      if (item.id == widget.report.id) {
+        return item;
+      }
+    }
+    return widget.report.copyWith(isFavorite: _localFavorite);
+  }
+
+  BattleReportDetails _resolveDetails(BattleReport report) {
+    if (report.richDetails != null) {
+      return report.richDetails!;
+    }
+    return BattleReportDetails(
+      kingdomCode: 'K1',
+      viewerSide: report.reportType == 'defense' ? 'defender' : 'attacker',
+      attackerCoord: const MapCoord(x: 100, y: 100),
+      defenderCoord: report.target,
+      attackerPowerBefore: report.attackerLosses * 14 + 1200,
+      attackerPowerLost: report.attackerLosses * 12,
+      defenderPowerBefore: report.defenderLosses * 14 + 1000,
+      defenderPowerLost: report.defenderLosses * 12,
+      attackerTotals: BattleSideTotals(
+        dead: report.attackerLosses,
+        kills: report.defenderLosses,
+      ),
+      defenderTotals: BattleSideTotals(
+        dead: report.defenderLosses,
+        kills: report.attackerLosses,
+        trapsLost: report.trapsTriggered,
+        wallLevel: report.wallLevelIntel ?? 1,
+      ),
+    );
+  }
+
+  Future<void> _handleFavorite(BattleReport report) async {
+    if (_isBusy) return;
+    setState(() => _isBusy = true);
+    try {
+      final Future<bool?> Function(String) action = widget.onToggleFavorite ??
+          (String id) =>
+              ref.read(combatControllerProvider.notifier).toggleReportFavorite(id);
+      final bool? nextFav = await action(report.id);
+      if (mounted && nextFav != null) {
+        setState(() => _localFavorite = nextFav);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
+    }
+  }
+
+  Future<void> _handleShare(BattleReport report, bool isArabic) async {
+    final String? channel = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.hudPanelElevated,
+      builder: (BuildContext ctx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: AppSpacing.pagePadding,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  isArabic ? 'مشاركة التقرير في الدردشة' : 'Share Report to Chat',
+                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                        color: AppColors.goldBright,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ListTile(
+                  key: const Key('share_report_global_button'),
+                  leading: const Icon(
+                    LucideIcons.globe,
+                    color: AppColors.neonTechAccent,
+                  ),
+                  title: Text(isArabic ? 'الدردشة العامة' : 'Global Chat'),
+                  subtitle: Text(
+                    isArabic
+                        ? 'نشر ملخص المعركة في القناة العامة'
+                        : 'Post battle summary in global channel',
+                  ),
+                  onTap: () => Navigator.of(ctx).pop('global'),
+                ),
+                ListTile(
+                  key: const Key('share_report_alliance_button'),
+                  leading: const Icon(
+                    LucideIcons.users,
+                    color: AppColors.goldBright,
+                  ),
+                  title: Text(isArabic ? 'دردشة التحالف' : 'Alliance Chat'),
+                  subtitle: Text(
+                    isArabic
+                        ? 'مشاركة التقرير مع أعضاء تحالفك'
+                        : 'Share report with your alliance',
+                  ),
+                  onTap: () => Navigator.of(ctx).pop('alliance'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (channel == null || !mounted) return;
+    setState(() => _isBusy = true);
+    try {
+      final Future<bool> Function(String, String) action =
+          widget.onShareToChat ??
+              (String id, String ch) => ref
+                  .read(combatControllerProvider.notifier)
+                  .shareReportToChat(reportId: id, channel: ch);
+      final bool ok = await action(report.id, channel);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ok
+                  ? (isArabic
+                      ? 'تمت مشاركة التقرير بنجاح.'
+                      : 'Report shared successfully.')
+                  : (ref.read(combatControllerProvider).errorMessage ??
+                      (isArabic ? 'تعذرت المشاركة.' : 'Share failed.')),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
+    }
+  }
+
+  Future<void> _handleDelete(BattleReport report, bool isArabic) async {
+    bool confirmed = true;
+    if (report.isFavorite) {
+      confirmed = await showDialog<bool>(
+            context: context,
+            builder: (BuildContext ctx) {
+              return AlertDialog(
+                title: Text(
+                  isArabic ? 'حذف تقرير مفضل؟' : 'Delete Favorite Report?',
+                ),
+                content: Text(
+                  isArabic
+                      ? 'هذا التقرير محفوظ في المفضلة. هل تريد حذفه نهائياً؟'
+                      : 'This report is starred as favorite. Delete anyway?',
+                ),
+                actions: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+                  ),
+                  TextButton(
+                    key: const Key('confirm_delete_favorite_report_button'),
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: Text(
+                      isArabic ? 'حذف' : 'Delete',
+                      style: const TextStyle(color: AppColors.statusDanger),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ) ??
+          false;
+    }
+
+    if (!confirmed || !mounted) return;
+    setState(() => _isBusy = true);
+    try {
+      final Future<bool> Function(String) action = widget.onDeleteReport ??
+          (String id) =>
+              ref.read(combatControllerProvider.notifier).deleteReport(id);
+      final bool ok = await action(report.id);
+      if (ok && mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CombatState combatState = ref.watch(combatControllerProvider);
+    final BattleReport liveReport = _resolveLiveReport(combatState);
+    final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final BattleReportDetails details = _resolveDetails(liveReport);
+
+    return Scaffold(
+      backgroundColor: AppColors.bgNightSky,
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1A150E),
+        title: Text(
+          isArabic ? 'تفاصيل تقرير المعركة' : 'Battle Report Details',
+          style: textTheme.titleMedium?.copyWith(
+            color: const Color(0xFFF3E4BE),
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        bottom: liveReport.isBattleReport
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(44),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF15120D),
+                    border: Border(
+                      top: BorderSide(color: AppColors.borderGoldDark),
+                      bottom: BorderSide(color: AppColors.borderGoldDark),
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      _ConquerorsReportTabButton(
+                        key: const Key('report_tab_summary'),
+                        label: isArabic
+                            ? 'تقرير مختصر للمعركة'
+                            : 'Battle Summary',
+                        selected: _selectedTabIndex == 0,
+                        onTap: () => setState(() => _selectedTabIndex = 0),
+                      ),
+                      _ConquerorsReportTabButton(
+                        key: const Key('report_tab_troops'),
+                        label: isArabic ? 'تفاصيل القوات' : 'Troop Details',
+                        selected: _selectedTabIndex == 1,
+                        onTap: () => setState(() => _selectedTabIndex = 1),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : null,
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppColors.nightMetropolisGradient,
+        ),
+        child: SafeArea(
+          child: liveReport.isBattleReport
+              ? (_selectedTabIndex == 0
+                  ? _BattleSummaryTab(
+                      report: liveReport,
+                      details: details,
+                      isArabic: isArabic,
+                    )
+                  : _TroopDetailsTab(
+                      report: liveReport,
+                      details: details,
+                      isArabic: isArabic,
+                    ))
+              : _ReconOrGatherDetailBody(
+                  report: liveReport,
+                  details: details,
+                  isArabic: isArabic,
+                ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 62,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[Color(0xFF282015), Color(0xFF14100A)],
+            ),
+            border: Border(
+              top: BorderSide(color: AppColors.goldBright, width: 1.3),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              _BottomActionItem(
+                key: const Key('report_action_delete'),
+                icon: LucideIcons.trash2,
+                label: isArabic ? 'حذف' : 'Delete',
+                color: AppColors.statusDanger,
+                onTap: _isBusy ? null : () => _handleDelete(liveReport, isArabic),
+              ),
+              _BottomActionItem(
+                key: const Key('report_action_share'),
+                icon: LucideIcons.share2,
+                label: isArabic ? 'مشاركة' : 'Share',
+                color: AppColors.goldBright,
+                onTap: _isBusy ? null : () => _handleShare(liveReport, isArabic),
+              ),
+              _BottomActionItem(
+                key: const Key('report_action_favorite'),
+                icon: LucideIcons.star,
+                label: isArabic ? 'مفضلة' : 'Favorite',
+                color: liveReport.isFavorite
+                    ? AppColors.goldBright
+                    : AppColors.textSecondary,
+                filled: liveReport.isFavorite,
+                onTap:
+                    _isBusy ? null : () => _handleFavorite(liveReport),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BattleSummaryTab extends StatelessWidget {
+  const _BattleSummaryTab({
+    required this.report,
+    required this.details,
+    required this.isArabic,
+  });
+
+  final BattleReport report;
+  final BattleReportDetails details;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isVictory = report.outcome == 'victory';
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final String utcStamp =
+        report.createdAtUtc.toIso8601String().substring(0, 16).replaceFirst('T', ' ');
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.only(bottom: 18),
+      children: <Widget>[
+        // 1. Hero Victory / Defeat Banner
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: isVictory
+                  ? const <Color>[
+                      Color(0xFF514021),
+                      Color(0xFF282012),
+                      Color(0xFF14110B),
+                    ]
+                  : const <Color>[
+                      Color(0xFF4A1B1E),
+                      Color(0xFF261214),
+                      Color(0xFF140D0E),
+                    ],
+            ),
+            border: Border(
+              bottom: BorderSide(
+                color: isVictory
+                    ? AppColors.goldPrimary.withValues(alpha: 0.6)
+                    : AppColors.statusDanger.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '$utcStamp UTC',
+                      style: AppTypography.tabular(
+                        textTheme.labelSmall!.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isVictory
+                          ? (isArabic ? 'فوز' : 'VICTORY')
+                          : (isArabic ? 'هزيمة' : 'DEFEAT'),
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: isVictory
+                            ? AppColors.goldBright
+                            : AppColors.statusDanger,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: (isVictory
+                                ? AppColors.goldPrimary
+                                : AppColors.statusDanger)
+                            .withValues(alpha: 0.22),
+                        border: BorderDirectional(
+                          start: BorderSide(
+                            color: isVictory
+                                ? AppColors.goldBright
+                                : AppColors.statusDanger,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        _battleSubtitle(report, isArabic),
+                        style: textTheme.labelMedium?.copyWith(
+                          color: const Color(0xFFF5EBD2),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isVictory
+                        ? AppColors.goldBright
+                        : AppColors.statusDanger,
+                    width: 1.8,
+                  ),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    GameAssets.hudExecAvatar,
+                    fit: BoxFit.cover,
+                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                        Icon(
+                      isVictory ? LucideIcons.trophy : LucideIcons.shieldAlert,
+                      color: AppColors.goldBright,
+                      size: 32,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // 2. Commander VS Crest
+        _CommanderVsBanner(
+          report: report,
+          details: details,
+          isArabic: isArabic,
+        ),
+
+        const SizedBox(height: 10),
+
+        // 3. Mirrored 7-Row Battle Summary Table
+        _MirroredSummaryTable(
+          details: details,
+          isArabic: isArabic,
+        ),
+
+        const SizedBox(height: 10),
+
+        // 4. 5-Stat Tactical Highlights
+        _FiveStatHighlightsCard(
+          highlights: details.combatHighlights,
+          isArabic: isArabic,
+        ),
+
+        const SizedBox(height: 10),
+
+        // 5. Spoils of War (4 Resources)
+        _SpoilsSectionCard(
+          loot: report.lootBundle,
+          isArabic: isArabic,
+        ),
+
+        if (details.rebelRewards != null) ...<Widget>[
+          const SizedBox(height: 10),
+          _RebelRewardsSectionCard(
+            rewards: details.rebelRewards!,
+            isArabic: isArabic,
+          ),
+        ],
+
+        const SizedBox(height: 10),
+
+        // 6. Commander Buffs / Debuffs Comparison Table
+        _CommanderBuffsComparisonCard(
+          attackerName: report.attackerName,
+          defenderName: report.defenderName,
+          attBuffs: details.attackerBuffs,
+          defBuffs: details.defenderBuffs,
+          isArabic: isArabic,
+        ),
+      ],
+    );
+  }
+}
+
+class _TroopDetailsTab extends StatelessWidget {
+  const _TroopDetailsTab({
+    required this.report,
+    required this.details,
+    required this.isArabic,
+  });
+
+  final BattleReport report;
+  final BattleReportDetails details;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final List<BattleClassBreakdown> attClasses = details.attackerClasses.isEmpty
+        ? _zeroClassBreakdowns()
+        : details.attackerClasses;
+    final List<BattleClassBreakdown> defClasses = details.defenderClasses.isEmpty
+        ? _zeroClassBreakdowns()
+        : details.defenderClasses;
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.only(bottom: 18, top: 8),
+      children: <Widget>[
+        _CommanderVsBanner(
+          report: report,
+          details: details,
+          isArabic: isArabic,
+        ),
+        const SizedBox(height: 8),
+        _MirroredSummaryTable(
+          details: details,
+          isArabic: isArabic,
+        ),
+        const SizedBox(height: 10),
+
+        // Split Attacker / Defender Composition & 4-Class Survival Rows
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFF141822),
+              borderRadius: AppRadii.cardRadius,
+              border: Border.all(
+                color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: AppRadii.cardRadius,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: _TroopCompositionColumn(
+                        headerTitle: isArabic ? 'المهاجم' : 'Attacker',
+                        headerColor: const Color(0xFF6B1E1E),
+                        bodyColor: const Color(0xFF281214),
+                        totals: details.attackerTotals,
+                        classes: attClasses,
+                        squads: details.attackerSquads,
+                        playerName: report.attackerName,
+                        wallLevel: 0,
+                        trapsLost: 0,
+                        isArabic: isArabic,
+                        textTheme: textTheme,
+                      ),
+                    ),
+                    const VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: AppColors.borderGoldDark,
+                    ),
+                    Expanded(
+                      child: _TroopCompositionColumn(
+                        headerTitle: isArabic ? 'المدافع' : 'Defender',
+                        headerColor: const Color(0xFF1B3A63),
+                        bodyColor: const Color(0xFF111D30),
+                        totals: details.defenderTotals,
+                        classes: defClasses,
+                        squads: details.defenderSquads,
+                        playerName: report.defenderName,
+                        wallLevel: details.defenderTotals.wallLevel,
+                        trapsLost: details.defenderTotals.trapsLost,
+                        isArabic: isArabic,
+                        textTheme: textTheme,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<BattleClassBreakdown> _zeroClassBreakdowns() {
+    return UnitType.values
+        .map((UnitType t) => BattleClassBreakdown(unitType: t))
+        .toList();
+  }
+}
+
+class _TroopCompositionColumn extends StatelessWidget {
+  const _TroopCompositionColumn({
+    required this.headerTitle,
+    required this.headerColor,
+    required this.bodyColor,
+    required this.totals,
+    required this.classes,
+    required this.squads,
+    required this.playerName,
+    required this.wallLevel,
+    required this.trapsLost,
+    required this.isArabic,
+    required this.textTheme,
+  });
+
+  final String headerTitle;
+  final Color headerColor;
+  final Color bodyColor;
+  final BattleSideTotals totals;
+  final List<BattleClassBreakdown> classes;
+  final List<BattleSquadDetail> squads;
+  final String playerName;
+  final int wallLevel;
+  final int trapsLost;
+  final bool isArabic;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final int sentSum =
+        classes.fold<int>(0, (int s, BattleClassBreakdown c) => s + c.sent);
+
+    return Container(
+      color: bodyColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            color: headerColor,
+            padding: const EdgeInsetsDirectional.symmetric(vertical: 6),
+            child: Text(
+              headerTitle,
+              textAlign: TextAlign.center,
+              style: textTheme.labelLarge?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  isArabic ? 'تفاصيل جنود الفيلق' : 'Force Composition',
+                  textAlign: TextAlign.center,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Multi-segment Class Bar
+                ClipRRect(
+                  borderRadius: AppRadii.pillRadius,
+                  child: SizedBox(
+                    height: 7,
+                    child: Row(
+                      children: <Widget>[
+                        if (sentSum <= 0)
+                          const Expanded(
+                            child: ColoredBox(color: Color(0xFF2D3547)),
+                          )
+                        else
+                          for (final BattleClassBreakdown c in classes)
+                            if (c.sent > 0)
+                              Expanded(
+                                flex: c.sent,
+                                child: ColoredBox(
+                                  color: c.unitType.accentColor,
+                                ),
+                              ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                for (final BattleClassBreakdown c in classes) ...<Widget>[
+                  _ClassSurvivalRow(
+                    breakdown: c,
+                    isArabic: isArabic,
+                    textTheme: textTheme,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                const Divider(height: 12, color: AppColors.borderGoldDark),
+                Text(
+                  playerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isArabic
+                      ? 'قتلى: ${NumberFormatter.compact(totals.kills)} · خسائر: ${NumberFormatter.compact(totals.totalLosses)}'
+                      : 'Kills: ${NumberFormatter.compact(totals.kills)} · Loss: ${NumberFormatter.compact(totals.totalLosses)}',
+                  style: AppTypography.tabular(
+                    textTheme.labelSmall!.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+                if (wallLevel > 0 || trapsLost > 0) ...<Widget>[
+                  const SizedBox(height: 6),
+                  _MiniDefenseRow(
+                    icon: LucideIcons.brickWall,
+                    label: isArabic ? 'السور Lv.$wallLevel' : 'Wall Lv.$wallLevel',
+                    accent: AppColors.goldPrimary,
+                    textTheme: textTheme,
+                  ),
+                  const SizedBox(height: 4),
+                  _MiniDefenseRow(
+                    icon: LucideIcons.shieldAlert,
+                    label: isArabic
+                        ? 'فخاخ مستهلكة: ${NumberFormatter.full(trapsLost)}'
+                        : 'Traps lost: ${NumberFormatter.full(trapsLost)}',
+                    accent: AppColors.statusWarning,
+                    textTheme: textTheme,
+                  ),
+                ],
+                if (squads.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 8),
+                  for (final BattleSquadDetail sq in squads)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(bottom: 6),
+                      child: _SquadMiniCard(
+                        squad: sq,
+                        isArabic: isArabic,
+                        textTheme: textTheme,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ClassSurvivalRow extends StatelessWidget {
+  const _ClassSurvivalRow({
+    required this.breakdown,
+    required this.isArabic,
+    required this.textTheme,
+  });
+
+  final BattleClassBreakdown breakdown;
+  final bool isArabic;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final int pct = (breakdown.survivalRatio * 100).round().clamp(0, 100);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: breakdown.unitType.accentColor.withValues(alpha: 0.16),
+                borderRadius: AppRadii.chipRadius,
+                border: Border.all(
+                  color: breakdown.unitType.accentColor,
+                  width: 1.0,
+                ),
+              ),
+              child: Icon(
+                breakdown.unitType.icon,
+                size: 13,
+                color: breakdown.unitType.accentColor,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                breakdown.unitType.label(isArabic: isArabic),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontSize: 10.5,
+                ),
+              ),
+            ),
+            Text(
+              '$pct%',
+              style: AppTypography.tabular(
+                textTheme.labelSmall!.copyWith(
+                  color: AppColors.goldBright,
+                  fontSize: 10.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: AppRadii.pillRadius,
+          child: LinearProgressIndicator(
+            minHeight: 4.5,
+            value: breakdown.survivalRatio.clamp(0.0, 1.0),
+            color: AppColors.statusSuccess,
+            backgroundColor: const Color(0xFF2B313F),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${NumberFormatter.compact(breakdown.survived)} / ${NumberFormatter.compact(breakdown.sent)}',
+          style: AppTypography.tabular(
+            textTheme.labelSmall!.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 10,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SquadMiniCard extends StatelessWidget {
+  const _SquadMiniCard({
+    required this.squad,
+    required this.isArabic,
+    required this.textTheme,
+  });
+
+  final BattleSquadDetail squad;
+  final bool isArabic;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final UnitTierSpec spec =
+        CombatCatalog.tierSpec(squad.unitType, squad.tier);
+    return Container(
+      padding: const EdgeInsetsDirectional.all(6),
+      decoration: BoxDecoration(
+        color: AppColors.hudPanelDark.withValues(alpha: 0.85),
+        borderRadius: AppRadii.chipRadius,
+        border: Border.all(
+          color: squad.unitType.accentColor.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              UnitTierAvatar(
+                unitType: squad.unitType,
+                tier: squad.tier,
+                size: 28,
+                showTierBadge: true,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      spec.localizedName(isArabic: isArabic),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.goldBright,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
+                      ),
+                    ),
+                    Text(
+                      isArabic
+                          ? 'المستوى T${squad.tier} · ${squad.unitType.label(isArabic: true)}'
+                          : 'T${squad.tier} · ${squad.unitType.label(isArabic: false)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 9,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (squad.heroName != null && squad.heroName!.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 3),
+            Row(
+              children: <Widget>[
+                if (squad.heroKey != null && squad.heroKey!.isNotEmpty)
+                  HeroPortraitAvatar(
+                    heroKey: squad.heroKey!,
+                    size: 18,
+                    borderWidth: 1.0,
+                  )
+                else
+                  const Icon(
+                    LucideIcons.award,
+                    size: 11,
+                    color: AppColors.neonTechAccent,
+                  ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    '${squad.heroName!} (Lv.${squad.heroLevel ?? 1})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppColors.neonTechAccent,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (squad.heroStars != null && squad.heroStars! > 0) ...<Widget>[
+                  const SizedBox(width: 4),
+                  const Icon(
+                    LucideIcons.star,
+                    size: 10,
+                    color: AppColors.goldBright,
+                  ),
+                  Text(
+                    '${squad.heroStars}',
+                    style: AppTypography.tabular(
+                      textTheme.labelSmall!.copyWith(
+                        color: AppColors.goldBright,
+                        fontSize: 9.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 2,
+            children: <Widget>[
+              Text(
+                '${isArabic ? 'ناجٍ' : 'Surv'}: ${NumberFormatter.compact(squad.survived)}',
+                style: AppTypography.tabular(
+                  textTheme.labelSmall!.copyWith(
+                    color: AppColors.statusSuccess,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+              Text(
+                '${isArabic ? 'جرحى' : 'Wnd'}: ${NumberFormatter.compact(squad.wounded)}',
+                style: AppTypography.tabular(
+                  textTheme.labelSmall!.copyWith(
+                    color: AppColors.statusWarning,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+              Text(
+                '${isArabic ? 'قتلى' : 'Dead'}: ${NumberFormatter.compact(squad.dead)}',
+                style: AppTypography.tabular(
+                  textTheme.labelSmall!.copyWith(
+                    color: AppColors.statusDanger,
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniDefenseRow extends StatelessWidget {
+  const _MiniDefenseRow({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.textTheme,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 13, color: accent),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelSmall?.copyWith(
+              color: AppColors.textPrimary,
+              fontSize: 10.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CommanderVsBanner extends StatelessWidget {
+  const _CommanderVsBanner({
+    required this.report,
+    required this.details,
+    required this.isArabic,
+  });
+
+  final BattleReport report;
+  final BattleReportDetails details;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _CommanderTile(
+              name: report.attackerName,
+              coord:
+                  '${details.kingdomCode}:(${details.attackerCoord.x},${details.attackerCoord.y})',
+              badgeColor: AppColors.statusDanger,
+              roleIcon: LucideIcons.swords,
+              textTheme: textTheme,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppColors.goldBevelGradient,
+                border: Border.all(color: AppColors.goldBright, width: 1.4),
+              ),
+              child: const Center(
+                child: Text(
+                  'VS',
+                  style: TextStyle(
+                    color: Color(0xFF1A1206),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _CommanderTile(
+              name: report.defenderName,
+              coord:
+                  '${details.kingdomCode}:(${details.defenderCoord.x},${details.defenderCoord.y})',
+              badgeColor: AppColors.statusInfo,
+              roleIcon: LucideIcons.shield,
+              textTheme: textTheme,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CommanderTile extends StatelessWidget {
+  const _CommanderTile({
+    required this.name,
+    required this.coord,
+    required this.badgeColor,
+    required this.roleIcon,
+    required this.textTheme,
+  });
+
+  final String name;
+  final String coord;
+  final Color badgeColor;
+  final IconData roleIcon;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: AppRadii.cardRadius,
+                border: Border.all(color: AppColors.goldPrimary, width: 1.5),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(
+                  GameAssets.hudExecAvatar,
+                  fit: BoxFit.cover,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      const Icon(
+                    LucideIcons.userRound,
+                    color: AppColors.goldBright,
+                  ),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              top: -4,
+              end: -4,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.0),
+                ),
+                child: Icon(roleIcon, size: 11, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: textTheme.labelMedium?.copyWith(
+            color: AppColors.goldBright,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(
+          coord,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: AppTypography.coordinates.copyWith(
+            color: AppColors.textSecondary,
+            fontSize: 10.5,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MirroredSummaryTable extends StatelessWidget {
+  const _MirroredSummaryTable({
+    required this.details,
+    required this.isArabic,
+  });
+
+  final BattleReportDetails details;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final BattleSideTotals att = details.attackerTotals;
+    final BattleSideTotals def = details.defenderTotals;
+
+    final List<({String label, String left, String right, Color leftC, Color rightC})>
+        rows = <({
+          String label,
+          String left,
+          String right,
+          Color leftC,
+          Color rightC,
+        })>[
+      (
+        label: isArabic ? 'قوة القتال المفقودة' : 'Power Lost',
+        left: NumberFormatter.full(details.attackerPowerLost),
+        right: NumberFormatter.full(details.defenderPowerLost),
+        leftC: AppColors.statusDanger,
+        rightC: AppColors.statusDanger,
+      ),
+      (
+        label: isArabic ? 'قتلى الأعداء' : 'Enemy Kills',
+        left: NumberFormatter.full(att.kills),
+        right: NumberFormatter.full(def.kills),
+        leftC: AppColors.goldBright,
+        rightC: AppColors.goldBright,
+      ),
+      (
+        label: isArabic ? 'مجمل قوة الجيش' : 'Total Army Power',
+        left: NumberFormatter.full(details.attackerPowerBefore),
+        right: NumberFormatter.full(details.defenderPowerBefore),
+        leftC: AppColors.textPrimary,
+        rightC: AppColors.textPrimary,
+      ),
+      (
+        label: isArabic ? 'خسائر جيوشي' : 'Troops Lost',
+        left: NumberFormatter.full(att.dead),
+        right: NumberFormatter.full(def.dead),
+        leftC: AppColors.statusDanger,
+        rightC: AppColors.statusDanger,
+      ),
+      (
+        label: isArabic ? 'الجرحى في جيوشي' : 'Wounded',
+        left: NumberFormatter.full(att.wounded),
+        right: NumberFormatter.full(def.wounded),
+        leftC: AppColors.statusWarning,
+        rightC: AppColors.statusWarning,
+      ),
+      (
+        label: isArabic ? 'الجنود الناجون' : 'Survivors',
+        left: NumberFormatter.full(att.survived),
+        right: NumberFormatter.full(def.survived),
+        leftC: AppColors.statusSuccess,
+        rightC: AppColors.statusSuccess,
+      ),
+      (
+        label: isArabic ? 'خسائر الأفخاخ' : 'Traps Lost',
+        left: NumberFormatter.full(att.trapsLost),
+        right: NumberFormatter.full(def.trapsLost),
+        leftC: AppColors.textSecondary,
+        rightC: AppColors.statusWarning,
+      ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF151822),
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+          ),
+        ),
+        child: Column(
+          children: <Widget>[
+            for (int i = 0; i < rows.length; i++)
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                color: i.isEven
+                    ? const Color(0xFF1A1E2A)
+                    : const Color(0xFF131620),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        rows[i].left,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.tabular(
+                          textTheme.labelMedium!.copyWith(
+                            color: rows[i].leftC,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        rows[i].label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: const Color(0xFFE7DEC9),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        rows[i].right,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.tabular(
+                          textTheme.labelMedium!.copyWith(
+                            color: rows[i].rightC,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FiveStatHighlightsCard extends StatelessWidget {
+  const _FiveStatHighlightsCard({
+    required this.highlights,
+    required this.isArabic,
+  });
+
+  final BattleCombatHighlights highlights;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final String firstStrikeLabel = highlights.firstStrikeSide == 'defender'
+        ? (isArabic ? 'المدافع أولاً' : 'Defender First')
+        : (isArabic ? 'المهاجم أولاً' : 'Attacker First');
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Container(
+        padding: const EdgeInsetsDirectional.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141822),
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: AppColors.neonTechAccent.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          alignment: WrapAlignment.spaceAround,
+          children: <Widget>[
+            _HighlightChip(
+              label: isArabic ? 'المبادأة' : 'Initiative',
+              value: firstStrikeLabel,
+              color: AppColors.goldBright,
+              textTheme: textTheme,
+            ),
+            _HighlightChip(
+              label: isArabic ? 'تخفيف التفادي' : 'Evasion Dodge',
+              value: '${highlights.avgDodgePct.toStringAsFixed(1)}%',
+              color: AppColors.neonTechAccent,
+              textTheme: textTheme,
+            ),
+            _HighlightChip(
+              label: isArabic ? 'السرعة (هـ/د)' : 'Speed (A/D)',
+              value:
+                  '${highlights.avgAttackerSpeed.toStringAsFixed(1)} / ${highlights.avgDefenderSpeed.toStringAsFixed(1)}',
+              color: AppColors.statusSuccess,
+              textTheme: textTheme,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HighlightChip extends StatelessWidget {
+  const _HighlightChip({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.textTheme,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          label,
+          style: textTheme.labelSmall?.copyWith(
+            color: AppColors.textSecondary,
+            fontSize: 10,
+          ),
+        ),
+        Text(
+          value,
+          style: AppTypography.tabular(
+            textTheme.labelMedium!.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RebelRewardsSectionCard extends StatelessWidget {
+  const _RebelRewardsSectionCard({
+    required this.rewards,
+    required this.isArabic,
+  });
+
+  final Map<String, Object?> rewards;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final List<String> pills = <String>[];
+    final int xp = (rewards['commander_xp'] as num?)?.toInt() ?? 0;
+    if (xp > 0) {
+      pills.add(isArabic ? '+$xp خبرة القائد' : '+$xp Cmd XP');
+    }
+    final int heroXp = (rewards['hero_xp'] as num?)?.toInt() ?? 0;
+    if (heroXp > 0) {
+      pills.add(isArabic ? '+$heroXp خبرة الأبطال' : '+$heroXp Hero XP');
+    }
+    final int sp = (rewards['speedup_5m'] as num?)?.toInt() ?? 0;
+    if (sp > 0) {
+      pills.add(isArabic ? '${sp}x مسرّع 5د' : '${sp}x 5m Speedup');
+    }
+    final int books = (rewards['hero_xp_book_small'] as num?)?.toInt() ?? 0;
+    if (books > 0) {
+      pills.add(isArabic ? '${books}x كتاب خبرة بطل' : '${books}x Hero XP Book');
+    }
+    final int shards = (rewards['hero_shard_generic'] as num?)?.toInt() ?? 0;
+    if (shards > 0) {
+      pills.add(isArabic ? '${shards}x شظية بطل' : '${shards}x Hero Shard');
+    }
+    final String? crystal = rewards['crystal_key'] as String?;
+    if (crystal != null && crystal.isNotEmpty) {
+      pills.add(
+        isArabic
+            ? 'كريستال عتاد ($crystal)'
+            : 'Gear Crystal ($crystal)',
+      );
+    }
+
+    if (pills.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF151822),
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: AppColors.goldPrimary.withValues(alpha: 0.7),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 12,
+                vertical: 6,
+              ),
+              color: const Color(0xFF282014),
+              child: Text(
+                isArabic ? 'مكافآت المتمردين والحقيبة' : 'Rebel Bag & XP Drops',
+                style: textTheme.labelLarge?.copyWith(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.all(10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: pills
+                    .map(
+                      (String label) => Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.hudPanelDark,
+                          borderRadius: AppRadii.chipRadius,
+                          border: Border.all(
+                            color: AppColors.goldPrimary.withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Text(
+                          label,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpoilsSectionCard extends StatelessWidget {
+  const _SpoilsSectionCard({
+    required this.loot,
+    required this.isArabic,
+  });
+
+  final ResourceBundle loot;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF151822),
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 12,
+                vertical: 6,
+              ),
+              color: const Color(0xFF282014),
+              child: Text(
+                isArabic ? 'الغنائم' : 'Spoils',
+                style: textTheme.labelLarge?.copyWith(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.all(10),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: GameResourceType.values.map((GameResourceType type) {
+                  final int amt = loot.amountOf(type);
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(type.icon, size: 15, color: type.accentColor),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${type.label(isArabic: isArabic)}: ${NumberFormatter.compact(amt)}',
+                        style: AppTypography.tabular(
+                          textTheme.labelMedium!.copyWith(
+                            color: amt > 0
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CommanderBuffsComparisonCard extends StatelessWidget {
+  const _CommanderBuffsComparisonCard({
+    required this.attackerName,
+    required this.defenderName,
+    required this.attBuffs,
+    required this.defBuffs,
+    required this.isArabic,
+  });
+
+  final String attackerName;
+  final String defenderName;
+  final BattleBuffProfile attBuffs;
+  final BattleBuffProfile defBuffs;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final List<({String label, int attBps, int defBps})> rows =
+        <({String label, int attBps, int defBps})>[
+      (
+        label: isArabic ? 'قوة هجوم الجيوش' : 'All Troop Attack',
+        attBps: attBuffs.allAttackBps,
+        defBps: defBuffs.allAttackBps,
+      ),
+      (
+        label: isArabic ? 'قوة دفاع الجيوش' : 'All Troop Defense',
+        attBps: attBuffs.allDefenseBps,
+        defBps: defBuffs.allDefenseBps,
+      ),
+      (
+        label: isArabic ? 'سرعة المسير والضربة' : 'March & Strike Speed',
+        attBps: attBuffs.allSpeedBps,
+        defBps: defBuffs.allSpeedBps,
+      ),
+      (
+        label: isArabic ? 'هجوم المشاة' : 'Infantry Attack',
+        attBps: attBuffs.infantryAttackBps,
+        defBps: defBuffs.infantryAttackBps,
+      ),
+      (
+        label: isArabic ? 'دفاع المشاة' : 'Infantry Defense',
+        attBps: attBuffs.infantryDefenseBps,
+        defBps: defBuffs.infantryDefenseBps,
+      ),
+      (
+        label: isArabic ? 'حيوية المشاة' : 'Infantry Vitality',
+        attBps: attBuffs.infantryVitalityBps,
+        defBps: defBuffs.infantryVitalityBps,
+      ),
+      (
+        label: isArabic ? 'هجوم القناصة' : 'Snipers Attack',
+        attBps: attBuffs.snipersAttackBps,
+        defBps: defBuffs.snipersAttackBps,
+      ),
+      (
+        label: isArabic ? 'دفاع القناصة' : 'Snipers Defense',
+        attBps: attBuffs.snipersDefenseBps,
+        defBps: defBuffs.snipersDefenseBps,
+      ),
+      (
+        label: isArabic ? 'حيوية القناصة' : 'Snipers Vitality',
+        attBps: attBuffs.snipersVitalityBps,
+        defBps: defBuffs.snipersVitalityBps,
+      ),
+      (
+        label: isArabic ? 'هجوم آلات الحرب' : 'War Machines Attack',
+        attBps: attBuffs.warMachinesAttackBps,
+        defBps: defBuffs.warMachinesAttackBps,
+      ),
+      (
+        label: isArabic ? 'دفاع آلات الحرب' : 'War Machines Defense',
+        attBps: attBuffs.warMachinesDefenseBps,
+        defBps: defBuffs.warMachinesDefenseBps,
+      ),
+      (
+        label: isArabic ? 'حيوية آلات الحرب' : 'War Machines Vitality',
+        attBps: attBuffs.warMachinesVitalityBps,
+        defBps: defBuffs.warMachinesVitalityBps,
+      ),
+      (
+        label: isArabic ? 'هجوم فرق الشحن' : 'Cargo Attack',
+        attBps: attBuffs.cargoAttackBps,
+        defBps: defBuffs.cargoAttackBps,
+      ),
+      (
+        label: isArabic ? 'دفاع فرق الشحن' : 'Cargo Defense',
+        attBps: attBuffs.cargoDefenseBps,
+        defBps: defBuffs.cargoDefenseBps,
+      ),
+      (
+        label: isArabic ? 'حيوية فرق الشحن' : 'Cargo Vitality',
+        attBps: attBuffs.cargoVitalityBps,
+        defBps: defBuffs.cargoVitalityBps,
+      ),
+    ];
+
+    String fmtPct(int bps) {
+      final double pct = bps / 100.0;
+      if (pct == pct.roundToDouble()) {
+        return '+${pct.toInt()}%';
+      }
+      return '+${pct.toStringAsFixed(1)}%';
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF151822),
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 12,
+                vertical: 6,
+              ),
+              color: const Color(0xFF282014),
+              child: Text(
+                isArabic ? 'مقارنة القادة' : 'Commander Comparison',
+                style: textTheme.labelLarge?.copyWith(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      attackerName,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.goldBright,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const Expanded(flex: 2, child: SizedBox.shrink()),
+                  Expanded(
+                    child: Text(
+                      defenderName,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.neonTechAccent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (int i = 0; i < rows.length; i++)
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                color: i.isEven
+                    ? const Color(0xFF1A1E2A)
+                    : const Color(0xFF131620),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        fmtPct(rows[i].attBps),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.tabular(
+                          textTheme.labelSmall!.copyWith(
+                            color: rows[i].attBps > rows[i].defBps
+                                ? AppColors.statusSuccess
+                                : AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        rows[i].label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: const Color(0xFFE7DEC9),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        fmtPct(rows[i].defBps),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.tabular(
+                          textTheme.labelSmall!.copyWith(
+                            color: rows[i].defBps > rows[i].attBps
+                                ? AppColors.statusSuccess
+                                : AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReconOrGatherDetailBody extends StatelessWidget {
+  const _ReconOrGatherDetailBody({
+    required this.report,
+    required this.details,
+    required this.isArabic,
+  });
+
+  final BattleReport report;
+  final BattleReportDetails details;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isSpy = report.reportType == 'spy';
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    return ListView(
+      padding: AppSpacing.pagePadding,
+      children: <Widget>[
+        Container(
+          padding: AppSpacing.cardPadding,
+          decoration: BoxDecoration(
+            color: AppColors.hudPanelDark,
+            borderRadius: AppRadii.cardLargeRadius,
+            border: Border.all(
+              color: isSpy ? AppColors.statusInfo : AppColors.statusSuccess,
+              width: 1.4,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(
+                    isSpy ? LucideIcons.eye : LucideIcons.pickaxe,
+                    color:
+                        isSpy ? AppColors.statusInfo : AppColors.statusSuccess,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      report.title,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: AppColors.goldBright,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${details.kingdomCode}:${report.target.formatted} · ${report.defenderName}',
+                style: AppTypography.coordinates.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (isSpy) ...<Widget>[
+          _ReconRow(
+            label: isArabic ? 'كاش مكشوف' : 'Exposed Cash',
+            value: NumberFormatter.full(report.unvaultedCashIntel ?? 0),
+            color: GameResourceType.cash.accentColor,
+            textTheme: textTheme,
+          ),
+          _ReconRow(
+            label: isArabic ? 'غذاء مكشوف' : 'Exposed Food',
+            value: NumberFormatter.full(report.exposedFoodIntel ?? 0),
+            color: GameResourceType.food.accentColor,
+            textTheme: textTheme,
+          ),
+          _ReconRow(
+            label: isArabic ? 'حديد مكشوف' : 'Exposed Iron',
+            value: NumberFormatter.full(report.exposedIronIntel ?? 0),
+            color: GameResourceType.iron.accentColor,
+            textTheme: textTheme,
+          ),
+          _ReconRow(
+            label: isArabic ? 'بترول مكشوف' : 'Exposed Oil',
+            value: NumberFormatter.full(report.exposedOilIntel ?? 0),
+            color: GameResourceType.oil.accentColor,
+            textTheme: textTheme,
+          ),
+          _ReconRow(
+            label: isArabic ? 'الرصيد المحمي بالخزنة' : 'Vault Cash',
+            value: NumberFormatter.full(report.vaultCashIntel ?? 0),
+            color: AppColors.goldBright,
+            textTheme: textTheme,
+          ),
+          _ReconRow(
+            label: isArabic ? 'مستوى السور الأمني' : 'Security Wall Level',
+            value: 'Lv.${report.wallLevelIntel ?? 1}',
+            color: AppColors.neonTechAccent,
+            textTheme: textTheme,
+          ),
+        ] else
+          _SpoilsSectionCard(loot: report.lootBundle, isArabic: isArabic),
+      ],
+    );
+  }
+}
+
+class _ReconRow extends StatelessWidget {
+  const _ReconRow({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.textTheme,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsetsDirectional.only(bottom: 8),
+      padding: AppSpacing.compactPadding,
+      decoration: BoxDecoration(
+        color: AppColors.hudPanelDark,
+        borderRadius: AppRadii.cardRadius,
+        border: Border.all(color: AppColors.borderGoldDark.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(label, style: textTheme.bodyMedium),
+          ),
+          Text(
+            value,
+            style: AppTypography.tabular(
+              textTheme.titleSmall!.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConquerorsReportTabButton extends StatelessWidget {
+  const _ConquerorsReportTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[Color(0xFF4A3B21), Color(0xFF2B2112)],
+                  )
+                : null,
+            border: selected
+                ? const Border(
+                    bottom: BorderSide(color: AppColors.goldBright, width: 2.2),
+                  )
+                : null,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected
+                      ? AppColors.goldBright
+                      : AppColors.textSecondary,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomActionItem extends StatelessWidget {
+  const _BottomActionItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.filled = false,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(
+              icon,
+              size: 19,
+              color: filled ? AppColors.goldBright : color,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _battleSubtitle(BattleReport report, bool isArabic) {
+  final bool won = report.outcome == 'victory';
+  if (report.reportType == 'defense') {
+    if (isArabic) {
+      return won ? 'دفاع ناجح عن المدينة' : 'اختراق دفاعات المدينة';
+    }
+    return won ? 'Successful City Defense' : 'City Defense Breached';
+  }
+  if (report.reportType == 'rally') {
+    if (isArabic) {
+      return won ? 'انتصار الحشد المشترك' : 'فشل الحشد المشترك';
+    }
+    return won ? 'Alliance Rally Victory' : 'Alliance Rally Defeat';
+  }
+  if (isArabic) {
+    return won ? 'الفوز بالهجوم على المدينة' : 'هزيمة الهجوم على المدينة';
+  }
+  return won ? 'City Attack Victory' : 'City Attack Defeat';
+}
