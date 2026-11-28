@@ -549,6 +549,7 @@ class BootState {
     this.isOffline = false,
     this.liveKickTriggered = false,
     this.deviceId,
+    this.appVersion,
     this.syncedConfigVersion,
     this.systemSettings,
     this.playerProfile,
@@ -565,6 +566,7 @@ class BootState {
   final bool isOffline;
   final bool liveKickTriggered;
   final String? deviceId;
+  final String? appVersion;
   final String? syncedConfigVersion;
   final SystemSettings? systemSettings;
   final PlayerProfile? playerProfile;
@@ -583,6 +585,7 @@ class BootState {
     bool? isOffline,
     bool? liveKickTriggered,
     String? deviceId,
+    String? appVersion,
     String? syncedConfigVersion,
     SystemSettings? systemSettings,
     PlayerProfile? playerProfile,
@@ -603,6 +606,7 @@ class BootState {
       isOffline: isOffline ?? this.isOffline,
       liveKickTriggered: liveKickTriggered ?? this.liveKickTriggered,
       deviceId: deviceId ?? this.deviceId,
+      appVersion: appVersion ?? this.appVersion,
       syncedConfigVersion: syncedConfigVersion ?? this.syncedConfigVersion,
       systemSettings: systemSettings ?? this.systemSettings,
       playerProfile:

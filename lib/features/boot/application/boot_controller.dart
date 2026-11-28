@@ -89,7 +89,11 @@ class BootController extends StateNotifier<BootState> {
         return;
       }
 
-      state = state.copyWith(progress: 0.09, deviceId: deviceId);
+      state = state.copyWith(
+        progress: 0.09,
+        deviceId: deviceId,
+        appVersion: env.version,
+      );
 
       final SystemSettings settings = await repo.fetchSystemSettings();
       if (!mounted || generation != _bootGeneration) {
@@ -168,6 +172,7 @@ class BootController extends StateNotifier<BootState> {
 
       _pendingSettings = settings;
       _pendingDeviceId = deviceId;
+      state = state.copyWith(systemSettings: settings);
 
       await _runStagesTwoToFive(
         repo: repo,

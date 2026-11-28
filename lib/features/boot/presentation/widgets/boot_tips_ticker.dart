@@ -7,10 +7,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class BootTipsTicker extends StatefulWidget {
   const BootTipsTicker({
     required this.isArabic,
+    this.frameless = false,
     super.key,
   });
 
   final bool isArabic;
+  final bool frameless;
 
   @override
   State<BootTipsTicker> createState() => _BootTipsTickerState();
@@ -61,6 +63,43 @@ class _BootTipsTickerState extends State<BootTipsTicker> {
   Widget build(BuildContext context) {
     final List<String> tips = widget.isArabic ? _arabicTips : _englishTips;
     final String tip = tips[_tipIndex % tips.length];
+
+    if (widget.frameless) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xxs,
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: Text(
+            tip,
+            key: ValueKey<String>(tip),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: const Color(0xFFF3E6C3),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.45,
+                  shadows: const <Shadow>[
+                    Shadow(
+                      color: Color(0xF204060D),
+                      blurRadius: 6,
+                      offset: Offset(0, 1),
+                    ),
+                    Shadow(
+                      color: Color(0xCC04060D),
+                      blurRadius: 12,
+                      offset: Offset(0, 0),
+                    ),
+                  ],
+                ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
 
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(

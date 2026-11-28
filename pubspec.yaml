@@ -75,6 +75,7 @@ flutter:
 
   assets:
     - assets/branding/
+    - assets/images/boot/
     - assets/images/city/
     - assets/images/buildings/
     - assets/images/hud/
