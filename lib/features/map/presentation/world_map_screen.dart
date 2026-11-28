@@ -16,6 +16,9 @@ import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/chat/application/chat_controller.dart';
 import 'package:kom/features/combat/application/combat_controller.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
+import 'package:kom/features/combat/presentation/widgets/march_detail_sheet.dart';
+import 'package:kom/features/heroes/application/hero_controller.dart';
+import 'package:kom/features/heroes/domain/hero_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/presentation/widgets/resource_vault_exchange_sheet.dart';
 import 'package:kom/features/map/application/world_map_controller.dart';
@@ -23,6 +26,7 @@ import 'package:kom/features/map/domain/world_map_models.dart';
 import 'package:kom/features/map/presentation/flame/world_map_flame_game.dart';
 import 'package:kom/features/map/presentation/widgets/coordinate_jump_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_hud.dart';
+import 'package:kom/features/map/presentation/widgets/world_map_marches_drawer.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_radar_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/world_minimap_dialog.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_detail_sheet.dart';
@@ -179,9 +183,85 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     await WorldTileDetailSheet.show(context, coord: target.clamped());
   }
 
+  void _handleLocateMarch(WorldMarch march) {
+    final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
+    final MapCoord liveCoord = liveCoordForMarch(march, nowUtc);
+    unawaited(
+      ref.read(worldMapControllerProvider.notifier).jumpToCoord(
+            liveCoord,
+            selectTile: false,
+          ),
+    );
+  }
+
+  void _handleOpenMarchDetails(WorldMarch march) {
+    final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
+    final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final List<PlayerHero> playerHeroes =
+        ref.read(heroControllerProvider).heroes;
+    final CombatState combatState = ref.read(combatControllerProvider);
+    final String? currentUserId = combatState.profile?.id ??
+        ref.read(hqControllerProvider).profile?.id ??
+        ref.read(bootControllerProvider).playerProfile?.id;
+    final bool canRecall = march.canRecall &&
+        (currentUserId == null ||
+            currentUserId.isEmpty ||
+            march.ownerUserId == currentUserId);
+
+    MarchDetailSheet.show(
+      context,
+      march: march,
+      serverNowUtc: nowUtc,
+      isArabic: isArabic,
+      playerHeroes: playerHeroes,
+      onRecall: canRecall ? () => unawaited(_handleRecallMarch(march)) : null,
+    );
+  }
+
+  Future<void> _handleRecallMarch(WorldMarch march) async {
+    final bool ok =
+        await ref.read(combatControllerProvider.notifier).recallMarch(march.id);
+    if (!mounted) {
+      return;
+    }
+    final CombatState updatedCombat = ref.read(combatControllerProvider);
+    final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    if (ok) {
+      final MapCoord center = ref.read(worldMapControllerProvider).cameraCenter;
+      await ref
+          .read(worldMapControllerProvider.notifier)
+          .loadViewportAround(center, force: true);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updatedCombat.feedbackMessage ??
+                (isArabic
+                    ? 'تم سحب الحملة وإعادتها إلى مقرك.'
+                    : 'March recalled and returning to your HQ.'),
+          ),
+          backgroundColor: AppColors.hudPanelDark,
+        ),
+      );
+      return;
+    }
+
+    if (updatedCombat.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(updatedCombat.errorMessage!),
+          backgroundColor: AppColors.statusDanger,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final WorldMapState mapState = ref.watch(worldMapControllerProvider);
+    final CombatState combatState = ref.watch(combatControllerProvider);
     final List<WorldMarch> activeMarches = ref.watch(activeWorldMarchesProvider);
     final int unreadReportsCount = ref.watch(unreadBattleReportsCountProvider);
     final PlayerProfile? profile = ref.watch(hqControllerProvider).profile ??
@@ -421,6 +501,13 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                     onPowerTap: () => context.push('/commander-power'),
                     onCombatHubTap: () => context.push('/combat'),
                     activeMarchesCount: activeMarches.length,
+                    activeMarches: activeMarches,
+                    maxMarches: combatState.maxMarches,
+                    isMutatingMarch: combatState.isMutating,
+                    onLocateMarchTap: _handleLocateMarch,
+                    onOpenMarchDetailsTap: _handleOpenMarchDetails,
+                    onRecallMarchTap: (WorldMarch march) =>
+                        unawaited(_handleRecallMarch(march)),
                     unreadReportsCount: unreadReportsCount,
                     serverNowUtc: nowUtc,
                   ),

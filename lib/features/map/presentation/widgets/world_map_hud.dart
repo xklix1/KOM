@@ -5,7 +5,9 @@ import 'package:kom/core/widgets/conquerors_hud/conquerors_bottom_dock.dart';
 import 'package:kom/core/widgets/conquerors_hud/conquerors_top_hud.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/chat/domain/chat_models.dart';
+import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:kom/features/map/presentation/widgets/world_map_marches_drawer.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WorldMapHudOverlay extends StatefulWidget {
@@ -40,10 +42,23 @@ class WorldMapHudOverlay extends StatefulWidget {
     this.homeDirectionRadians,
     this.homeDistanceTiles,
     this.activeMarchesCount = 0,
+    this.activeMarches = const <WorldMarch>[],
+    this.maxMarches = 2,
+    this.isMutatingMarch = false,
+    this.onLocateMarchTap,
+    this.onOpenMarchDetailsTap,
+    this.onRecallMarchTap,
     this.unreadReportsCount = 0,
     this.serverNowUtc,
     super.key,
   });
+
+  final List<WorldMarch> activeMarches;
+  final int maxMarches;
+  final bool isMutatingMarch;
+  final ValueChanged<WorldMarch>? onLocateMarchTap;
+  final ValueChanged<WorldMarch>? onOpenMarchDetailsTap;
+  final ValueChanged<WorldMarch>? onRecallMarchTap;
 
   final WorldMapState mapState;
   final bool isArabic;
@@ -259,6 +274,17 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                   ),
                 ),
               ],
+              const SizedBox(height: 6),
+              WorldMapMarchesDrawer(
+                activeMarches: widget.activeMarches,
+                maxMarches: widget.maxMarches,
+                serverNowUtc: widget.serverNowUtc ?? DateTime.now().toUtc(),
+                isArabic: isArabic,
+                isMutating: widget.isMutatingMarch,
+                onLocateMarchTap: widget.onLocateMarchTap,
+                onOpenMarchDetailsTap: widget.onOpenMarchDetailsTap,
+                onRecallMarchTap: widget.onRecallMarchTap,
+              ),
             ],
           ),
         ),
