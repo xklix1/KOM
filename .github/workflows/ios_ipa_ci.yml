@@ -88,13 +88,14 @@ jobs:
 
       - name: Package Unsigned IPA (for Sideloadly / AltStore / Manual Signing)
         run: |
-          rm -rf build/ipa_staging build/kom-unsigned.ipa
+          rm -rf build/ipa_staging build/kom-unsigned*.ipa
           mkdir -p build/ipa_staging/Payload
           cp -R build/ios/iphoneos/Runner.app build/ipa_staging/Payload/
-          (cd build/ipa_staging && zip -r -y ../kom-unsigned.ipa Payload)
-          test -f build/kom-unsigned.ipa
-          unzip -t build/kom-unsigned.ipa | tail -n 5
-          ls -lh build/kom-unsigned.ipa
+          IPA_FILE="build/kom-unsigned-b${{ github.run_number }}.ipa"
+          (cd build/ipa_staging && zip -r -y "../kom-unsigned-b${{ github.run_number }}.ipa" Payload)
+          test -f "$IPA_FILE"
+          unzip -t "$IPA_FILE" | tail -n 5
+          ls -lh "$IPA_FILE"
 
       - name: Build iOS Simulator Debug App & Verify Runtime Boot
         run: |
@@ -220,14 +221,14 @@ jobs:
       - name: Upload Unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: kom-ios-unsigned-ipa
-          path: build/kom-unsigned.ipa
+          name: kom-ios-unsigned-ipa-b${{ github.run_number }}
+          path: build/kom-unsigned-b${{ github.run_number }}.ipa
           retention-days: 14
 
       - name: Upload Signed IPA
         if: steps.signed_ipa.outcome == 'success' && steps.signed_ipa.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: kom-ios-signed-ipa
+          name: kom-ios-signed-ipa-b${{ github.run_number }}
           path: build/ios/ipa/*.ipa
           retention-days: 14
