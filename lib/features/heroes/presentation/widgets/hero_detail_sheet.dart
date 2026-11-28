@@ -869,6 +869,8 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: _FlankMedallion(
                             icon: active ? LucideIcons.zap : LucideIcons.lock,
+                            assetPath: GameAssets.heroSkillAsset(sk.key),
+                            isDimmed: !active,
                             tint: active ? accent : Colors.white54,
                             border: active
                                 ? AppColors.goldBright
@@ -1328,9 +1330,13 @@ class _FlankMedallion extends StatelessWidget {
     required this.tint,
     required this.border,
     required this.onTap,
+    this.assetPath,
+    this.isDimmed = false,
   });
 
   final IconData icon;
+  final String? assetPath;
+  final bool isDimmed;
   final Color tint;
   final Color border;
   final VoidCallback onTap;
@@ -1357,7 +1363,38 @@ class _FlankMedallion extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(icon, size: 20, color: tint),
+        child: assetPath != null
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(8.5),
+                child: Stack(
+                  fit: StackFit.expand,
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    Opacity(
+                      opacity: isDimmed ? 0.36 : 1.0,
+                      child: Image.asset(
+                        assetPath!,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder:
+                            (BuildContext _, Object _, StackTrace? _) =>
+                                Center(
+                          child: Icon(icon, size: 20, color: tint),
+                        ),
+                      ),
+                    ),
+                    if (isDimmed)
+                      const Center(
+                        child: Icon(
+                          LucideIcons.lock,
+                          size: 16,
+                          color: Colors.white70,
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            : Icon(icon, size: 20, color: tint),
       ),
     );
   }
@@ -1498,8 +1535,8 @@ class _HeroSkillCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 34,
-            height: 34,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color:
@@ -1508,10 +1545,37 @@ class _HeroSkillCard extends StatelessWidget {
                 color: active ? accent : AppColors.textSecondary,
               ),
             ),
-            child: Icon(
-              active ? LucideIcons.zap : LucideIcons.lock,
-              size: 16,
-              color: active ? accent : AppColors.textSecondary,
+            child: ClipOval(
+              child: Stack(
+                fit: StackFit.expand,
+                alignment: Alignment.center,
+                children: <Widget>[
+                  Opacity(
+                    opacity: active ? 1.0 : 0.36,
+                    child: Image.asset(
+                      GameAssets.heroSkillAsset(skill.key),
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                          Center(
+                        child: Icon(
+                          active ? LucideIcons.zap : LucideIcons.lock,
+                          size: 16,
+                          color: active ? accent : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!active)
+                    const Center(
+                      child: Icon(
+                        LucideIcons.lock,
+                        size: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 10),

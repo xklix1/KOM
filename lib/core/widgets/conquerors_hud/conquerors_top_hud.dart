@@ -5,6 +5,7 @@ import 'package:kom/core/economy/resource_bundle.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
+import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ConquerorsTopHud extends StatelessWidget {
@@ -150,12 +151,14 @@ class ConquerorsTopHud extends StatelessWidget {
                 flex: 3,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     _CommanderAvatarBox(
                       key: const Key('hud_profile_crest'),
                       hqLevel: hqLevel,
                       commanderLevel: commanderLevel,
                       commanderXp: profile?.commanderXp ?? 0,
+                      avatarId: profile?.avatarId ?? 'exec_gold',
                       isArabic: isArabic,
                       onTap: onProfileTap,
                     ),
@@ -259,6 +262,7 @@ class _CommanderAvatarBox extends StatelessWidget {
     required this.hqLevel,
     required this.commanderLevel,
     this.commanderXp = 0,
+    this.avatarId = 'exec_gold',
     required this.isArabic,
     required this.onTap,
     super.key,
@@ -267,11 +271,13 @@ class _CommanderAvatarBox extends StatelessWidget {
   final int hqLevel;
   final int commanderLevel;
   final int commanderXp;
+  final String avatarId;
   final bool isArabic;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final ProfileAvatarOption avatar = GearCatalog.avatarById(avatarId);
     final int xpTarget = commanderLevel > 0 ? commanderLevel * 100 : 100;
     final double xpProgress = (commanderXp / xpTarget).clamp(0.08, 1.0);
     return Material(
@@ -305,14 +311,16 @@ class _CommanderAvatarBox extends StatelessWidget {
               fit: StackFit.expand,
               children: <Widget>[
                 Image.asset(
-                  GameAssets.hudExecAvatar,
+                  avatar.assetPath ?? GameAssets.hudExecAvatar,
                   fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  filterQuality: FilterQuality.medium,
                   errorBuilder: (BuildContext _, Object _, StackTrace? _) {
-                    return const ColoredBox(
+                    return ColoredBox(
                       color: AppColors.hudPanelElevated,
                       child: Icon(
-                        LucideIcons.userRound,
-                        color: AppColors.goldBright,
+                        avatar.icon,
+                        color: avatar.accentColor,
                         size: 24,
                       ),
                     );

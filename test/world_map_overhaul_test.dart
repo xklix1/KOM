@@ -309,6 +309,9 @@ class _StubHqRepo implements HqRepository {
 }
 
 class _FakeOverhaulMapRepo implements WorldMapRepository {
+  MapViewportBounds? lastRequestedBounds;
+  int viewportFetchCount = 0;
+
   final Map<String, WorldMapTile> tiles = <String, WorldMapTile>{
     '72_114': const WorldMapTile(
       x: 72,
@@ -355,6 +358,8 @@ class _FakeOverhaulMapRepo implements WorldMapRepository {
   Future<List<WorldMapTile>> fetchViewportTiles(
     MapViewportBounds bounds,
   ) async {
+    viewportFetchCount++;
+    lastRequestedBounds = bounds;
     return tiles.values
         .where((WorldMapTile t) => bounds.contains(t.x, t.y))
         .toList();
@@ -394,7 +399,7 @@ void main() {
       final WorldMapFlameGame game = WorldMapFlameGame();
       game.centerOnCoord(const MapCoord(x: 72, y: 114));
 
-      for (final double zoom in <double>[0.7, 1.0, 1.5]) {
+      for (final double zoom in <double>[0.25, 0.4, 0.7, 1.0, 1.5]) {
         game.setZoom(zoom);
         for (final MapCoord target in const <MapCoord>[
           MapCoord(x: 72, y: 114),
@@ -554,6 +559,78 @@ void main() {
 
         expect(find.byType(WorldTileDetailSheet), findsOneWidget);
         expect(find.text('(76, 112)'), findsWidgets);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
+
+    testWidgets(
+      'zoom-out button scales down to 0.25x continent view and expands viewport bounds to radius 12',
+      (WidgetTester tester) async {
+        final _FakeOverhaulMapRepo repo = _FakeOverhaulMapRepo();
+        final ServerTimeSync timeSync = ServerTimeSync();
+        final BootController bootController = BootController(
+          repository: _StubBootRepo(),
+          isBackendConfigured: true,
+          deviceIdentityService: _StubDeviceService(),
+          appEnvironmentService: _StubEnvService(),
+          configCacheService: _StubConfigCache(),
+          serverTimeSync: timeSync,
+        );
+        bootController.state = const BootState(
+          progress: 1.0,
+          stage: BootStage.ready,
+          gateStatus: BootGateStatus.ready,
+          playerProfile: _overhaulProfile,
+        );
+        final HqController hqController = HqController(
+          repository: _StubHqRepo(),
+          serverTimeSync: timeSync,
+        );
+        hqController.applyServerProfile(_overhaulProfile);
+
+        final WorldMapController mapController = WorldMapController(
+          repository: repo,
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: <Override>[
+              serverTimeProvider.overrideWith((Ref _) => timeSync),
+              bootControllerProvider.overrideWith((Ref _) => bootController),
+              hqControllerProvider.overrideWith((Ref _) => hqController),
+              worldMapRepositoryProvider.overrideWithValue(repo),
+              worldMapControllerProvider.overrideWith((Ref _) => mapController),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              locale: AppConstants.arabicLocale,
+              supportedLocales: AppConstants.supportedLocales,
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              home: const WorldMapScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+
+        expect(mapController.state.zoom, 1.0);
+        expect(repo.lastRequestedBounds?.maxX, 78);
+
+        for (int i = 0; i < 8; i++) {
+          await tester.tap(find.byKey(const Key('map_zoom_out_button')));
+          await tester.pump();
+        }
+        expect(mapController.state.zoom, closeTo(WorldMapConfig.minZoom, 0.0001));
+
+        // Let debounced viewport loader trigger after zoom out
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(repo.lastRequestedBounds, isNotNull);
+        expect(repo.lastRequestedBounds!.minX, 60);
+        expect(repo.lastRequestedBounds!.maxX, 84);
+        expect(repo.lastRequestedBounds!.minY, 102);
+        expect(repo.lastRequestedBounds!.maxY, 126);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 50));

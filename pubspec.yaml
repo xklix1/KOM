@@ -80,6 +80,8 @@ flutter:
     - assets/images/buildings/
     - assets/images/hud/
     - assets/images/gear/
+    - assets/images/hero_skills/
+    - assets/images/medals/
     - assets/images/world_map/
     - assets/images/defense/
     - assets/images/heroes/

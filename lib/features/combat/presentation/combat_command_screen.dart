@@ -21,6 +21,8 @@ import 'package:kom/features/combat/presentation/widgets/defense_fortress_tab.da
 import 'package:kom/features/combat/presentation/widgets/march_dispatch_sheet.dart';
 import 'package:kom/features/combat/presentation/widgets/operations_rallies_tab.dart';
 import 'package:kom/features/combat/presentation/widgets/unit_training_tab.dart';
+import 'package:kom/features/heroes/application/hero_controller.dart';
+import 'package:kom/features/heroes/domain/hero_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -416,11 +418,14 @@ class _CombatCommandScreenState extends ConsumerState<CombatCommandScreen> {
           ),
         );
       case 2:
+        final List<PlayerHero> playerHeroes =
+            ref.watch(heroControllerProvider).heroes;
         return OperationsRalliesTab(
           combatState: combatState,
           currentUserId: profileId,
           serverNowUtc: nowUtc,
           isArabic: isArabic,
+          playerHeroes: playerHeroes,
           onSyncDueMarches: () => notifier.resolveDueMarchesNow(),
           onRecallMarch: (WorldMarch march) => notifier.recallMarch(march.id),
           onJoinRallyTap: (WorldRally rally) {

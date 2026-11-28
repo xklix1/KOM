@@ -1300,17 +1300,19 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
       return;
     }
 
+    final BagController bagCtrl = ref.read(bagControllerProvider.notifier);
+    final HqController hqCtrl = ref.read(hqControllerProvider.notifier);
     final bool ok = await ref.read(worldMapControllerProvider.notifier).relocateCity(
           targetX: tile.coord.x,
           targetY: tile.coord.y,
           maxBullionCost: tickets > 0 ? 0 : 150,
         );
     if (ok) {
-      await ref.read(bagControllerProvider.notifier).refreshBag();
-      await ref.read(hqControllerProvider.notifier).refreshCity();
-    }
-    if (ok && context.mounted) {
-      Navigator.of(context).pop();
+      if (context.mounted) {
+        Navigator.of(context).pop();
+      }
+      unawaited(bagCtrl.refreshBag());
+      unawaited(hqCtrl.refreshCity());
     }
   }
 }

@@ -21,6 +21,7 @@ import 'package:kom/features/hq/domain/building_catalog.dart';
 import 'package:kom/features/hq/domain/city_district_layout.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:kom/features/hq/presentation/widgets/building_radial_action_ring.dart';
+import 'package:kom/features/hq/presentation/widgets/building_upgrade_sheet.dart';
 import 'package:kom/features/hq/presentation/widgets/city_hud_overlay.dart';
 import 'package:kom/features/vip/data/vip_repository.dart';
 import 'package:kom/features/vip/domain/vip_catalog.dart';
@@ -421,6 +422,88 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byKey(const Key('building_speedup_sheet')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'details_sheet_go_upgrade_button opens BuildingUpgradeSheet even after radial ring unmounts on dismiss',
+      (WidgetTester tester) async {
+        final DateTime nowUtc = DateTime.utc(2026, 11, 28, 10, 45);
+        final ServerTimeSync timeSync = ServerTimeSync(clock: () => nowUtc)
+          ..syncWithServerUtc(nowUtc, deviceUtcNow: nowUtc);
+        final _FakeVipRepository vipRepo = _FakeVipRepository();
+        final _FakeBagRepository bagRepo = _FakeBagRepository();
+
+        const PlayerBuilding idleKiosk = PlayerBuilding(
+          id: 'b-kiosk-nav',
+          userId: 'm1-player-1',
+          buildingKey: 'kiosk',
+          level: 3,
+        );
+
+        final HqController hqController = HqController(
+          repository: null,
+          serverTimeSync: timeSync,
+        );
+        hqController.state = const HqState(
+          profile: _m1Profile,
+          buildings: <PlayerBuilding>[idleKiosk],
+        );
+
+        bool ringVisible = true;
+        await tester.pumpWidget(
+          _wrapWithApp(
+            overrides: <Override>[
+              serverTimeProvider.overrideWith((Ref _) => timeSync),
+              hqControllerProvider.overrideWith((Ref _) => hqController),
+              vipRepositoryProvider.overrideWithValue(vipRepo),
+              bagRepositoryProvider.overrideWithValue(bagRepo),
+            ],
+            child: StatefulBuilder(
+              builder: (BuildContext _, StateSetter setLocalState) {
+                return Scaffold(
+                  body: Stack(
+                    children: <Widget>[
+                      if (ringVisible)
+                        BuildingRadialActionRing(
+                          building: idleKiosk,
+                          screenAnchor: const Offset(400, 280),
+                          viewportSize: const Size(800, 600),
+                          serverNowUtc: nowUtc,
+                          isArabic: true,
+                          onDismiss: () => setLocalState(() {
+                            ringVisible = false;
+                          }),
+                          onSelectBuilding: (PlayerBuilding _) {},
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // 1. Open BuildingDetailsSheet -> dismisses & unmounts the radial ring immediately
+        await tester.tap(find.byKey(const Key('radial_action_details')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(ringVisible, isFalse);
+        expect(find.byType(BuildingRadialActionRing), findsNothing);
+        expect(find.byKey(const Key('building_details_sheet')), findsOneWidget);
+
+        // 2. Tap "الانتقال إلى التطوير" inside the sheet -> must still open BuildingUpgradeSheet
+        final Finder goUpgrade =
+            find.byKey(const Key('details_sheet_go_upgrade_button'));
+        await tester.ensureVisible(goUpgrade);
+        await tester.tap(goUpgrade);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('building_details_sheet')), findsNothing);
+        expect(find.byType(BuildingUpgradeSheet), findsOneWidget);
       },
     );
   });

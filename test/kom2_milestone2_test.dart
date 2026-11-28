@@ -707,5 +707,128 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'Step 6.13 - Commander Comparison integrates Initiative, Speed, Dodge, signed debuffs, and split class stats while removing middle strip',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final BattleReport customReport = BattleReport(
+          id: 'rep-step613',
+          userId: _m2Profile.id,
+          reportType: 'attack',
+          title: 'تقرير هجوم: معركة التحالف',
+          target: const MapCoord(x: 112, y: 124),
+          attackerName: 'خالد',
+          defenderName: 'MiDoOo',
+          outcome: 'victory',
+          lootCash: 1000,
+          attackerLosses: 5,
+          defenderLosses: 20,
+          trapsTriggered: 0,
+          isRead: true,
+          createdAtUtc: DateTime.utc(2026, 11, 28, 10, 0),
+          richDetails: const BattleReportDetails(
+            attackerPowerBefore: 5000,
+            defenderPowerBefore: 8140,
+            attackerTotals: BattleSideTotals(sent: 100, survived: 95, wounded: 5, kills: 20),
+            defenderTotals: BattleSideTotals(sent: 200, survived: 180, wounded: 12, dead: 8, kills: 5),
+            attackerBuffs: BattleBuffProfile(
+              allAttackBps: 1500,
+              allDefenseBps: -450,
+              allVitalityBps: 600,
+              allSpeedBps: 500,
+              allEvasionBps: 400,
+              infantryAttackBps: 1200,
+              warMachinesEvasionBps: 350,
+              siegeAttackBps: 800,
+            ),
+            defenderBuffs: BattleBuffProfile(
+              allAttackBps: 700,
+              allDefenseBps: 900,
+            ),
+            combatHighlights: BattleCombatHighlights(
+              firstStrikeSide: 'attacker',
+              avgAttackerSpeed: 24.5,
+              avgDefenderSpeed: 14.0,
+              attDodgePct: 22.3,
+              avgDodgePct: 30.6,
+            ),
+          ),
+        );
+
+        final _FakeM2CombatRepo repo = _FakeM2CombatRepo(
+          initialReports: <BattleReport>[customReport],
+        );
+        final ServerTimeSync timeSync = ServerTimeSync();
+        final CombatController controller = CombatController(
+          repository: repo,
+          serverTimeSync: timeSync,
+        );
+        await controller.initializeCombat(
+          userId: _m2Profile.id,
+          fallbackProfile: _m2Profile,
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: <Override>[
+              serverTimeProvider.overrideWith((Ref _) => timeSync),
+              combatRepositoryProvider.overrideWithValue(repo),
+              combatControllerProvider.overrideWith((Ref _) => controller),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              locale: AppConstants.arabicLocale,
+              supportedLocales: AppConstants.supportedLocales,
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              home: BattleReportDetailScreen(report: customReport),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        // Standalone middle tactical strip is removed
+        expect(find.text('السرعة (هـ/د)'), findsNothing);
+        expect(find.text('تخفيف التفادي'), findsNothing);
+
+        // Scroll down the ListView on 360x640 to build Commander Comparison
+        await tester.scrollUntilVisible(
+          find.text('مقارنة القادة'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+
+        // Integrated rows live inside مقارنة القادة
+        expect(find.text('مقارنة القادة'), findsOneWidget);
+        expect(find.text('بدأ أولاً ⚡'), findsOneWidget);
+        expect(find.text('المبادأة'), findsOneWidget);
+        expect(find.text('ضرب أولاً ⚡'), findsOneWidget);
+        expect(find.text('ثانياً'), findsOneWidget);
+        expect(find.text('السرعة الفعلية في القتال'), findsOneWidget);
+        expect(find.text('24.5'), findsOneWidget);
+        expect(find.text('14.0'), findsOneWidget);
+        expect(find.text('التفادي الفعلي للضرر'), findsOneWidget);
+        expect(find.text('22.3%'), findsOneWidget);
+        expect(find.text('30.6%'), findsOneWidget);
+        expect(find.text('حيوية الجيوش'), findsOneWidget);
+        expect(find.text('بونص التفادي'), findsOneWidget);
+
+        // Signed negative debuff never shows +-
+        expect(find.text('-4.5%'), findsOneWidget);
+        expect(find.text('+-4.5%'), findsNothing);
+
+        // General (+15%) and class (+12%) stay split + conditional non-zero rows appear
+        expect(find.text('+15%'), findsOneWidget);
+        expect(find.text('+12%'), findsOneWidget);
+        expect(find.text('تفادي آلات الحرب'), findsOneWidget);
+        expect(find.text('هجوم الحصار (الشحن)'), findsOneWidget);
+      },
+    );
   });
 }

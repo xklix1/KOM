@@ -298,6 +298,7 @@ class ProfileAvatarOption {
     required this.labelEn,
     required this.icon,
     required this.accentColor,
+    this.assetPath,
   });
 
   final String id;
@@ -305,6 +306,7 @@ class ProfileAvatarOption {
   final String labelEn;
   final IconData icon;
   final Color accentColor;
+  final String? assetPath;
 }
 
 class ProfileTitleOption {
@@ -397,6 +399,7 @@ final class GearCatalog {
       slot: GearSlot.tablet,
       slotKey: 'tablet',
       loadout: GearLoadout.dev,
+      assetPath: GameAssets.gearTablet,
       nameAr: 'الحاسوب',
       nameEn: 'Executive Tablet',
       roleAr: 'يسرّع الأبحاث العلمية في المعهد الدائري.',
@@ -458,6 +461,7 @@ final class GearCatalog {
       slot: GearSlot.jet,
       slotKey: 'jet',
       loadout: GearLoadout.dev,
+      assetPath: GameAssets.gearJet,
       nameAr: 'الطائرة',
       nameEn: 'Private Jet',
       roleAr: 'يسرّع جمع الموارد من خريطة العالم.',
@@ -475,6 +479,7 @@ final class GearCatalog {
       slot: GearSlot.warHelm,
       slotKey: 'war_helm',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarHelm,
       nameAr: 'خوذة القيادة',
       nameEn: 'War Helm',
       roleAr: 'ترفع دفاع القوات وحيويتها أثناء المعارك.',
@@ -491,6 +496,7 @@ final class GearCatalog {
       slot: GearSlot.warArmor,
       slotKey: 'war_armor',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarArmor,
       nameAr: 'درع الميدان',
       nameEn: 'Tactical Armor',
       roleAr: 'درع ثقيل يرفع دفاع وحيوية الجيش بالكامل.',
@@ -507,6 +513,7 @@ final class GearCatalog {
       slot: GearSlot.warWeapon,
       slotKey: 'war_weapon',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarWeapon,
       nameAr: 'سلاح النخبة',
       nameEn: 'Precision Rifle',
       roleAr: 'يعزز قوة هجوم جميع القوات وسرعة الضرب.',
@@ -523,6 +530,7 @@ final class GearCatalog {
       slot: GearSlot.warInsignia,
       slotKey: 'war_insignia',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarInsignia,
       nameAr: 'وسام الغزو',
       nameEn: 'War Insignia',
       roleAr: 'يمنح توازناً قتالياً في الهجوم والدفاع.',
@@ -539,6 +547,7 @@ final class GearCatalog {
       slot: GearSlot.warGloves,
       slotKey: 'war_gloves',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarGloves,
       nameAr: 'قفازات الاشتباك',
       nameEn: 'Combat Gauntlets',
       roleAr: 'ترفع سرعة الاشتباك وقوة الضربة الهجومية.',
@@ -555,6 +564,7 @@ final class GearCatalog {
       slot: GearSlot.warBoots,
       slotKey: 'war_boots',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarBoots,
       nameAr: 'أحذية الاقتحام',
       nameEn: 'Assault Boots',
       roleAr: 'تزيد سرعة المبادرة والتفادي الميداني.',
@@ -571,6 +581,7 @@ final class GearCatalog {
       slot: GearSlot.warComms,
       slotKey: 'war_comms',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarComms,
       nameAr: 'مناظير التشويش',
       nameEn: 'Recon Optics',
       roleAr: 'ترفع تفادي الهجمات وحيوية الفرق المشاركة.',
@@ -587,6 +598,7 @@ final class GearCatalog {
       slot: GearSlot.warBanner,
       slotKey: 'war_banner',
       loadout: GearLoadout.war,
+      assetPath: GameAssets.gearWarBanner,
       nameAr: 'راية النصر',
       nameEn: 'Victory Banner',
       roleAr: 'راية قيادية شاملة ترفع الهجوم والدفاع والحيوية معاً.',
@@ -620,6 +632,7 @@ final class GearCatalog {
       labelEn: 'Gold Executive',
       icon: LucideIcons.user,
       accentColor: AppColors.goldBright,
+      assetPath: GameAssets.avatarExecGold,
     ),
     ProfileAvatarOption(
       id: 'exec_cyber',
@@ -627,6 +640,7 @@ final class GearCatalog {
       labelEn: 'Tech Mogul',
       icon: LucideIcons.shield,
       accentColor: AppColors.neonTechAccent,
+      assetPath: GameAssets.avatarExecCyber,
     ),
     ProfileAvatarOption(
       id: 'exec_architect',
@@ -634,6 +648,7 @@ final class GearCatalog {
       labelEn: 'City Architect',
       icon: LucideIcons.crown,
       accentColor: AppColors.goldPrimary,
+      assetPath: GameAssets.avatarExecArchitect,
     ),
     ProfileAvatarOption(
       id: 'exec_strategist',
@@ -641,6 +656,7 @@ final class GearCatalog {
       labelEn: 'Chief Strategist',
       icon: LucideIcons.award,
       accentColor: AppColors.statusSuccess,
+      assetPath: GameAssets.avatarExecStrategist,
     ),
   ];
 

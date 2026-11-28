@@ -629,15 +629,23 @@ class BattleBuffProfile {
     this.infantryAttackBps = 0,
     this.infantryDefenseBps = 0,
     this.infantryVitalityBps = 0,
+    this.infantrySpeedBps = 0,
+    this.infantryEvasionBps = 0,
     this.snipersAttackBps = 0,
     this.snipersDefenseBps = 0,
     this.snipersVitalityBps = 0,
+    this.snipersSpeedBps = 0,
+    this.snipersEvasionBps = 0,
     this.warMachinesAttackBps = 0,
     this.warMachinesDefenseBps = 0,
     this.warMachinesVitalityBps = 0,
+    this.warMachinesSpeedBps = 0,
+    this.warMachinesEvasionBps = 0,
     this.cargoAttackBps = 0,
     this.cargoDefenseBps = 0,
     this.cargoVitalityBps = 0,
+    this.cargoSpeedBps = 0,
+    this.cargoEvasionBps = 0,
     this.siegeAttackBps = 0,
     this.siegeDefenseBps = 0,
   });
@@ -650,15 +658,23 @@ class BattleBuffProfile {
   final int infantryAttackBps;
   final int infantryDefenseBps;
   final int infantryVitalityBps;
+  final int infantrySpeedBps;
+  final int infantryEvasionBps;
   final int snipersAttackBps;
   final int snipersDefenseBps;
   final int snipersVitalityBps;
+  final int snipersSpeedBps;
+  final int snipersEvasionBps;
   final int warMachinesAttackBps;
   final int warMachinesDefenseBps;
   final int warMachinesVitalityBps;
+  final int warMachinesSpeedBps;
+  final int warMachinesEvasionBps;
   final int cargoAttackBps;
   final int cargoDefenseBps;
   final int cargoVitalityBps;
+  final int cargoSpeedBps;
+  final int cargoEvasionBps;
   final int siegeAttackBps;
   final int siegeDefenseBps;
 
@@ -684,6 +700,16 @@ class BattleBuffProfile {
             const <String>['infantry_vitality_bps', 'guards_vitality_bps'],
           ) ??
           0,
+      infantrySpeedBps: _readInt(
+            raw,
+            const <String>['infantry_speed_bps', 'guards_speed_bps'],
+          ) ??
+          0,
+      infantryEvasionBps: _readInt(
+            raw,
+            const <String>['infantry_evasion_bps', 'guards_evasion_bps'],
+          ) ??
+          0,
       snipersAttackBps: _readInt(
             raw,
             const <String>['snipers_attack_bps', 'hackers_attack_bps'],
@@ -697,6 +723,16 @@ class BattleBuffProfile {
       snipersVitalityBps: _readInt(
             raw,
             const <String>['snipers_vitality_bps', 'hackers_vitality_bps'],
+          ) ??
+          0,
+      snipersSpeedBps: _readInt(
+            raw,
+            const <String>['snipers_speed_bps', 'hackers_speed_bps'],
+          ) ??
+          0,
+      snipersEvasionBps: _readInt(
+            raw,
+            const <String>['snipers_evasion_bps', 'hackers_evasion_bps'],
           ) ??
           0,
       warMachinesAttackBps: _readInt(
@@ -714,10 +750,22 @@ class BattleBuffProfile {
             const <String>['war_machines_vitality_bps', 'media_vitality_bps'],
           ) ??
           0,
+      warMachinesSpeedBps: _readInt(
+            raw,
+            const <String>['war_machines_speed_bps', 'media_speed_bps'],
+          ) ??
+          0,
+      warMachinesEvasionBps: _readInt(
+            raw,
+            const <String>['war_machines_evasion_bps', 'media_evasion_bps'],
+          ) ??
+          0,
       cargoAttackBps: _readInt(raw, const <String>['cargo_attack_bps']) ?? 0,
       cargoDefenseBps: _readInt(raw, const <String>['cargo_defense_bps']) ?? 0,
       cargoVitalityBps:
           _readInt(raw, const <String>['cargo_vitality_bps']) ?? 0,
+      cargoSpeedBps: _readInt(raw, const <String>['cargo_speed_bps']) ?? 0,
+      cargoEvasionBps: _readInt(raw, const <String>['cargo_evasion_bps']) ?? 0,
       siegeAttackBps: _readInt(raw, const <String>['siege_attack_bps']) ?? 0,
       siegeDefenseBps: _readInt(raw, const <String>['siege_defense_bps']) ?? 0,
     );
@@ -803,6 +851,7 @@ class BattleCombatHighlights {
     this.avgDefenderSpeed = 0.0,
     this.avgAttackerEvasion = 0.0,
     this.avgDefenderEvasion = 0.0,
+    this.attDodgePct = 0.0,
     this.avgDodgePct = 0.0,
     this.roundsFought = 3,
   });
@@ -812,24 +861,38 @@ class BattleCombatHighlights {
   final double avgDefenderSpeed;
   final double avgAttackerEvasion;
   final double avgDefenderEvasion;
+  final double attDodgePct;
   final double avgDodgePct;
   final int roundsFought;
 
   factory BattleCombatHighlights.fromJson(Map<Object?, Object?> raw) {
-    double readDouble(String k) {
+    double? tryReadDouble(String k) {
       final Object? v = raw[k];
       if (v is num) return v.toDouble();
-      if (v is String) return double.tryParse(v.trim()) ?? 0.0;
-      return 0.0;
+      if (v is String) return double.tryParse(v.trim());
+      return null;
     }
+
+    double readDouble(String k) => tryReadDouble(k) ?? 0.0;
+
+    final double attEva = readDouble('avg_attacker_evasion');
+    final double defSpd = readDouble('avg_defender_speed');
+    final double? explicitAttDodge =
+        tryReadDouble('att_dodge_pct') ?? tryReadDouble('avg_attacker_dodge_pct');
+    // Fallback for historical battle_reports stored before step6_13 persisted att_dodge_pct.
+    final double resolvedAttDodge = explicitAttDodge ??
+        (attEva > 0.0
+            ? ((attEva / (attEva + defSpd * 1.45)) * 65.0).clamp(0.0, 45.0)
+            : 0.0);
 
     return BattleCombatHighlights(
       firstStrikeSide:
           _readString(raw, const <String>['first_strike_side']) ?? 'attacker',
       avgAttackerSpeed: readDouble('avg_attacker_speed'),
-      avgDefenderSpeed: readDouble('avg_defender_speed'),
-      avgAttackerEvasion: readDouble('avg_attacker_evasion'),
+      avgDefenderSpeed: defSpd,
+      avgAttackerEvasion: attEva,
       avgDefenderEvasion: readDouble('avg_defender_evasion'),
+      attDodgePct: double.parse(resolvedAttDodge.toStringAsFixed(1)),
       avgDodgePct: readDouble('avg_dodge_pct'),
       roundsFought: _readInt(raw, const <String>['rounds_fought']) ?? 3,
     );

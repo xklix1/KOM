@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -85,6 +86,7 @@ class _HeroSkillsStageOverlayState extends State<HeroSkillsStageOverlay> {
                       _ConquerorsSkillNode(
                         key: const Key('hero_skill_node_0'),
                         icon: _skillIconFor(0),
+                        assetPath: GameAssets.heroSkillAsset(skills[0].key),
                         badgeText: '${widget.hero.level}',
                         isUnlocked: widget.hero.isUnlocked &&
                             widget.hero.stars >= skills[0].unlockStar,
@@ -97,6 +99,7 @@ class _HeroSkillsStageOverlayState extends State<HeroSkillsStageOverlay> {
                         _ConquerorsSkillNode(
                           key: const Key('hero_skill_node_2'),
                           icon: _skillIconFor(2),
+                          assetPath: GameAssets.heroSkillAsset(skills[2].key),
                           badgeText: '★${skills[2].unlockStar}',
                           isUnlocked: widget.hero.isUnlocked &&
                               widget.hero.stars >= skills[2].unlockStar,
@@ -116,6 +119,7 @@ class _HeroSkillsStageOverlayState extends State<HeroSkillsStageOverlay> {
                       _ConquerorsSkillNode(
                         key: const Key('hero_skill_node_1'),
                         icon: _skillIconFor(1),
+                        assetPath: GameAssets.heroSkillAsset(skills[1].key),
                         badgeText: '★${skills[1].unlockStar}',
                         isUnlocked: widget.hero.isUnlocked &&
                             widget.hero.stars >= skills[1].unlockStar,
@@ -145,12 +149,22 @@ class _HeroSkillsStageOverlayState extends State<HeroSkillsStageOverlay> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Icon(
-                      _skillIconFor(safeIdx),
-                      size: 16,
-                      color: unlockedSkill
-                          ? def.accentColor
-                          : AppColors.textSecondary,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: Image.asset(
+                        GameAssets.heroSkillAsset(selectedSkill.key),
+                        width: 20,
+                        height: 20,
+                        fit: BoxFit.cover,
+                        errorBuilder:
+                            (BuildContext _, Object _, StackTrace? _) => Icon(
+                          _skillIconFor(safeIdx),
+                          size: 16,
+                          color: unlockedSkill
+                              ? def.accentColor
+                              : AppColors.textSecondary,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -259,10 +273,12 @@ class _ConquerorsSkillNode extends StatelessWidget {
     required this.isSelected,
     required this.accent,
     required this.onTap,
+    this.assetPath,
     super.key,
   });
 
   final IconData icon;
+  final String? assetPath;
   final String badgeText;
   final bool isUnlocked;
   final bool isSelected;
@@ -310,11 +326,62 @@ class _ConquerorsSkillNode extends StatelessWidget {
                   : null,
             ),
             alignment: Alignment.center,
-            child: Icon(
-              isUnlocked ? icon : LucideIcons.lock,
-              size: 23,
-              color: isUnlocked ? AppColors.goldBright : AppColors.textSecondary,
-            ),
+            child: !isUnlocked
+                ? Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      if (assetPath != null)
+                        Opacity(
+                          opacity: 0.35,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.asset(
+                              assetPath!,
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                              errorBuilder: (
+                                BuildContext _,
+                                Object _,
+                                StackTrace? _,
+                              ) =>
+                                  const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                      const Icon(
+                        LucideIcons.lock,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                  )
+                : (assetPath != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.asset(
+                          assetPath!,
+                          width: 38,
+                          height: 38,
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (
+                            BuildContext _,
+                            Object _,
+                            StackTrace? _,
+                          ) =>
+                              Icon(
+                            icon,
+                            size: 23,
+                            color: AppColors.goldBright,
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        icon,
+                        size: 23,
+                        color: AppColors.goldBright,
+                      )),
           ),
           PositionedDirectional(
             bottom: -4,

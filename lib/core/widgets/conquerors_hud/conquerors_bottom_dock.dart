@@ -144,7 +144,7 @@ class ConquerorsBottomDock extends StatelessWidget {
                   Expanded(
                     child: _ConquerorsDockTab(
                       key: const Key('dock_bag_button'),
-                      assetPath: 'assets/images/bag/crate_cash_25k.png',
+                      assetPath: GameAssets.hudDockBag,
                       icon: LucideIcons.backpack,
                       label: isArabic ? 'الحقيبة' : 'Bag',
                       accentColor: const Color(0xFFE7B65A),
@@ -156,6 +156,7 @@ class ConquerorsBottomDock extends StatelessWidget {
                   Expanded(
                     child: _ConquerorsDockTab(
                       key: const Key('dock_mail_button'),
+                      assetPath: GameAssets.hudDockMail,
                       icon: LucideIcons.mail,
                       label: isArabic ? 'البريد' : 'Mail',
                       accentColor: const Color(0xFFF3EFE4),

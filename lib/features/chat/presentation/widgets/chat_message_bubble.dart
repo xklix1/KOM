@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/features/chat/domain/chat_models.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
@@ -59,17 +60,26 @@ class ChatMessageBubble extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Container(
-                    width: 30,
-                    height: 30,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: AppColors.hudPanelElevated,
                       border: Border.all(color: frame.borderColor, width: 1.3),
                     ),
-                    child: Icon(
-                      avatar.icon,
-                      size: 15,
-                      color: avatar.accentColor,
+                    child: ClipOval(
+                      child: Image.asset(
+                        avatar.assetPath ?? GameAssets.hudExecAvatar,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder:
+                            (BuildContext _, Object _, StackTrace? _) => Icon(
+                          avatar.icon,
+                          size: 15,
+                          color: avatar.accentColor,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),

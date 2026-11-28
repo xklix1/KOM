@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -457,8 +458,8 @@ class _RankedPlayerTile extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.xs),
             Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: AppColors.bgNightSky,
                 shape: BoxShape.circle,
@@ -467,10 +468,19 @@ class _RankedPlayerTile extends StatelessWidget {
                   width: 1.5,
                 ),
               ),
-              child: Icon(
-                avatar.icon,
-                size: 18,
-                color: avatar.accentColor,
+              child: ClipOval(
+                child: Image.asset(
+                  avatar.assetPath ?? GameAssets.hudExecAvatar,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      Icon(
+                    avatar.icon,
+                    size: 18,
+                    color: avatar.accentColor,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -744,10 +754,19 @@ class _RankedPlayerDetailSheet extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: frame.borderColor, width: 1.8),
                     ),
-                    child: Icon(
-                      avatar.icon,
-                      size: 22,
-                      color: avatar.accentColor,
+                    child: ClipOval(
+                      child: Image.asset(
+                        avatar.assetPath ?? GameAssets.hudExecAvatar,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder:
+                            (BuildContext _, Object _, StackTrace? _) => Icon(
+                          avatar.icon,
+                          size: 22,
+                          color: avatar.accentColor,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),

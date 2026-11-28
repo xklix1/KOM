@@ -292,6 +292,7 @@ final class FiveStatCombatEngine {
         avgDefenderSpeed: double.parse(def.avgSpeed.toStringAsFixed(1)),
         avgAttackerEvasion: double.parse(att.avgEvasion.toStringAsFixed(1)),
         avgDefenderEvasion: double.parse(def.avgEvasion.toStringAsFixed(1)),
+        attDodgePct: double.parse((attDodgePct * 100).toStringAsFixed(1)),
         avgDodgePct: double.parse((defDodgePct * 100).toStringAsFixed(1)),
         roundsFought: 3,
       ),

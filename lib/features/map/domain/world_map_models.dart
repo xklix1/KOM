@@ -14,8 +14,20 @@ final class WorldMapConfig {
   static const int centerX = 100;
   static const int centerY = 100;
   static const int defaultViewportRadius = 6;
-  static const int maxCachedTiles = 450;
+  static const int maxCachedTiles = 750;
+  static const double minZoom = 0.25;
+  static const double maxZoom = 1.75;
   static const MapCoord exchangeCoord = MapCoord(x: centerX, y: centerY);
+
+  /// Expands fetched viewport radius smoothly as the player zooms out,
+  /// matching the server's 25x25 viewport query cap (radius 12).
+  static int viewportRadiusForZoom(double zoom) {
+    final double z = zoom.clamp(minZoom, maxZoom);
+    if (z < 0.36) return 12;
+    if (z < 0.48) return 10;
+    if (z < 0.65) return 8;
+    return defaultViewportRadius;
+  }
 }
 
 enum WorldTileType {
@@ -387,6 +399,28 @@ class WorldMapBookmark {
   }
 }
 
+class CityRelocationVisualEvent {
+  const CityRelocationVisualEvent({
+    required this.id,
+    required this.hqLevel,
+    this.fromCoord,
+    this.toCoord,
+    this.departedTile,
+    this.arrivedTile,
+    this.ownerUserId,
+    this.animateCamera = true,
+  });
+
+  final int id;
+  final MapCoord? fromCoord;
+  final MapCoord? toCoord;
+  final int hqLevel;
+  final WorldMapTile? departedTile;
+  final WorldMapTile? arrivedTile;
+  final String? ownerUserId;
+  final bool animateCamera;
+}
+
 class WorldMapState {
   const WorldMapState({
     this.isLoading = false,
@@ -403,6 +437,7 @@ class WorldMapState {
     this.bookmarks = const <WorldMapBookmark>[],
     this.zoom = 1.0,
     this.jumpVersion = 0,
+    this.pendingRelocationFx,
     this.errorMessage,
     this.feedbackMessage,
   });
@@ -421,6 +456,7 @@ class WorldMapState {
   final List<WorldMapBookmark> bookmarks;
   final double zoom;
   final int jumpVersion;
+  final CityRelocationVisualEvent? pendingRelocationFx;
   final String? errorMessage;
   final String? feedbackMessage;
 
@@ -462,6 +498,8 @@ class WorldMapState {
     List<WorldMapBookmark>? bookmarks,
     double? zoom,
     int? jumpVersion,
+    CityRelocationVisualEvent? pendingRelocationFx,
+    bool clearPendingRelocationFx = false,
     String? errorMessage,
     bool clearErrorMessage = false,
     String? feedbackMessage,
@@ -484,6 +522,9 @@ class WorldMapState {
       bookmarks: bookmarks ?? this.bookmarks,
       zoom: zoom ?? this.zoom,
       jumpVersion: jumpVersion ?? this.jumpVersion,
+      pendingRelocationFx: clearPendingRelocationFx
+          ? null
+          : (pendingRelocationFx ?? this.pendingRelocationFx),
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
       feedbackMessage: clearFeedbackMessage

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/constants/app_constants.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/theme/locale_provider.dart';
 import 'package:kom/core/utils/number_formatter.dart';
@@ -178,7 +179,25 @@ class ProfileMedalsView extends StatelessWidget {
                           ]
                         : null,
                   ),
-                  child: Icon(m.icon, size: 22, color: m.color),
+                  child: ClipOval(
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Opacity(
+                        opacity: earned ? 1.0 : 0.42,
+                        child: Image.asset(
+                          GameAssets.medalAsset(m.key),
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder:
+                              (BuildContext _, Object _, StackTrace? _) => Icon(
+                            m.icon,
+                            size: 22,
+                            color: m.color,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -299,6 +318,7 @@ class ProfileLookAndSettingsView extends ConsumerWidget {
               _infoRow(
                 context,
                 icon: avatar.icon,
+                assetPath: avatar.assetPath,
                 color: avatar.accentColor,
                 label: isArabic ? 'الشخصية المختارة' : 'Active Avatar',
                 value: isArabic ? avatar.labelAr : avatar.labelEn,
@@ -394,12 +414,26 @@ class ProfileLookAndSettingsView extends ConsumerWidget {
     required Color color,
     required String label,
     required String value,
+    String? assetPath,
   }) {
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(vertical: 4),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: 15, color: color),
+          if (assetPath != null)
+            ClipOval(
+              child: Image.asset(
+                assetPath,
+                width: 18,
+                height: 18,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                    Icon(icon, size: 15, color: color),
+              ),
+            )
+          else
+            Icon(icon, size: 15, color: color),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(

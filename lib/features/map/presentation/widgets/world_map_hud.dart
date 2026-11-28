@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/widgets/conquerors_hud/conquerors_bottom_dock.dart';
 import 'package:kom/core/widgets/conquerors_hud/conquerors_top_hud.dart';
@@ -273,6 +274,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                 _HudCircleButton(
                   key: const Key('map_radar_search_button'),
                   icon: LucideIcons.radar,
+                  assetPath: GameAssets.hudMapRadar,
                   tooltip: isArabic ? 'رادار الموارد' : 'Radar Search',
                   accentColor: AppColors.neonTechAccent,
                   onTap: widget.onRadarSearchTap!,
@@ -283,6 +285,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                 _HudCircleButton(
                   key: const Key('map_minimap_button'),
                   icon: LucideIcons.globe,
+                  assetPath: GameAssets.hudWorldMapBtn,
                   tooltip: isArabic ? 'خريطة القارة' : 'Continent Mini-Map',
                   onTap: widget.onMiniMapTap!,
                 ),
@@ -291,6 +294,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
               _HudCircleButton(
                 key: const Key('map_bookmarks_button'),
                 icon: LucideIcons.bookmark,
+                assetPath: GameAssets.hudMapBookmark,
                 tooltip: isArabic ? 'المفضلة والانتقال' : 'Jump & Bookmarks',
                 onTap: widget.onBookmarksTap,
               ),
@@ -312,6 +316,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
               _HudCircleButton(
                 key: const Key('map_refresh_button'),
                 icon: LucideIcons.refreshCw,
+                assetPath: GameAssets.hudSyncOrb,
                 tooltip: isArabic ? 'تحديث' : 'Refresh',
                 onTap: widget.onRefreshTap,
               ),
@@ -490,6 +495,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                     _WorldMiniActionPill(
                       key: const Key('map_filter_toggle_button'),
                       icon: LucideIcons.slidersHorizontal,
+                      assetPath: GameAssets.hudMapFilter,
                       label: isArabic ? 'فلترة' : 'Filter',
                       accentColor: _filtersExpanded ||
                               mapState.activeFilter != null
@@ -530,10 +536,12 @@ class _WorldMiniActionPill extends StatelessWidget {
     required this.label,
     required this.accentColor,
     required this.onTap,
+    this.assetPath,
     super.key,
   });
 
   final IconData icon;
+  final String? assetPath;
   final String label;
   final Color accentColor;
   final VoidCallback onTap;
@@ -558,10 +566,20 @@ class _WorldMiniActionPill extends StatelessWidget {
               width: 1.0,
             ),
           ),
-          child: Row(
+            child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Icon(icon, size: 13, color: accentColor),
+              if (assetPath != null)
+                Image.asset(
+                  assetPath!,
+                  width: 15,
+                  height: 15,
+                  fit: BoxFit.contain,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      Icon(icon, size: 13, color: accentColor),
+                )
+              else
+                Icon(icon, size: 13, color: accentColor),
               const SizedBox(width: 4),
               Text(
                 label,
@@ -584,11 +602,13 @@ class _HudCircleButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.assetPath,
     this.accentColor = AppColors.goldBright,
     super.key,
   });
 
   final IconData icon;
+  final String? assetPath;
   final String tooltip;
   final VoidCallback onTap;
   final Color accentColor;
@@ -618,12 +638,27 @@ class _HudCircleButton extends StatelessWidget {
               ],
             ),
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppColors.medallionSurfaceGradient,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: AppColors.medallionSurfaceGradient,
+                ),
+                child: assetPath != null
+                    ? Padding(
+                        padding: const EdgeInsets.all(4.5),
+                        child: Image.asset(
+                          assetPath!,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder:
+                              (BuildContext _, Object _, StackTrace? _) => Icon(
+                            icon,
+                            size: 16,
+                            color: accentColor,
+                          ),
+                        ),
+                      )
+                    : Icon(icon, size: 16, color: accentColor),
               ),
-              child: Icon(icon, size: 16, color: accentColor),
-            ),
           ),
         ),
       ),

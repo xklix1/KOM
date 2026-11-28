@@ -72,21 +72,27 @@ class ProfileHeroCard extends StatelessWidget {
                   ],
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    GameAssets.hudExecAvatar,
-                    width: 72,
-                    height: 72,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.medium,
-                    errorBuilder: (
-                      BuildContext _,
-                      Object _,
-                      StackTrace? _,
-                    ) =>
-                        Icon(
-                      avatar.icon,
-                      size: 34,
-                      color: avatar.accentColor,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.hudPanelElevated,
+                    ),
+                    child: Image.asset(
+                      avatar.assetPath ?? GameAssets.hudExecAvatar,
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (
+                        BuildContext _,
+                        Object _,
+                        StackTrace? _,
+                      ) =>
+                          Icon(
+                        avatar.icon,
+                        size: 34,
+                        color: avatar.accentColor,
+                      ),
                     ),
                   ),
                 ),

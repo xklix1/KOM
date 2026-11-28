@@ -214,7 +214,7 @@ class CityHudOverlay extends StatelessWidget {
               const SizedBox(height: 6),
               _OrnateSideMedallion(
                 key: const Key('dock_forces_button'),
-                assetPath: GameAssets.buildingInfantryBarracks,
+                assetPath: GameAssets.hudDockForces,
                 assetPadding: 4,
                 icon: LucideIcons.swords,
                 label: isArabic ? 'القوات' : 'Forces',
@@ -255,7 +255,7 @@ class CityHudOverlay extends StatelessWidget {
             children: <Widget>[
               _OrnateSideMedallion(
                 key: const Key('hud_objectives_orb'),
-                assetPath: GameAssets.hudAllianceEmblem,
+                assetPath: GameAssets.hudDockGoals,
                 assetPadding: 4,
                 icon: LucideIcons.scrollText,
                 label: isArabic ? 'الأهداف' : 'Goals',
@@ -282,6 +282,8 @@ class CityHudOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               _OrnateSideMedallion(
+                assetPath: GameAssets.hudSyncOrb,
+                assetPadding: 4,
                 icon: LucideIcons.refreshCw,
                 label: isArabic ? 'مزامنة' : 'Sync',
                 tooltip: isArabic ? 'مزامنة المدينة' : 'Sync City',

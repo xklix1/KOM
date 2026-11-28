@@ -208,8 +208,11 @@ class CommanderPowerScreen extends ConsumerWidget {
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(7),
                                     child: Image.asset(
-                                      GameAssets.hudExecAvatar,
+                                      avatar.assetPath ??
+                                          GameAssets.hudExecAvatar,
                                       fit: BoxFit.cover,
+                                      alignment: Alignment.topCenter,
+                                      filterQuality: FilterQuality.medium,
                                       errorBuilder: (
                                         BuildContext _,
                                         Object _,

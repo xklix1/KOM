@@ -10,6 +10,7 @@ import 'package:kom/core/theme/app_colors.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/map/domain/world_map_biome.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:kom/features/map/presentation/flame/world_map_relocation_fx.dart';
 
 class WorldMapFlameGame extends FlameGame {
   static const double baseTileWidth = 148.0;
@@ -39,6 +40,10 @@ class WorldMapFlameGame extends FlameGame {
   Sprite? _forestPropSprite;
   Sprite? _mountainPropSprite;
   Sprite? _campTentSprite;
+
+  final List<ActiveRelocationFx> _relocationFxList = <ActiveRelocationFx>[];
+  RelocationCameraTrack? _cameraTrack;
+  int _lastRelocationFxId = 0;
 
   @override
   Color backgroundColor() => const Color(0xFF1F2D19);
@@ -103,11 +108,94 @@ class WorldMapFlameGame extends FlameGame {
     _activeMarches = activeMarches;
     _myAllianceTag = myAllianceTag;
     _isArabic = isArabic;
-    _zoom = mapState.zoom.clamp(0.65, 1.75);
+    _zoom = mapState.zoom.clamp(
+      WorldMapConfig.minZoom,
+      WorldMapConfig.maxZoom,
+    );
     _rebuildSpacedRenderIndex();
 
     if (centerOnCamera) {
+      cancelRelocationCamera();
       centerOnCoord(mapState.cameraCenter);
+    }
+  }
+
+  void markRelocationFxConsumed(int fxId) {
+    if (fxId > _lastRelocationFxId) {
+      _lastRelocationFxId = fxId;
+    }
+  }
+
+  void cancelRelocationCamera() {
+    _cameraTrack = null;
+  }
+
+  void triggerRelocationFx(CityRelocationVisualEvent event) {
+    if (event.id <= _lastRelocationFxId) {
+      return;
+    }
+    _lastRelocationFxId = event.id;
+
+    RelocationCameraTrack? track;
+    if (event.animateCamera && event.toCoord != null) {
+      track = RelocationCameraTrack.create(
+        startX: _cameraCenterX,
+        startY: _cameraCenterY,
+        startZoom: _zoom,
+        fromCoord: event.fromCoord,
+        toCoord: event.toCoord!,
+      );
+      _cameraTrack = track;
+    }
+
+    _relocationFxList.add(
+      ActiveRelocationFx.fromEvent(
+        event: event,
+        cameraTrack: track,
+      ),
+    );
+  }
+
+  bool shouldSuppressStaticTile(MapCoord coord) {
+    for (final ActiveRelocationFx fx in _relocationFxList) {
+      if (fx.suppressesStaticNode(coord)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Sprite? resolveHqSprite(int level) {
+    if (level >= 20) {
+      return _hqTier3Sprite ?? _hqTier2Sprite ?? _tileSprites[WorldTileType.playerHq];
+    }
+    if (level >= 10) {
+      return _hqTier2Sprite ?? _tileSprites[WorldTileType.playerHq];
+    }
+    return _hqTier1Sprite ?? _hqTier2Sprite ?? _tileSprites[WorldTileType.playerHq];
+  }
+
+  void _advanceRelocationAnimations(double dt) {
+    final double safeDt = math.min(dt, 0.05);
+    final RelocationCameraTrack? track = _cameraTrack;
+    if (track != null) {
+      track.update(safeDt);
+      _cameraCenterX = track.currentX;
+      _cameraCenterY = track.currentY;
+      _zoom = track.currentZoom.clamp(
+        WorldMapConfig.minZoom,
+        WorldMapConfig.maxZoom,
+      );
+      if (track.isDone) {
+        _cameraTrack = null;
+      }
+    }
+    for (int i = _relocationFxList.length - 1; i >= 0; i--) {
+      final ActiveRelocationFx fx = _relocationFxList[i];
+      fx.advance(safeDt);
+      if (fx.isDone) {
+        _relocationFxList.removeAt(i);
+      }
     }
   }
 
@@ -179,7 +267,7 @@ class WorldMapFlameGame extends FlameGame {
   }
 
   void setZoom(double nextZoom) {
-    _zoom = nextZoom.clamp(0.65, 1.75);
+    _zoom = nextZoom.clamp(WorldMapConfig.minZoom, WorldMapConfig.maxZoom);
   }
 
   double get currentZoom => _zoom;
@@ -272,6 +360,7 @@ class WorldMapGridComponent extends Component
   void update(double dt) {
     super.update(dt);
     _pulseTime += dt;
+    game._advanceRelocationAnimations(dt);
   }
 
   @override
@@ -370,8 +459,12 @@ class WorldMapGridComponent extends Component
         }
 
         final WorldMapTile? tile = game._tilesByKey['${x}_$y'];
+        final bool hiddenByRelocation = tile != null &&
+            tile.tileType == WorldTileType.playerHq &&
+            game.shouldSuppressStaticTile(tile.coord);
         if (tile != null &&
             tile.tileType != WorldTileType.empty &&
+            !hiddenByRelocation &&
             game._renderableTileKeys.contains('${x}_$y')) {
           final bool dimmed = filter != null && tile.tileType != filter;
           _drawGameplayNode(
@@ -401,6 +494,77 @@ class WorldMapGridComponent extends Component
       width: width,
       height: height,
     );
+
+    // 6. Pass D: Sovereign Relocation Portals, Beams, & Shockwaves
+    _drawRelocationFxLayer(
+      canvas: canvas,
+      width: width,
+      height: height,
+      tileW: tileW,
+      tileH: tileH,
+    );
+  }
+
+  void _drawRelocationFxLayer({
+    required Canvas canvas,
+    required double width,
+    required double height,
+    required double tileW,
+    required double tileH,
+  }) {
+    final RelocationCameraTrack? track = game._cameraTrack;
+    if (track != null && track.warpStreakIntensity > 0.02) {
+      WorldMapRelocationRenderer.renderWarpStreaks(
+        canvas: canvas,
+        width: width,
+        height: height,
+        intensity: track.warpStreakIntensity,
+      );
+    }
+
+    for (final ActiveRelocationFx fx in game._relocationFxList) {
+      final MapCoord? fromC = fx.event.fromCoord;
+      final MapCoord? toC = fx.event.toCoord;
+      final Offset? fromPx = fromC == null
+          ? null
+          : game.tileCenterToScreen(
+              fromC.x.toDouble(),
+              fromC.y.toDouble(),
+              viewportWidth: width,
+              viewportHeight: height,
+            );
+      final Offset? toPx = toC == null
+          ? null
+          : game.tileCenterToScreen(
+              toC.x.toDouble(),
+              toC.y.toDouble(),
+              viewportWidth: width,
+              viewportHeight: height,
+            );
+      final bool isMine = fx.event.ownerUserId == game._currentUserId ||
+          (toC != null && toC == game._myHqCoord);
+      final bool sameAlliance = !isMine &&
+          game._myAllianceTag != null &&
+          game._myAllianceTag!.isNotEmpty &&
+          (fx.event.arrivedTile?.allianceTag ??
+                  fx.event.departedTile?.allianceTag) ==
+              game._myAllianceTag;
+      final Color accent = isMine
+          ? AppColors.neonTechAccent
+          : (sameAlliance ? AppColors.statusSuccess : AppColors.goldPrimary);
+
+      WorldMapRelocationRenderer.renderEffect(
+        canvas: canvas,
+        fx: fx,
+        fromCenter: fromPx,
+        toCenter: toPx,
+        tileW: tileW,
+        tileH: tileH,
+        hqSprite: game.resolveHqSprite(fx.event.hqLevel),
+        accentColor: accent,
+        serverNowUtc: game._serverNowUtc,
+      );
+    }
   }
 
   void _drawTerrainBackdrop(
@@ -480,9 +644,10 @@ class WorldMapGridComponent extends Component
     final WorldBiomeRegion region = WorldMapGeography.regionAt(x, y);
 
     // Subtle atmospheric biome warmth tint without breaking natural terrain photo texture
+    final double biomeAlpha = game._zoom < 0.42 ? 0.045 : 0.07;
     canvas.drawPath(
       diamond,
-      Paint()..color = region.color.withValues(alpha: 0.07),
+      Paint()..color = region.color.withValues(alpha: biomeAlpha),
     );
 
     final bool isPlaza = WorldMapGeography.isCapitalPlaza(x, y);
@@ -607,6 +772,9 @@ class WorldMapGridComponent extends Component
     int x,
     int y,
   ) {
+    if (game._zoom < 0.48) {
+      return;
+    }
     final WorldDecorKind kind = WorldMapGeography.decorKindAt(x, y);
     if (kind == WorldDecorKind.none) {
       return;
@@ -687,6 +855,15 @@ class WorldMapGridComponent extends Component
         ),
         Paint()..color = AppColors.goldBright.withValues(alpha: 0.14 * opacity),
       );
+      if (game._zoom < 0.72) {
+        canvas.drawPath(
+          _diamondPath(center, hw * 1.38, hh * 1.38),
+          Paint()
+            ..color = AppColors.goldBright.withValues(alpha: 0.62 * opacity)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0,
+        );
+      }
 
       final Sprite? exSprite = game._tileSprites[WorldTileType.globalExchange];
       if (exSprite != null) {
@@ -732,17 +909,25 @@ class WorldMapGridComponent extends Component
           : (isSameAlliance ? AppColors.statusSuccess : AppColors.goldPrimary);
 
       // Ground territory diamond outline (NO enclosing circle!)
+      final bool zoomedOutBeacon = game._zoom < 0.72;
       final Path plotDiamond = _diamondPath(center, hw * 0.96, hh * 0.96);
       canvas.drawPath(
         plotDiamond,
-        Paint()..color = accent.withValues(alpha: (isMine ? 0.14 : 0.08) * opacity),
+        Paint()
+          ..color = accent.withValues(
+            alpha: (zoomedOutBeacon ? (isMine ? 0.24 : 0.14) : (isMine ? 0.14 : 0.08)) *
+                opacity,
+          ),
       );
       canvas.drawPath(
         plotDiamond,
         Paint()
-          ..color = accent.withValues(alpha: (isMine ? 0.85 : 0.45) * opacity)
+          ..color = accent.withValues(
+            alpha: (zoomedOutBeacon ? (isMine ? 0.95 : 0.72) : (isMine ? 0.85 : 0.45)) *
+                opacity,
+          )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = isMine ? 2.0 : 1.3,
+          ..strokeWidth = zoomedOutBeacon ? (isMine ? 2.4 : 1.7) : (isMine ? 2.0 : 1.3),
       );
 
       // Subtle tucked contact shadow beneath HQ plinth (no hard dark oval below base)
@@ -961,19 +1146,7 @@ class WorldMapGridComponent extends Component
     }
   }
 
-  Sprite? _resolveHqSprite(int level) {
-    if (level >= 20) {
-      return game._hqTier3Sprite ??
-          game._hqTier2Sprite ??
-          game._tileSprites[WorldTileType.playerHq];
-    }
-    if (level >= 10) {
-      return game._hqTier2Sprite ?? game._tileSprites[WorldTileType.playerHq];
-    }
-    return game._hqTier1Sprite ??
-        game._hqTier2Sprite ??
-        game._tileSprites[WorldTileType.playerHq];
-  }
+  Sprite? _resolveHqSprite(int level) => game.resolveHqSprite(level);
 
   void _drawSoftContactShadow({
     required Canvas canvas,

@@ -514,15 +514,7 @@ class _BattleSummaryTab extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        // 4. 5-Stat Tactical Highlights
-        _FiveStatHighlightsCard(
-          highlights: details.combatHighlights,
-          isArabic: isArabic,
-        ),
-
-        const SizedBox(height: 10),
-
-        // 5. Spoils of War (4 Resources)
+        // 4. Spoils of War (4 Resources)
         _SpoilsSectionCard(
           loot: report.lootBundle,
           isArabic: isArabic,
@@ -538,12 +530,13 @@ class _BattleSummaryTab extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        // 6. Commander Buffs / Debuffs Comparison Table
+        // 5. Commander Buffs / Debuffs Comparison Table (with Initiative, Speed & Dodge)
         _CommanderBuffsComparisonCard(
           attackerName: report.attackerName,
           defenderName: report.defenderName,
           attBuffs: details.attackerBuffs,
           defBuffs: details.defenderBuffs,
+          highlights: details.combatHighlights,
           isArabic: isArabic,
         ),
       ],
@@ -1381,103 +1374,6 @@ class _MirroredSummaryTable extends StatelessWidget {
   }
 }
 
-class _FiveStatHighlightsCard extends StatelessWidget {
-  const _FiveStatHighlightsCard({
-    required this.highlights,
-    required this.isArabic,
-  });
-
-  final BattleCombatHighlights highlights;
-  final bool isArabic;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-    final String firstStrikeLabel = highlights.firstStrikeSide == 'defender'
-        ? (isArabic ? 'المدافع أولاً' : 'Defender First')
-        : (isArabic ? 'المهاجم أولاً' : 'Attacker First');
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-      child: Container(
-        padding: const EdgeInsetsDirectional.all(10),
-        decoration: BoxDecoration(
-          color: const Color(0xFF141822),
-          borderRadius: AppRadii.cardRadius,
-          border: Border.all(
-            color: AppColors.neonTechAccent.withValues(alpha: 0.45),
-          ),
-        ),
-        child: Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          alignment: WrapAlignment.spaceAround,
-          children: <Widget>[
-            _HighlightChip(
-              label: isArabic ? 'المبادأة' : 'Initiative',
-              value: firstStrikeLabel,
-              color: AppColors.goldBright,
-              textTheme: textTheme,
-            ),
-            _HighlightChip(
-              label: isArabic ? 'تخفيف التفادي' : 'Evasion Dodge',
-              value: '${highlights.avgDodgePct.toStringAsFixed(1)}%',
-              color: AppColors.neonTechAccent,
-              textTheme: textTheme,
-            ),
-            _HighlightChip(
-              label: isArabic ? 'السرعة (هـ/د)' : 'Speed (A/D)',
-              value:
-                  '${highlights.avgAttackerSpeed.toStringAsFixed(1)} / ${highlights.avgDefenderSpeed.toStringAsFixed(1)}',
-              color: AppColors.statusSuccess,
-              textTheme: textTheme,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HighlightChip extends StatelessWidget {
-  const _HighlightChip({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.textTheme,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-  final TextTheme textTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          label,
-          style: textTheme.labelSmall?.copyWith(
-            color: AppColors.textSecondary,
-            fontSize: 10,
-          ),
-        ),
-        Text(
-          value,
-          style: AppTypography.tabular(
-            textTheme.labelMedium!.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _RebelRewardsSectionCard extends StatelessWidget {
   const _RebelRewardsSectionCard({
     required this.rewards,
@@ -1663,12 +1559,24 @@ class _SpoilsSectionCard extends StatelessWidget {
   }
 }
 
+typedef _CommanderComparisonRow = ({
+  String label,
+  String attText,
+  String defText,
+  int compare,
+  bool numericAtt,
+  bool numericDef,
+  bool isNegativeAtt,
+  bool isNegativeDef,
+});
+
 class _CommanderBuffsComparisonCard extends StatelessWidget {
   const _CommanderBuffsComparisonCard({
     required this.attackerName,
     required this.defenderName,
     required this.attBuffs,
     required this.defBuffs,
+    required this.highlights,
     required this.isArabic,
   });
 
@@ -1676,96 +1584,295 @@ class _CommanderBuffsComparisonCard extends StatelessWidget {
   final String defenderName;
   final BattleBuffProfile attBuffs;
   final BattleBuffProfile defBuffs;
+  final BattleCombatHighlights highlights;
   final bool isArabic;
+
+  static String _formatSignedPct(int bps) {
+    final double pct = bps / 100.0;
+    final String mag = pct == pct.roundToDouble()
+        ? pct.abs().toInt().toString()
+        : pct.abs().toStringAsFixed(1);
+    return bps < 0 ? '-$mag%' : '+$mag%';
+  }
 
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final List<({String label, int attBps, int defBps})> rows =
-        <({String label, int attBps, int defBps})>[
+    final bool attackerFirst = highlights.firstStrikeSide != 'defender';
+
+    _CommanderComparisonRow bpsRow(String label, int attBps, int defBps) {
+      return (
+        label: label,
+        attText: _formatSignedPct(attBps),
+        defText: _formatSignedPct(defBps),
+        compare: attBps.compareTo(defBps),
+        numericAtt: true,
+        numericDef: true,
+        isNegativeAtt: attBps < 0,
+        isNegativeDef: defBps < 0,
+      );
+    }
+
+    final int attSpeedDec = (highlights.avgAttackerSpeed * 10).round();
+    final int defSpeedDec = (highlights.avgDefenderSpeed * 10).round();
+    final int attDodgeDec = (highlights.attDodgePct * 10).round();
+    final int defDodgeDec = (highlights.avgDodgePct * 10).round();
+
+    final List<_CommanderComparisonRow> rows = <_CommanderComparisonRow>[
       (
-        label: isArabic ? 'قوة هجوم الجيوش' : 'All Troop Attack',
-        attBps: attBuffs.allAttackBps,
-        defBps: defBuffs.allAttackBps,
+        label: isArabic ? 'المبادأة' : 'Initiative',
+        attText: attackerFirst
+            ? (isArabic ? 'ضرب أولاً ⚡' : 'First ⚡')
+            : (isArabic ? 'ثانياً' : 'Second'),
+        defText: !attackerFirst
+            ? (isArabic ? 'ضرب أولاً ⚡' : 'First ⚡')
+            : (isArabic ? 'ثانياً' : 'Second'),
+        compare: attackerFirst ? 1 : -1,
+        numericAtt: false,
+        numericDef: false,
+        isNegativeAtt: false,
+        isNegativeDef: false,
       ),
       (
-        label: isArabic ? 'قوة دفاع الجيوش' : 'All Troop Defense',
-        attBps: attBuffs.allDefenseBps,
-        defBps: defBuffs.allDefenseBps,
+        label: isArabic ? 'السرعة الفعلية في القتال' : 'Combat Speed',
+        attText: highlights.avgAttackerSpeed.toStringAsFixed(1),
+        defText: highlights.avgDefenderSpeed.toStringAsFixed(1),
+        compare: attSpeedDec.compareTo(defSpeedDec),
+        numericAtt: true,
+        numericDef: true,
+        isNegativeAtt: false,
+        isNegativeDef: false,
       ),
       (
-        label: isArabic ? 'سرعة المسير والضربة' : 'March & Strike Speed',
-        attBps: attBuffs.allSpeedBps,
-        defBps: defBuffs.allSpeedBps,
+        label: isArabic ? 'التفادي الفعلي للضرر' : 'Effective Dodge',
+        attText: '${highlights.attDodgePct.toStringAsFixed(1)}%',
+        defText: '${highlights.avgDodgePct.toStringAsFixed(1)}%',
+        compare: attDodgeDec.compareTo(defDodgeDec),
+        numericAtt: true,
+        numericDef: true,
+        isNegativeAtt: false,
+        isNegativeDef: false,
       ),
-      (
-        label: isArabic ? 'هجوم المشاة' : 'Infantry Attack',
-        attBps: attBuffs.infantryAttackBps,
-        defBps: defBuffs.infantryAttackBps,
+      bpsRow(
+        isArabic ? 'قوة هجوم الجيوش' : 'All Troop Attack',
+        attBuffs.allAttackBps,
+        defBuffs.allAttackBps,
       ),
-      (
-        label: isArabic ? 'دفاع المشاة' : 'Infantry Defense',
-        attBps: attBuffs.infantryDefenseBps,
-        defBps: defBuffs.infantryDefenseBps,
+      bpsRow(
+        isArabic ? 'قوة دفاع الجيوش' : 'All Troop Defense',
+        attBuffs.allDefenseBps,
+        defBuffs.allDefenseBps,
       ),
-      (
-        label: isArabic ? 'حيوية المشاة' : 'Infantry Vitality',
-        attBps: attBuffs.infantryVitalityBps,
-        defBps: defBuffs.infantryVitalityBps,
+      bpsRow(
+        isArabic ? 'حيوية الجيوش' : 'All Troop Vitality',
+        attBuffs.allVitalityBps,
+        defBuffs.allVitalityBps,
       ),
-      (
-        label: isArabic ? 'هجوم القناصة' : 'Snipers Attack',
-        attBps: attBuffs.snipersAttackBps,
-        defBps: defBuffs.snipersAttackBps,
+      bpsRow(
+        isArabic ? 'سرعة المسير والضربة' : 'March & Strike Speed',
+        attBuffs.allSpeedBps,
+        defBuffs.allSpeedBps,
       ),
-      (
-        label: isArabic ? 'دفاع القناصة' : 'Snipers Defense',
-        attBps: attBuffs.snipersDefenseBps,
-        defBps: defBuffs.snipersDefenseBps,
+      bpsRow(
+        isArabic ? 'بونص التفادي' : 'Evasion Bonus',
+        attBuffs.allEvasionBps,
+        defBuffs.allEvasionBps,
       ),
-      (
-        label: isArabic ? 'حيوية القناصة' : 'Snipers Vitality',
-        attBps: attBuffs.snipersVitalityBps,
-        defBps: defBuffs.snipersVitalityBps,
+      bpsRow(
+        isArabic ? 'هجوم المشاة' : 'Infantry Attack',
+        attBuffs.infantryAttackBps,
+        defBuffs.infantryAttackBps,
       ),
-      (
-        label: isArabic ? 'هجوم آلات الحرب' : 'War Machines Attack',
-        attBps: attBuffs.warMachinesAttackBps,
-        defBps: defBuffs.warMachinesAttackBps,
+      bpsRow(
+        isArabic ? 'دفاع المشاة' : 'Infantry Defense',
+        attBuffs.infantryDefenseBps,
+        defBuffs.infantryDefenseBps,
       ),
-      (
-        label: isArabic ? 'دفاع آلات الحرب' : 'War Machines Defense',
-        attBps: attBuffs.warMachinesDefenseBps,
-        defBps: defBuffs.warMachinesDefenseBps,
+      bpsRow(
+        isArabic ? 'حيوية المشاة' : 'Infantry Vitality',
+        attBuffs.infantryVitalityBps,
+        defBuffs.infantryVitalityBps,
       ),
-      (
-        label: isArabic ? 'حيوية آلات الحرب' : 'War Machines Vitality',
-        attBps: attBuffs.warMachinesVitalityBps,
-        defBps: defBuffs.warMachinesVitalityBps,
+      if (attBuffs.infantrySpeedBps != 0 || defBuffs.infantrySpeedBps != 0)
+        bpsRow(
+          isArabic ? 'سرعة المشاة' : 'Infantry Speed',
+          attBuffs.infantrySpeedBps,
+          defBuffs.infantrySpeedBps,
+        ),
+      if (attBuffs.infantryEvasionBps != 0 || defBuffs.infantryEvasionBps != 0)
+        bpsRow(
+          isArabic ? 'تفادي المشاة' : 'Infantry Evasion',
+          attBuffs.infantryEvasionBps,
+          defBuffs.infantryEvasionBps,
+        ),
+      bpsRow(
+        isArabic ? 'هجوم القناصة' : 'Snipers Attack',
+        attBuffs.snipersAttackBps,
+        defBuffs.snipersAttackBps,
       ),
-      (
-        label: isArabic ? 'هجوم فرق الشحن' : 'Cargo Attack',
-        attBps: attBuffs.cargoAttackBps,
-        defBps: defBuffs.cargoAttackBps,
+      bpsRow(
+        isArabic ? 'دفاع القناصة' : 'Snipers Defense',
+        attBuffs.snipersDefenseBps,
+        defBuffs.snipersDefenseBps,
       ),
-      (
-        label: isArabic ? 'دفاع فرق الشحن' : 'Cargo Defense',
-        attBps: attBuffs.cargoDefenseBps,
-        defBps: defBuffs.cargoDefenseBps,
+      bpsRow(
+        isArabic ? 'حيوية القناصة' : 'Snipers Vitality',
+        attBuffs.snipersVitalityBps,
+        defBuffs.snipersVitalityBps,
       ),
-      (
-        label: isArabic ? 'حيوية فرق الشحن' : 'Cargo Vitality',
-        attBps: attBuffs.cargoVitalityBps,
-        defBps: defBuffs.cargoVitalityBps,
+      if (attBuffs.snipersSpeedBps != 0 || defBuffs.snipersSpeedBps != 0)
+        bpsRow(
+          isArabic ? 'سرعة القناصة' : 'Snipers Speed',
+          attBuffs.snipersSpeedBps,
+          defBuffs.snipersSpeedBps,
+        ),
+      if (attBuffs.snipersEvasionBps != 0 || defBuffs.snipersEvasionBps != 0)
+        bpsRow(
+          isArabic ? 'تفادي القناصة' : 'Snipers Evasion',
+          attBuffs.snipersEvasionBps,
+          defBuffs.snipersEvasionBps,
+        ),
+      bpsRow(
+        isArabic ? 'هجوم آلات الحرب' : 'War Machines Attack',
+        attBuffs.warMachinesAttackBps,
+        defBuffs.warMachinesAttackBps,
       ),
+      bpsRow(
+        isArabic ? 'دفاع آلات الحرب' : 'War Machines Defense',
+        attBuffs.warMachinesDefenseBps,
+        defBuffs.warMachinesDefenseBps,
+      ),
+      bpsRow(
+        isArabic ? 'حيوية آلات الحرب' : 'War Machines Vitality',
+        attBuffs.warMachinesVitalityBps,
+        defBuffs.warMachinesVitalityBps,
+      ),
+      if (attBuffs.warMachinesSpeedBps != 0 ||
+          defBuffs.warMachinesSpeedBps != 0)
+        bpsRow(
+          isArabic ? 'سرعة آلات الحرب' : 'War Machines Speed',
+          attBuffs.warMachinesSpeedBps,
+          defBuffs.warMachinesSpeedBps,
+        ),
+      if (attBuffs.warMachinesEvasionBps != 0 ||
+          defBuffs.warMachinesEvasionBps != 0)
+        bpsRow(
+          isArabic ? 'تفادي آلات الحرب' : 'War Machines Evasion',
+          attBuffs.warMachinesEvasionBps,
+          defBuffs.warMachinesEvasionBps,
+        ),
+      bpsRow(
+        isArabic ? 'هجوم فرق الشحن' : 'Cargo Attack',
+        attBuffs.cargoAttackBps,
+        defBuffs.cargoAttackBps,
+      ),
+      bpsRow(
+        isArabic ? 'دفاع فرق الشحن' : 'Cargo Defense',
+        attBuffs.cargoDefenseBps,
+        defBuffs.cargoDefenseBps,
+      ),
+      bpsRow(
+        isArabic ? 'حيوية فرق الشحن' : 'Cargo Vitality',
+        attBuffs.cargoVitalityBps,
+        defBuffs.cargoVitalityBps,
+      ),
+      if (attBuffs.cargoSpeedBps != 0 || defBuffs.cargoSpeedBps != 0)
+        bpsRow(
+          isArabic ? 'سرعة فرق الشحن' : 'Cargo Speed',
+          attBuffs.cargoSpeedBps,
+          defBuffs.cargoSpeedBps,
+        ),
+      if (attBuffs.cargoEvasionBps != 0 || defBuffs.cargoEvasionBps != 0)
+        bpsRow(
+          isArabic ? 'تفادي فرق الشحن' : 'Cargo Evasion',
+          attBuffs.cargoEvasionBps,
+          defBuffs.cargoEvasionBps,
+        ),
+      if (attBuffs.siegeAttackBps != 0 || defBuffs.siegeAttackBps != 0)
+        bpsRow(
+          isArabic ? 'هجوم الحصار (الشحن)' : 'Siege Attack (Cargo)',
+          attBuffs.siegeAttackBps,
+          defBuffs.siegeAttackBps,
+        ),
     ];
 
-    String fmtPct(int bps) {
-      final double pct = bps / 100.0;
-      if (pct == pct.roundToDouble()) {
-        return '+${pct.toInt()}%';
+    Widget buildCommanderHeader({
+      required String name,
+      required Color color,
+      required bool hasFirstStrike,
+    }) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (hasFirstStrike) ...<Widget>[
+            const SizedBox(height: 3),
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 6,
+                vertical: 1.5,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.goldBright.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.goldBright.withValues(alpha: 0.55),
+                  width: 0.8,
+                ),
+              ),
+              child: Text(
+                isArabic ? 'بدأ أولاً ⚡' : 'First ⚡',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 9.5,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    Widget buildCellText({
+      required String value,
+      required bool isWinner,
+      required bool isNegative,
+      required bool forceLtr,
+    }) {
+      final Color textColor = isWinner
+          ? AppColors.statusSuccess
+          : (isNegative ? AppColors.statusDanger : AppColors.textPrimary);
+      final Widget labelWidget = Text(
+        value,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.tabular(
+          textTheme.labelSmall!.copyWith(
+            color: textColor,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+      if (!forceLtr) {
+        return labelWidget;
       }
-      return '+${pct.toStringAsFixed(1)}%';
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: labelWidget,
+      );
     }
 
     return Padding(
@@ -1801,30 +1908,21 @@ class _CommanderBuffsComparisonCard extends StatelessWidget {
                 vertical: 6,
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   Expanded(
-                    child: Text(
-                      attackerName,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.goldBright,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: buildCommanderHeader(
+                      name: attackerName,
+                      color: AppColors.goldBright,
+                      hasFirstStrike: attackerFirst,
                     ),
                   ),
                   const Expanded(flex: 2, child: SizedBox.shrink()),
                   Expanded(
-                    child: Text(
-                      defenderName,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.neonTechAccent,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    child: buildCommanderHeader(
+                      name: defenderName,
+                      color: AppColors.neonTechAccent,
+                      hasFirstStrike: !attackerFirst,
                     ),
                   ),
                 ],
@@ -1842,17 +1940,11 @@ class _CommanderBuffsComparisonCard extends StatelessWidget {
                 child: Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(
-                        fmtPct(rows[i].attBps),
-                        textAlign: TextAlign.center,
-                        style: AppTypography.tabular(
-                          textTheme.labelSmall!.copyWith(
-                            color: rows[i].attBps > rows[i].defBps
-                                ? AppColors.statusSuccess
-                                : AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      child: buildCellText(
+                        value: rows[i].attText,
+                        isWinner: rows[i].compare > 0,
+                        isNegative: rows[i].isNegativeAtt,
+                        forceLtr: rows[i].numericAtt,
                       ),
                     ),
                     Expanded(
@@ -1860,7 +1952,7 @@ class _CommanderBuffsComparisonCard extends StatelessWidget {
                       child: Text(
                         rows[i].label,
                         textAlign: TextAlign.center,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall?.copyWith(
                           color: const Color(0xFFE7DEC9),
@@ -1868,17 +1960,11 @@ class _CommanderBuffsComparisonCard extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: Text(
-                        fmtPct(rows[i].defBps),
-                        textAlign: TextAlign.center,
-                        style: AppTypography.tabular(
-                          textTheme.labelSmall!.copyWith(
-                            color: rows[i].defBps > rows[i].attBps
-                                ? AppColors.statusSuccess
-                                : AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      child: buildCellText(
+                        value: rows[i].defText,
+                        isWinner: rows[i].compare < 0,
+                        isNegative: rows[i].isNegativeDef,
+                        forceLtr: rows[i].numericDef,
                       ),
                     ),
                   ],

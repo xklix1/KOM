@@ -5,6 +5,10 @@ import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
+import 'package:kom/features/combat/presentation/widgets/march_detail_sheet.dart';
+import 'package:kom/features/heroes/domain/hero_catalog.dart';
+import 'package:kom/features/heroes/domain/hero_models.dart';
+import 'package:kom/features/heroes/presentation/widgets/hero_portrait_avatar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class OperationsRalliesTab extends StatelessWidget {
@@ -16,6 +20,8 @@ class OperationsRalliesTab extends StatelessWidget {
     required this.onSyncDueMarches,
     required this.onJoinRallyTap,
     this.onRecallMarch,
+    this.onTapMarch,
+    this.playerHeroes = const <PlayerHero>[],
     super.key,
   });
 
@@ -26,6 +32,8 @@ class OperationsRalliesTab extends StatelessWidget {
   final VoidCallback onSyncDueMarches;
   final ValueChanged<WorldRally> onJoinRallyTap;
   final ValueChanged<WorldMarch>? onRecallMarch;
+  final ValueChanged<WorldMarch>? onTapMarch;
+  final List<PlayerHero> playerHeroes;
 
   @override
   Widget build(BuildContext context) {
@@ -89,112 +97,181 @@ class OperationsRalliesTab extends StatelessWidget {
 
             return Padding(
               padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.xs),
-              child: KomPanelCard(
-                startAccentColor: statusColor,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          gathering
-                              ? LucideIcons.pickaxe
-                              : camping
-                                  ? LucideIcons.tent
-                                  : march.marchType.icon,
-                          size: 18,
-                          color: statusColor,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            '${march.marchType.label(isArabic: isArabic)}: ${march.targetLabel} ${march.target.formatted}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleSmall?.copyWith(
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          camping
-                              ? (isArabic ? 'متمركز' : 'Camping')
-                              : formatCountdown(remaining, isArabic: isArabic),
-                          style: AppTypography.timer.copyWith(fontSize: 13),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
+              child: InkWell(
+                key: Key('march_card_${march.id}'),
+                borderRadius: AppRadii.cardRadius,
+                onTap: () {
+                  if (onTapMarch != null) {
+                    onTapMarch!(march);
+                    return;
+                  }
+                  MarchDetailSheet.show(
+                    context,
+                    march: march,
+                    serverNowUtc: serverNowUtc,
+                    isArabic: isArabic,
+                    playerHeroes: playerHeroes,
+                    onRecall: canRecall ? () => onRecallMarch!(march) : null,
+                  );
+                },
+                child: KomPanelCard(
+                  startAccentColor: statusColor,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
                             gathering
-                                ? (isArabic
-                                    ? 'جاري الجمع: ${NumberFormatter.compact(estGathered)} / ${NumberFormatter.compact(march.targetResourceCap)} · القوات: ${NumberFormatter.compact(totalUnits)}'
-                                    : 'Gathering: ${NumberFormatter.compact(estGathered)} / ${NumberFormatter.compact(march.targetResourceCap)} · Units: ${NumberFormatter.compact(totalUnits)}')
+                                ? LucideIcons.pickaxe
                                 : camping
-                                    ? (isArabic
-                                        ? 'معسكر ميداني متمركز | القوات: ${NumberFormatter.full(totalUnits)}'
-                                        : 'Stationed Field Camp | Units: ${NumberFormatter.full(totalUnits)}')
-                                    : returning
-                                        ? (isArabic
-                                            ? 'عائد إلى المقر | القوات: ${NumberFormatter.full(totalUnits)} | الغنائم: ${NumberFormatter.full(march.lootBundle.total)}'
-                                            : 'Returning | Units: ${NumberFormatter.full(totalUnits)} | Loot: ${NumberFormatter.full(march.lootBundle.total)}')
-                                        : (isArabic
-                                            ? 'متجه نحو الهدف | القوات: ${NumberFormatter.full(totalUnits)}'
-                                            : 'Marching to target | Units: ${NumberFormatter.full(totalUnits)}'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.tabular(textTheme.bodySmall!),
+                                    ? LucideIcons.tent
+                                    : march.marchType.icon,
+                            size: 18,
+                            color: statusColor,
                           ),
-                        ),
-                        if (canRecall) ...<Widget>[
                           const SizedBox(width: AppSpacing.xs),
-                          OutlinedButton.icon(
-                            key: Key('recall_march_${march.id}'),
-                            onPressed: combatState.isMutating
-                                ? null
-                                : () => onRecallMarch!(march),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              side: const BorderSide(
-                                color: AppColors.goldPrimary,
+                          Expanded(
+                            child: Text(
+                              '${march.marchType.label(isArabic: isArabic)}: ${march.targetLabel} ${march.target.formatted}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall?.copyWith(
+                                color: AppColors.textPrimary,
                               ),
                             ),
-                            icon: const Icon(
-                              LucideIcons.undo2,
-                              size: 14,
-                              color: AppColors.goldBright,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            camping
+                                ? (isArabic ? 'متمركز' : 'Camping')
+                                : formatCountdown(remaining, isArabic: isArabic),
+                            style: AppTypography.timer.copyWith(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              gathering
+                                  ? (isArabic
+                                      ? 'جاري الجمع: ${NumberFormatter.compact(estGathered)} / ${NumberFormatter.compact(march.targetResourceCap)} · القوات: ${NumberFormatter.compact(totalUnits)}'
+                                      : 'Gathering: ${NumberFormatter.compact(estGathered)} / ${NumberFormatter.compact(march.targetResourceCap)} · Units: ${NumberFormatter.compact(totalUnits)}')
+                                  : camping
+                                      ? (isArabic
+                                          ? 'معسكر ميداني متمركز | القوات: ${NumberFormatter.full(totalUnits)}'
+                                          : 'Stationed Field Camp | Units: ${NumberFormatter.full(totalUnits)}')
+                                      : returning
+                                          ? (isArabic
+                                              ? 'عائد إلى المقر | القوات: ${NumberFormatter.full(totalUnits)} | الغنائم: ${NumberFormatter.full(march.lootBundle.total)}'
+                                              : 'Returning | Units: ${NumberFormatter.full(totalUnits)} | Loot: ${NumberFormatter.full(march.lootBundle.total)}')
+                                          : (isArabic
+                                              ? 'متجه نحو الهدف | القوات: ${NumberFormatter.full(totalUnits)}'
+                                              : 'Marching to target | Units: ${NumberFormatter.full(totalUnits)}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.tabular(textTheme.bodySmall!),
                             ),
-                            label: Text(
-                              isArabic ? 'سحب' : 'Recall',
-                              style: textTheme.labelSmall?.copyWith(
+                          ),
+                          if (canRecall) ...<Widget>[
+                            const SizedBox(width: AppSpacing.xs),
+                            OutlinedButton.icon(
+                              key: Key('recall_march_${march.id}'),
+                              onPressed: combatState.isMutating
+                                  ? null
+                                  : () => onRecallMarch!(march),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                side: const BorderSide(
+                                  color: AppColors.goldPrimary,
+                                ),
+                              ),
+                              icon: const Icon(
+                                LucideIcons.undo2,
+                                size: 14,
                                 color: AppColors.goldBright,
-                                fontWeight: FontWeight.w800,
                               ),
+                              label: Text(
+                                isArabic ? 'سحب' : 'Recall',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: AppColors.goldBright,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: march.heroKeys.isEmpty
+                                ? const SizedBox.shrink()
+                                : Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: march.heroKeys.take(2).map((
+                                      String key,
+                                    ) {
+                                      final HeroDefinition def =
+                                          HeroCatalog.byKey(key);
+                                      return Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          HeroPortraitAvatar(
+                                            heroKey: def.heroKey,
+                                            size: 22,
+                                            borderWidth: 1.0,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              isArabic
+                                                  ? def.nameAr
+                                                  : def.nameEn,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: textTheme.labelSmall
+                                                  ?.copyWith(
+                                                color: AppColors.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    }).toList(),
+                                  ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isArabic ? 'التفاصيل ◂' : 'Details ▸',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.goldBright,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    if (gathering) ...<Widget>[
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: AppRadii.pillRadius,
-                        child: LinearProgressIndicator(
-                          value: march.progressAt(serverNowUtc),
-                          minHeight: 5,
-                          backgroundColor: AppColors.bgNightSky,
-                          color: AppColors.statusSuccess,
-                        ),
                       ),
+                      if (gathering) ...<Widget>[
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: AppRadii.pillRadius,
+                          child: LinearProgressIndicator(
+                            value: march.progressAt(serverNowUtc),
+                            minHeight: 5,
+                            backgroundColor: AppColors.bgNightSky,
+                            color: AppColors.statusSuccess,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             );

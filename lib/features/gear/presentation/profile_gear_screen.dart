@@ -514,11 +514,22 @@ class _RoyalProfileHeaderCard extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    GameAssets.hudExecAvatar,
-                    fit: BoxFit.cover,
-                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                        Icon(avatar.icon, size: 32, color: avatar.accentColor),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.hudPanelElevated,
+                    ),
+                    child: Image.asset(
+                      avatar.assetPath ?? GameAssets.hudExecAvatar,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder:
+                          (BuildContext _, Object _, StackTrace? _) => Icon(
+                        avatar.icon,
+                        size: 32,
+                        color: avatar.accentColor,
+                      ),
+                    ),
                   ),
                 ),
               ),

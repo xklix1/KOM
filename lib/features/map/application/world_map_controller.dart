@@ -15,6 +15,8 @@ class WorldMapController extends StateNotifier<WorldMapState> {
   StreamSubscription<WorldMapTile>? _tileSubscription;
   bool _isInitializing = false;
   int _viewportGeneration = 0;
+  int _relocationFxSeq = 0;
+  MapCoord? _ignoreSelfEchoCoord;
 
   Future<void> initializeWorldMap({required String userId}) async {
     if (_isInitializing || userId.trim().isEmpty) {
@@ -107,20 +109,27 @@ class WorldMapController extends StateNotifier<WorldMapState> {
       return;
     }
 
+    final int radius = WorldMapConfig.viewportRadiusForZoom(state.zoom);
+    final MapViewportBounds nextBounds = MapViewportBounds.centeredAt(
+      clampedCenter,
+      radius: radius,
+    );
     final MapViewportBounds? previousBounds = state.loadedBounds;
     if (!force && previousBounds != null) {
       final int dx = (clampedCenter.x - previousBounds.centerX).abs();
       final int dy = (clampedCenter.y - previousBounds.centerY).abs();
-      if (dx < 2 && dy < 2) {
+      final int prevSpanX = previousBounds.maxX - previousBounds.minX;
+      final int prevSpanY = previousBounds.maxY - previousBounds.minY;
+      final int nextSpanX = nextBounds.maxX - nextBounds.minX;
+      final int nextSpanY = nextBounds.maxY - nextBounds.minY;
+      final bool grew = nextSpanX > prevSpanX || nextSpanY > prevSpanY;
+      if (dx < 2 && dy < 2 && !grew) {
         state = state.copyWith(cameraCenter: clampedCenter);
         return;
       }
     }
 
     final int requestGen = ++_viewportGeneration;
-    final MapViewportBounds nextBounds = MapViewportBounds.centeredAt(
-      clampedCenter,
-    );
 
     state = state.copyWith(
       cameraCenter: clampedCenter,
@@ -203,7 +212,10 @@ class WorldMapController extends StateNotifier<WorldMapState> {
   }
 
   void setZoom(double nextZoom) {
-    final double clamped = nextZoom.clamp(0.65, 1.75);
+    final double clamped = nextZoom.clamp(
+      WorldMapConfig.minZoom,
+      WorldMapConfig.maxZoom,
+    );
     state = state.copyWith(zoom: clamped);
   }
 
@@ -248,12 +260,16 @@ class WorldMapController extends StateNotifier<WorldMapState> {
 
       final MapCoord nextCoord = newHq.coord.clamped();
       final MapCoord? oldCoord = state.myHqCoord;
+      final WorldMapTile? departedSnapshot = oldCoord != null
+          ? state.tilesByKey['${oldCoord.x}_${oldCoord.y}']
+          : null;
       final Map<String, WorldMapTile> updated =
           Map<String, WorldMapTile>.of(state.tilesByKey);
       if (oldCoord != null) {
         updated.remove('${oldCoord.x}_${oldCoord.y}');
       }
       updated[newHq.coordKey] = newHq;
+      _ignoreSelfEchoCoord = nextCoord;
 
       state = state.copyWith(
         isLoadingViewport: false,
@@ -261,7 +277,16 @@ class WorldMapController extends StateNotifier<WorldMapState> {
         myHqCoord: nextCoord,
         cameraCenter: nextCoord,
         selectedCoord: nextCoord,
-        jumpVersion: state.jumpVersion + 1,
+        pendingRelocationFx: CityRelocationVisualEvent(
+          id: ++_relocationFxSeq,
+          fromCoord: oldCoord,
+          toCoord: nextCoord,
+          hqLevel: newHq.level,
+          departedTile: departedSnapshot,
+          arrivedTile: newHq,
+          ownerUserId: state.currentUserId,
+          animateCamera: true,
+        ),
         tilesByKey: updated,
         feedbackMessage: 'تم نقل مقر مدينتك إلى ${nextCoord.formatted}.',
       );
@@ -434,8 +459,71 @@ class WorldMapController extends StateNotifier<WorldMapState> {
         final Map<String, WorldMapTile> nextTiles = Map<String, WorldMapTile>.of(
           state.tilesByKey,
         );
+        final WorldMapTile? prevAtTarget = nextTiles[updatedTile.coordKey];
         nextTiles[updatedTile.coordKey] = updatedTile;
-        state = state.copyWith(tilesByKey: nextTiles);
+
+        CityRelocationVisualEvent? fxEvent;
+        final bool isSelfEcho = _ignoreSelfEchoCoord == updatedTile.coord &&
+            updatedTile.isOwnedBy(state.currentUserId);
+        if (isSelfEcho) {
+          _ignoreSelfEchoCoord = null;
+        } else if (updatedTile.tileType == WorldTileType.playerHq &&
+            updatedTile.ownerUserId != null &&
+            updatedTile.ownerUserId!.isNotEmpty) {
+          // Find and clear stale HQ tile if this commander moved from a cached tile.
+          WorldMapTile? movedFromTile;
+          String? staleKey;
+          for (final MapEntry<String, WorldMapTile> entry in nextTiles.entries) {
+            final WorldMapTile t = entry.value;
+            if (entry.key != updatedTile.coordKey &&
+                t.tileType == WorldTileType.playerHq &&
+                t.ownerUserId == updatedTile.ownerUserId) {
+              movedFromTile = t;
+              staleKey = entry.key;
+              break;
+            }
+          }
+          if (staleKey != null) {
+            nextTiles.remove(staleKey);
+          }
+
+          final bool sameStationaryOwner = prevAtTarget != null &&
+              prevAtTarget.tileType == WorldTileType.playerHq &&
+              prevAtTarget.ownerUserId == updatedTile.ownerUserId;
+          final bool inLoadedBounds =
+              state.loadedBounds?.contains(updatedTile.x, updatedTile.y) ??
+                  false;
+
+          if (movedFromTile != null || (!sameStationaryOwner && inLoadedBounds)) {
+            fxEvent = CityRelocationVisualEvent(
+              id: ++_relocationFxSeq,
+              fromCoord: movedFromTile?.coord,
+              toCoord: updatedTile.coord,
+              hqLevel: updatedTile.level,
+              departedTile: movedFromTile,
+              arrivedTile: updatedTile,
+              ownerUserId: updatedTile.ownerUserId,
+              animateCamera: false,
+            );
+          }
+        } else if (prevAtTarget != null &&
+            prevAtTarget.tileType == WorldTileType.playerHq &&
+            updatedTile.tileType == WorldTileType.empty) {
+          fxEvent = CityRelocationVisualEvent(
+            id: ++_relocationFxSeq,
+            fromCoord: updatedTile.coord,
+            toCoord: null,
+            hqLevel: prevAtTarget.level,
+            departedTile: prevAtTarget,
+            ownerUserId: prevAtTarget.ownerUserId,
+            animateCamera: false,
+          );
+        }
+
+        state = state.copyWith(
+          tilesByKey: nextTiles,
+          pendingRelocationFx: fxEvent,
+        );
       },
       onError: (Object _) {},
     );

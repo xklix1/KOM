@@ -857,6 +857,18 @@ void main() {
 
         expect(find.byKey(const Key('hud_power_crest')), findsOneWidget);
         expect(find.text(_uiOverhaulProfile.displayName), findsNothing);
+        final double profileTop =
+            tester.getTopLeft(find.byKey(const Key('hud_profile_crest'))).dy;
+        final double vipTop =
+            tester.getTopLeft(find.byKey(const Key('hud_vip_crest'))).dy;
+        final double powerTop =
+            tester.getTopLeft(find.byKey(const Key('hud_power_crest'))).dy;
+        final double storeTop = tester
+            .getTopLeft(find.byKey(const Key('hud_bullion_store_button')))
+            .dy;
+        expect(vipTop, profileTop);
+        expect(vipTop, powerTop);
+        expect(vipTop, storeTop);
         expect(tester.takeException(), isNull);
 
         await tester.tap(find.byKey(const Key('hud_power_crest')));

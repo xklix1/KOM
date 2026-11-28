@@ -63,15 +63,25 @@ class BuildingRadialActionRing extends ConsumerWidget {
         label: isArabic ? 'تفاصيل' : 'Details',
         accentColor: AppColors.goldBright,
         onTap: () {
+          final BuildContext navContext = Navigator.of(context).context;
+          final HqController hqNotifier = ref.read(hqControllerProvider.notifier);
           onDismiss();
           unawaited(
             BuildingDetailsSheet.show(
-              context,
+              navContext,
               buildingKey: building.buildingKey,
-              onOpenUpgrade: () => BuildingUpgradeSheet.show(
-                context,
-                buildingKey: building.buildingKey,
-              ),
+              onOpenUpgrade: () {
+                if (!navContext.mounted) {
+                  return;
+                }
+                hqNotifier.clearMessages();
+                unawaited(
+                  BuildingUpgradeSheet.show(
+                    navContext,
+                    buildingKey: building.buildingKey,
+                  ),
+                );
+              },
             ),
           );
         },
@@ -82,8 +92,9 @@ class BuildingRadialActionRing extends ConsumerWidget {
         label: isArabic ? enterSpec.labelAr : enterSpec.labelEn,
         accentColor: def.accentColor,
         onTap: () {
+          final BuildContext navContext = Navigator.of(context).context;
           onDismiss();
-          _executeEnterAction(context, enterSpec);
+          _executeEnterAction(navContext, enterSpec);
         },
       ),
       if (isUpgrading)
@@ -93,10 +104,11 @@ class BuildingRadialActionRing extends ConsumerWidget {
           label: isArabic ? 'تسريع' : 'Speedup',
           accentColor: AppColors.neonTechAccent,
           onTap: () {
+            final BuildContext navContext = Navigator.of(context).context;
             onDismiss();
             unawaited(
               BuildingSpeedupSheet.show(
-                context,
+                navContext,
                 buildingKey: building.buildingKey,
               ),
             );
@@ -109,12 +121,10 @@ class BuildingRadialActionRing extends ConsumerWidget {
           label: isArabic ? 'تحصيل' : 'Collect',
           accentColor: AppColors.goldBright,
           onTap: () {
+            final HqController hqNotifier =
+                ref.read(hqControllerProvider.notifier);
             onDismiss();
-            unawaited(
-              ref
-                  .read(hqControllerProvider.notifier)
-                  .collectBuildingIncome(building),
-            );
+            unawaited(hqNotifier.collectBuildingIncome(building));
           },
         ),
       _RadialButtonItem(
@@ -123,11 +133,14 @@ class BuildingRadialActionRing extends ConsumerWidget {
         label: isArabic ? 'تطوير' : 'Upgrade',
         accentColor: AppColors.goldBright,
         onTap: () {
+          final BuildContext navContext = Navigator.of(context).context;
+          final HqController hqNotifier =
+              ref.read(hqControllerProvider.notifier);
           onDismiss();
-          ref.read(hqControllerProvider.notifier).clearMessages();
+          hqNotifier.clearMessages();
           unawaited(
             BuildingUpgradeSheet.show(
-              context,
+              navContext,
               buildingKey: building.buildingKey,
             ),
           );

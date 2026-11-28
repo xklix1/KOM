@@ -48,6 +48,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
         return;
       }
       final WorldMapState current = ref.read(worldMapControllerProvider);
+      _flameGame.markRelocationFxConsumed(current.pendingRelocationFx?.id ?? 0);
       final PlayerProfile? profile = ref.read(hqControllerProvider).profile ??
           ref.read(bootControllerProvider).playerProfile;
       if (profile != null &&
@@ -203,6 +204,11 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           myAllianceTag: ref.read(allianceControllerProvider).myAlliance?.tag,
           isArabic: Localizations.localeOf(context).languageCode == 'ar',
         );
+        final CityRelocationVisualEvent? prevFx = previous?.pendingRelocationFx;
+        final CityRelocationVisualEvent? nextFx = next.pendingRelocationFx;
+        if (nextFx != null && nextFx.id != prevFx?.id) {
+          _flameGame.triggerRelocationFx(nextFx);
+        }
       },
     );
 
@@ -251,11 +257,14 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             },
             onScaleStart: (ScaleStartDetails _) {
               _scaleStartZoom = mapState.zoom;
+              _flameGame.cancelRelocationCamera();
             },
             onScaleUpdate: (ScaleUpdateDetails details) {
               if ((details.scale - 1.0).abs() > 0.02) {
-                final double nextZoom =
-                    (_scaleStartZoom * details.scale).clamp(0.65, 1.75);
+                final double nextZoom = (_scaleStartZoom * details.scale).clamp(
+                  WorldMapConfig.minZoom,
+                  WorldMapConfig.maxZoom,
+                );
                 _flameGame.setZoom(nextZoom);
                 ref.read(worldMapControllerProvider.notifier).setZoom(nextZoom);
               }
@@ -361,18 +370,30 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                       );
                     },
                     onZoomInTap: () {
-                      final double next = (mapState.zoom + 0.15).clamp(0.65, 1.75);
+                      _flameGame.cancelRelocationCamera();
+                      final double step = mapState.zoom < 0.65 ? 0.10 : 0.15;
+                      final double next = (mapState.zoom + step).clamp(
+                        WorldMapConfig.minZoom,
+                        WorldMapConfig.maxZoom,
+                      );
                       _flameGame.setZoom(next);
                       ref
                           .read(worldMapControllerProvider.notifier)
                           .setZoom(next);
+                      _scheduleViewportLoad();
                     },
                     onZoomOutTap: () {
-                      final double next = (mapState.zoom - 0.15).clamp(0.65, 1.75);
+                      _flameGame.cancelRelocationCamera();
+                      final double step = mapState.zoom <= 0.65 ? 0.10 : 0.15;
+                      final double next = (mapState.zoom - step).clamp(
+                        WorldMapConfig.minZoom,
+                        WorldMapConfig.maxZoom,
+                      );
                       _flameGame.setZoom(next);
                       ref
                           .read(worldMapControllerProvider.notifier)
                           .setZoom(next);
+                      _scheduleViewportLoad();
                     },
                     onBookmarksTap: _openJumpSheet,
                     onRefreshTap: _retryMapLoad,

@@ -86,7 +86,23 @@ final class GameAssets {
   static const String hudDockGear = 'assets/images/hud/dock_gear.png';
   static const String hudDockBank = 'assets/images/hud/dock_bank.png';
   static const String hudDockAlliance = 'assets/images/hud/dock_alliance.png';
+  static const String hudDockMail = 'assets/images/hud/dock_mail.png';
+  static const String hudDockBag = 'assets/images/hud/dock_bag.png';
+  static const String hudDockForces = 'assets/images/hud/dock_forces.png';
+  static const String hudDockGoals = 'assets/images/hud/dock_goals.png';
+  static const String hudSyncOrb = 'assets/images/hud/sync_orb.png';
+  static const String hudMapRadar = 'assets/images/hud/map_radar.png';
+  static const String hudMapBookmark = 'assets/images/hud/map_bookmark.png';
+  static const String hudMapFilter = 'assets/images/hud/map_filter.png';
   static const String hudExecAvatar = 'assets/images/hud/exec_avatar.png';
+  static const String avatarExecGold =
+      'assets/images/hud/avatar_exec_gold.png';
+  static const String avatarExecCyber =
+      'assets/images/hud/avatar_exec_cyber.png';
+  static const String avatarExecArchitect =
+      'assets/images/hud/avatar_exec_architect.png';
+  static const String avatarExecStrategist =
+      'assets/images/hud/avatar_exec_strategist.png';
   static const String hudCommanderPortrait =
       'assets/images/hud/commander_portrait.png';
   static const String hudAllianceCrest =
@@ -101,6 +117,26 @@ final class GameAssets {
   static const String gearCar = 'assets/images/gear/car.png';
   static const String gearOffice = 'assets/images/gear/office.png';
   static const String gearRing = 'assets/images/gear/ring.png';
+  static const String gearTablet = 'assets/images/gear/tablet.png';
+  static const String gearJet = 'assets/images/gear/jet.png';
+  static const String gearWarHelm = 'assets/images/gear/war_helm.png';
+  static const String gearWarArmor = 'assets/images/gear/war_armor.png';
+  static const String gearWarWeapon = 'assets/images/gear/war_weapon.png';
+  static const String gearWarInsignia = 'assets/images/gear/war_insignia.png';
+  static const String gearWarGloves = 'assets/images/gear/war_gloves.png';
+  static const String gearWarBoots = 'assets/images/gear/war_boots.png';
+  static const String gearWarComms = 'assets/images/gear/war_comms.png';
+  static const String gearWarBanner = 'assets/images/gear/war_banner.png';
+
+  // Profile Medals
+  static const String medalFounder = 'assets/images/medals/medal_founder.png';
+  static const String medalBuilder = 'assets/images/medals/medal_builder.png';
+  static const String medalGear = 'assets/images/medals/medal_gear.png';
+  static const String medalCraftsman =
+      'assets/images/medals/medal_craftsman.png';
+  static const String medalSuperpower =
+      'assets/images/medals/medal_superpower.png';
+  static const String medalTreasury = 'assets/images/medals/medal_treasury.png';
 
   // Batch 3 Phase 4 world map nodes & Step 5.13 2.5D terrain/landmarks.
   static const String mapGlobalExchange =
@@ -160,6 +196,21 @@ final class GameAssets {
     hudDockAlliance,
   ];
 
+  static const List<String> hudExtendedAssets = <String>[
+    hudDockMail,
+    hudDockBag,
+    hudDockForces,
+    hudDockGoals,
+    hudSyncOrb,
+    hudMapRadar,
+    hudMapBookmark,
+    hudMapFilter,
+    avatarExecGold,
+    avatarExecCyber,
+    avatarExecArchitect,
+    avatarExecStrategist,
+  ];
+
   static const List<String> batch2SupportBuildings = <String>[
     buildingResearchCenter,
     buildingHrOffice,
@@ -175,6 +226,55 @@ final class GameAssets {
     gearCar,
     gearOffice,
     gearRing,
+  ];
+
+  static const List<String> extendedGearAssets = <String>[
+    gearTablet,
+    gearJet,
+    gearWarHelm,
+    gearWarArmor,
+    gearWarWeapon,
+    gearWarInsignia,
+    gearWarGloves,
+    gearWarBoots,
+    gearWarComms,
+    gearWarBanner,
+  ];
+
+  static const List<String> profileMedals = <String>[
+    medalFounder,
+    medalBuilder,
+    medalGear,
+    medalCraftsman,
+    medalSuperpower,
+    medalTreasury,
+  ];
+
+  static const List<String> heroSkillAssets = <String>[
+    'assets/images/hero_skills/tariq_iron_wall.png',
+    'assets/images/hero_skills/tariq_garrison_oath.png',
+    'assets/images/hero_skills/tariq_unyielding_core.png',
+    'assets/images/hero_skills/layla_steel_salvo.png',
+    'assets/images/hero_skills/layla_titan_pulse.png',
+    'assets/images/hero_skills/layla_supreme_guard.png',
+    'assets/images/hero_skills/zaid_zero_day.png',
+    'assets/images/hero_skills/zaid_overclock.png',
+    'assets/images/hero_skills/zaid_armor_breach.png',
+    'assets/images/hero_skills/noor_phantom_mask.png',
+    'assets/images/hero_skills/noor_encrypted_aegis.png',
+    'assets/images/hero_skills/noor_signal_mirage.png',
+    'assets/images/hero_skills/karim_viral_strike.png',
+    'assets/images/hero_skills/karim_flash_tempo.png',
+    'assets/images/hero_skills/karim_swift_column.png',
+    'assets/images/hero_skills/salma_spark_dash.png',
+    'assets/images/hero_skills/salma_resilience.png',
+    'assets/images/hero_skills/salma_demoralize.png',
+    'assets/images/hero_skills/omar_heavy_ram.png',
+    'assets/images/hero_skills/omar_trap_crusher.png',
+    'assets/images/hero_skills/omar_hull_plate.png',
+    'assets/images/hero_skills/hana_rapid_extract.png',
+    'assets/images/hero_skills/hana_mega_freight.png',
+    'assets/images/hero_skills/hana_convoy_guard.png',
   ];
 
   static const List<String> batch2All = <String>[
@@ -427,11 +527,25 @@ final class GameAssets {
     return null;
   }
 
+  static String heroSkillAsset(String skillKey) {
+    final String clean = skillKey.trim().toLowerCase();
+    return 'assets/images/hero_skills/$clean.png';
+  }
+
+  static String medalAsset(String medalKey) {
+    final String clean = medalKey.trim().toLowerCase();
+    return 'assets/images/medals/$clean.png';
+  }
+
   static const List<String> allVisualAssets = <String>[
     ...batch1All,
     ...batch2All,
     ...batch3All,
     ...batch6Heroes,
     ...batch7UnitTierCards,
+    ...hudExtendedAssets,
+    ...extendedGearAssets,
+    ...profileMedals,
+    ...heroSkillAssets,
   ];
 }

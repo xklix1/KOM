@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
@@ -202,7 +203,26 @@ class _ProfileCustomizationSheetState
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Icon(opt.icon, size: 18, color: opt.accentColor),
+                          ClipOval(
+                            child: Image.asset(
+                              opt.assetPath ?? GameAssets.hudExecAvatar,
+                              width: 22,
+                              height: 22,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              filterQuality: FilterQuality.medium,
+                              errorBuilder: (
+                                BuildContext _,
+                                Object _,
+                                StackTrace? _,
+                              ) =>
+                                  Icon(
+                                opt.icon,
+                                size: 18,
+                                color: opt.accentColor,
+                              ),
+                            ),
+                          ),
                           const SizedBox(width: AppSpacing.xs),
                           Text(
                             isArabic ? opt.labelAr : opt.labelEn,

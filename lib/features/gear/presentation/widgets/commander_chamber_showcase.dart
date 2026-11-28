@@ -737,14 +737,17 @@ class _CommanderPortraitFrame extends StatelessWidget {
           fit: StackFit.expand,
           children: <Widget>[
             Image.asset(
-              GameAssets.hudCommanderPortrait,
+              avatar.id == 'exec_gold'
+                  ? GameAssets.hudCommanderPortrait
+                  : (avatar.assetPath ?? GameAssets.hudExecAvatar),
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
               filterQuality: FilterQuality.medium,
               errorBuilder: (BuildContext _, Object _, StackTrace? _) {
                 return Image.asset(
-                  GameAssets.hudExecAvatar,
+                  avatar.assetPath ?? GameAssets.hudExecAvatar,
                   fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
                   errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
                       Center(
                     child: Icon(
@@ -794,10 +797,24 @@ class _CommanderPortraitFrame extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(
-                          avatar.icon,
-                          size: 13,
-                          color: avatar.accentColor,
+                        ClipOval(
+                          child: Image.asset(
+                            avatar.assetPath ?? GameAssets.hudExecAvatar,
+                            width: 16,
+                            height: 16,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            errorBuilder: (
+                              BuildContext _,
+                              Object _,
+                              StackTrace? _,
+                            ) =>
+                                Icon(
+                              avatar.icon,
+                              size: 13,
+                              color: avatar.accentColor,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Flexible(

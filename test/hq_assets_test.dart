@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
+import 'package:kom/features/heroes/domain/hero_catalog.dart';
 import 'package:kom/features/hq/domain/building_catalog.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
 
@@ -50,7 +51,7 @@ void main() {
     'All 11 Batch 2 support building and gear assets are bundled with valid PNG headers',
     () async {
       expect(GameAssets.batch2All.length, 11);
-      expect(GameAssets.allVisualAssets.length, 104);
+      expect(GameAssets.allVisualAssets.length, 156);
 
       for (final String assetPath in GameAssets.batch2All) {
         final ByteData data = await rootBundle.load(assetPath);
@@ -121,7 +122,7 @@ void main() {
       expect(GameAssets.batch3WorldMap.length, 6);
       expect(GameAssets.batch3Defense.length, 8);
       expect(GameAssets.batch3All.length, 28);
-      expect(GameAssets.allVisualAssets.length, 104);
+      expect(GameAssets.allVisualAssets.length, 156);
 
       for (final String assetPath in GameAssets.batch3All) {
         final ByteData data = await rootBundle.load(assetPath);
@@ -315,6 +316,62 @@ void main() {
       expect(GameAssets.unitTierAsset('cargo', 6), GameAssets.unitCargoT6);
       expect(GameAssets.unitTierAsset('cargo', 10), GameAssets.unitCargoT10);
       expect(GameAssets.unitTierAsset('unknown', 1), isNull);
+    },
+  );
+
+  test(
+    'All extended gear, hero skills, profile medals, executive avatars, and HUD emblems are bundled as valid PNGs',
+    () async {
+      expect(GameAssets.extendedGearAssets.length, 10);
+      expect(GameAssets.heroSkillAssets.length, 24);
+      expect(GameAssets.profileMedals.length, 6);
+      expect(GameAssets.hudExtendedAssets.length, 12);
+
+      for (final GearSlotDefinition slot in GearCatalog.allSlots) {
+        expect(slot.assetPath, isNotNull, reason: '${slot.slotKey} needs PNG');
+        final ByteData data = await rootBundle.load(slot.assetPath!);
+        expect(
+          data.buffer.asUint8List().sublist(0, 4),
+          <int>[0x89, 0x50, 0x4E, 0x47],
+          reason: '${slot.assetPath} must be PNG',
+        );
+      }
+
+      for (final ProfileAvatarOption avatar in GearCatalog.avatarOptions) {
+        expect(avatar.assetPath, isNotNull, reason: '${avatar.id} needs PNG');
+        final ByteData data = await rootBundle.load(avatar.assetPath!);
+        expect(
+          data.buffer.asUint8List().sublist(0, 4),
+          <int>[0x89, 0x50, 0x4E, 0x47],
+          reason: '${avatar.assetPath} must be PNG',
+        );
+      }
+
+      for (final HeroDefinition hero in HeroCatalog.heroes) {
+        for (final HeroSkillSpec skill in hero.skills) {
+          final String skillPath = GameAssets.heroSkillAsset(skill.key);
+          final ByteData data = await rootBundle.load(skillPath);
+          expect(
+            data.buffer.asUint8List().sublist(0, 4),
+            <int>[0x89, 0x50, 0x4E, 0x47],
+            reason: '$skillPath must be PNG',
+          );
+        }
+      }
+
+      for (final String assetPath in <String>[
+        ...GameAssets.profileMedals,
+        ...GameAssets.hudExtendedAssets,
+      ]) {
+        final ByteData data = await rootBundle.load(assetPath);
+        final Uint8List bytes = data.buffer.asUint8List();
+        expect(bytes.length, greaterThan(100), reason: assetPath);
+        expect(
+          bytes.sublist(0, 4),
+          <int>[0x89, 0x50, 0x4E, 0x47],
+          reason: '$assetPath must be PNG',
+        );
+      }
     },
   );
 }

@@ -213,8 +213,9 @@ class BuildingDetailsSheet extends ConsumerWidget {
                 isExpanded: true,
                 onPressed: () {
                   final UnitType uType = UnitType.fromBarracksKey(buildingKey);
+                  final GoRouter? router = GoRouter.maybeOf(context);
                   Navigator.of(context).pop();
-                  GoRouter.maybeOf(context)?.push('/recruit/${uType.key}');
+                  router?.push('/recruit/${uType.key}');
                 },
               ),
               const SizedBox(height: AppSpacing.xs),
