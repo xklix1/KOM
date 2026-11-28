@@ -1181,6 +1181,7 @@ class CombatSnapshot {
     required this.rallies,
     required this.reports,
     this.maxMarches = 2,
+    this.ownerUserId,
   });
 
   final PlayerProfile profile;
@@ -1190,6 +1191,7 @@ class CombatSnapshot {
   final List<WorldRally> rallies;
   final List<BattleReport> reports;
   final int maxMarches;
+  final String? ownerUserId;
 
   factory CombatSnapshot.fromJson(
     Map<Object?, Object?> raw, {
@@ -1199,6 +1201,9 @@ class CombatSnapshot {
     final Map<Object?, Object?> profileMap = profileObj is Map<Object?, Object?>
         ? profileObj
         : const <Object?, Object?>{};
+    final String? ownerUserId =
+        _readString(profileMap, const <String>['user_id', 'id']) ??
+            fallbackProfile?.id;
     final PlayerProfile profile = profileMap.isNotEmpty
         ? PlayerProfile.fromJson(profileMap)
         : (fallbackProfile ??
@@ -1268,6 +1273,7 @@ class CombatSnapshot {
       rallies: rallies,
       reports: reports,
       maxMarches: (_readInt(raw, const <String>['max_marches']) ?? 2).clamp(2, 7),
+      ownerUserId: ownerUserId,
     );
   }
 }
@@ -1277,6 +1283,7 @@ class CombatState {
     this.isLoading = false,
     this.isMutating = false,
     this.isOffline = false,
+    this.currentUserId,
     this.profile,
     this.defense,
     this.units = const <PlayerUnitStack>[],
@@ -1291,6 +1298,7 @@ class CombatState {
   final bool isLoading;
   final bool isMutating;
   final bool isOffline;
+  final String? currentUserId;
   final PlayerProfile? profile;
   final CityDefenseState? defense;
   final List<PlayerUnitStack> units;
@@ -1301,8 +1309,40 @@ class CombatState {
   final String? errorMessage;
   final String? feedbackMessage;
 
-  List<WorldMarch> get activeMarches =>
+  String? get resolvedUserId {
+    final String? uid = currentUserId;
+    if (uid != null && uid.isNotEmpty) {
+      return uid;
+    }
+    final String? pid = profile?.id;
+    if (pid != null && pid.isNotEmpty) {
+      return pid;
+    }
+    return null;
+  }
+
+  bool isOwnMarch(WorldMarch march) {
+    final String? uid = resolvedUserId;
+    if (uid == null) {
+      return true;
+    }
+    if (march.ownerUserId == uid) {
+      return true;
+    }
+    final String? pid = profile?.id;
+    if (pid != null && pid.isNotEmpty && march.ownerUserId == pid) {
+      return true;
+    }
+    return false;
+  }
+
+  /// All active field marches across the continent (including allies/enemies).
+  List<WorldMarch> get worldActiveMarches =>
       marches.where((WorldMarch m) => m.isActive).toList();
+
+  /// Active field marches owned by the current commander.
+  List<WorldMarch> get activeMarches =>
+      marches.where((WorldMarch m) => m.isActive && isOwnMarch(m)).toList();
 
   int get unreadReportsCount =>
       reports.where((BattleReport r) => !r.isRead).length;
@@ -1332,6 +1372,7 @@ class CombatState {
     bool? isLoading,
     bool? isMutating,
     bool? isOffline,
+    String? currentUserId,
     PlayerProfile? profile,
     CityDefenseState? defense,
     List<PlayerUnitStack>? units,
@@ -1348,6 +1389,7 @@ class CombatState {
       isLoading: isLoading ?? this.isLoading,
       isMutating: isMutating ?? this.isMutating,
       isOffline: isOffline ?? this.isOffline,
+      currentUserId: currentUserId ?? this.currentUserId,
       profile: profile ?? this.profile,
       defense: defense ?? this.defense,
       units: units ?? this.units,

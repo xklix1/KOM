@@ -587,13 +587,15 @@ WorldMarch _makeMarch({
   required String targetLabel,
   required String status,
   required DateTime nowUtc,
+  String? ownerUserId,
+  String? ownerName,
   List<String> heroKeys = const <String>[],
   int gatherCap = 0,
 }) {
   return WorldMarch(
     id: id,
-    ownerUserId: _drawerProfile.id,
-    ownerName: _drawerProfile.displayName,
+    ownerUserId: ownerUserId ?? _drawerProfile.id,
+    ownerName: ownerName ?? _drawerProfile.displayName,
     marchType: marchType,
     origin: const MapCoord(x: 72, y: 114),
     target: target,
@@ -891,6 +893,17 @@ void main() {
               nowUtc: nowUtc,
               heroKeys: const <String>['hero_infantry_tariq'],
             ),
+            _makeMarch(
+              id: 'march-other-player',
+              ownerUserId: 'eslam-other-1',
+              ownerName: 'EsLam',
+              marchType: MarchType.gather,
+              target: const MapCoord(x: 41, y: 115),
+              targetLabel: 'أرض زراعية',
+              status: 'gathering',
+              nowUtc: nowUtc,
+              gatherCap: 197190,
+            ),
           ],
         );
 
@@ -959,8 +972,10 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
 
-        // Starts collapsed showing active count against server maxMarches.
+        // Starts collapsed showing only own active marches (2), ignoring enemy march.
         final int expectedCap = combatController.state.maxMarches;
+        expect(combatController.state.worldActiveMarches.length, 3);
+        expect(combatController.state.activeMarches.length, 2);
         expect(find.byKey(const Key('map_marches_drawer_toggle')), findsOneWidget);
         expect(find.text('الحملات 2/$expectedCap'), findsOneWidget);
         expect(find.byKey(const Key('map_marches_side_panel')), findsNothing);
@@ -970,6 +985,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
         expect(find.byKey(const Key('map_marches_side_panel')), findsOneWidget);
+        expect(find.byKey(const Key('map_march_drawer_item_march-other-player')), findsNothing);
+        expect(find.byKey(const Key('map_march_recall_march-other-player')), findsNothing);
 
         // Tapping the gather march card centers map camera on (76, 112) without opening tile modal.
         await tester.tap(find.byKey(const Key('map_march_drawer_item_march-gather')));
@@ -1008,5 +1025,77 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  group('CombatState multi-player march isolation', () {
+    test('separates worldActiveMarches from own activeMarches including user_id vs id profiles', () {
+      final DateTime nowUtc = DateTime.utc(2026, 11, 28, 14, 30);
+      final CombatSnapshot snapshot = CombatSnapshot.fromJson(
+        <String, Object?>{
+          'profile': <String, Object?>{
+            'id': 'legacy-profile-pk',
+            'user_id': 'auth-uid-khaled',
+            'company_name': 'خالد',
+            'hq_level': 30,
+            'cash': 1000,
+            'bullion': 100,
+            'power_score': 1300000,
+          },
+          'max_marches': 5,
+          'marches': <Object?>[
+            <String, Object?>{
+              'id': 'own-march-1',
+              'owner_user_id': 'auth-uid-khaled',
+              'owner_name': 'خالد',
+              'march_type': 'gather',
+              'origin_x': 127,
+              'origin_y': 150,
+              'target_x': 136,
+              'target_y': 158,
+              'target_label': 'محطة طاقة',
+              'status': 'gathering',
+              'departed_at': nowUtc.subtract(const Duration(minutes: 10)).toIso8601String(),
+              'arrives_at': nowUtc.subtract(const Duration(minutes: 9)).toIso8601String(),
+              'returns_at': nowUtc.add(const Duration(minutes: 20)).toIso8601String(),
+              'units': const <Object?>[],
+            },
+            <String, Object?>{
+              'id': 'eslam-march-1',
+              'owner_user_id': 'auth-uid-eslam',
+              'owner_name': 'EsLam',
+              'march_type': 'gather',
+              'origin_x': 40,
+              'origin_y': 110,
+              'target_x': 41,
+              'target_y': 115,
+              'target_label': 'أرض زراعية',
+              'status': 'gathering',
+              'departed_at': nowUtc.subtract(const Duration(minutes: 2)).toIso8601String(),
+              'arrives_at': nowUtc.subtract(const Duration(minutes: 1)).toIso8601String(),
+              'returns_at': nowUtc.add(const Duration(minutes: 29)).toIso8601String(),
+              'units': const <Object?>[],
+            },
+          ],
+        },
+      );
+
+      final CombatState state = CombatState(
+        currentUserId: snapshot.ownerUserId,
+        profile: snapshot.profile,
+        marches: snapshot.marches,
+        maxMarches: snapshot.maxMarches,
+      );
+
+      expect(state.worldActiveMarches.length, 2);
+      expect(state.activeMarches.length, 1);
+      expect(state.activeMarches.single.id, 'own-march-1');
+
+      // When the player has no own active marches, enemy marches never block relocation.
+      final CombatState onlyEnemy = state.copyWith(
+        marches: <WorldMarch>[snapshot.marches[1]],
+      );
+      expect(onlyEnemy.worldActiveMarches.length, 1);
+      expect(onlyEnemy.activeMarches, isEmpty);
+    });
   });
 }

@@ -38,6 +38,7 @@ class WorldMapMarchesDrawer extends StatefulWidget {
     required this.maxMarches,
     required this.serverNowUtc,
     required this.isArabic,
+    this.currentUserId,
     this.isMutating = false,
     this.onLocateMarchTap,
     this.onOpenMarchDetailsTap,
@@ -46,6 +47,7 @@ class WorldMapMarchesDrawer extends StatefulWidget {
   });
 
   final List<WorldMarch> activeMarches;
+  final String? currentUserId;
   final int maxMarches;
   final DateTime serverNowUtc;
   final bool isArabic;
@@ -62,9 +64,20 @@ class _WorldMapMarchesDrawerState extends State<WorldMapMarchesDrawer>
     with SingleTickerProviderStateMixin {
   bool _expanded = false;
 
+  List<WorldMarch> get _visibleMarches {
+    final String? uid = widget.currentUserId;
+    if (uid == null || uid.isEmpty) {
+      return widget.activeMarches;
+    }
+    return widget.activeMarches
+        .where((WorldMarch m) => m.ownerUserId == uid)
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final int count = widget.activeMarches.length;
+    final List<WorldMarch> visibleMarches = _visibleMarches;
+    final int count = visibleMarches.length;
     final int cap = math.max(1, widget.maxMarches);
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final double panelWidth = math.min(242.0, math.max(196.0, screenWidth - 84.0));
@@ -83,6 +96,7 @@ class _WorldMapMarchesDrawerState extends State<WorldMapMarchesDrawer>
                   padding: const EdgeInsets.only(top: 6),
                   child: _buildExpandedPanel(
                     context,
+                    visibleMarches: visibleMarches,
                     width: panelWidth,
                     count: count,
                     cap: cap,
@@ -174,6 +188,7 @@ class _WorldMapMarchesDrawerState extends State<WorldMapMarchesDrawer>
 
   Widget _buildExpandedPanel(
     BuildContext context, {
+    required List<WorldMarch> visibleMarches,
     required double width,
     required int count,
     required int cap,
@@ -248,7 +263,7 @@ class _WorldMapMarchesDrawerState extends State<WorldMapMarchesDrawer>
             thickness: 0.8,
             color: AppColors.borderGoldDark.withValues(alpha: 0.5),
           ),
-          if (widget.activeMarches.isEmpty)
+          if (visibleMarches.isEmpty)
             _buildEmptyState(context, textTheme)
           else
             ConstrainedBox(
@@ -256,13 +271,13 @@ class _WorldMapMarchesDrawerState extends State<WorldMapMarchesDrawer>
               child: ListView.separated(
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(6),
-                itemCount: widget.activeMarches.length,
+                itemCount: visibleMarches.length,
                 separatorBuilder: (BuildContext _, int _) =>
                     const SizedBox(height: 6),
                 itemBuilder: (BuildContext context, int index) {
                   return _buildMarchItemCard(
                     context,
-                    march: widget.activeMarches[index],
+                    march: visibleMarches[index],
                     textTheme: textTheme,
                   );
                 },
@@ -326,7 +341,11 @@ class _WorldMapMarchesDrawerState extends State<WorldMapMarchesDrawer>
       0,
       (int sum, UnitOrderEntry entry) => sum + entry.count,
     );
-    final bool canRecall = march.canRecall && widget.onRecallMarchTap != null;
+    final String? uid = widget.currentUserId;
+    final bool isOwn =
+        uid == null || uid.isEmpty || march.ownerUserId == uid;
+    final bool canRecall =
+        isOwn && march.canRecall && widget.onRecallMarchTap != null;
 
     return Material(
       color: Colors.transparent,

@@ -52,6 +52,7 @@ class CombatController extends StateNotifier<CombatState> {
     state = state.copyWith(
       isLoading: true,
       isOffline: false,
+      currentUserId: userId,
       clearErrorMessage: true,
       clearFeedbackMessage: true,
     );
@@ -136,7 +137,7 @@ class CombatController extends StateNotifier<CombatState> {
     final bool hasDueHealing = state.units.any(
       (PlayerUnitStack s) => s.isHealingReadyToClaimAt(nowUtc),
     );
-    final bool hasDueMarches = state.activeMarches.any(
+    final bool hasDueMarches = state.worldActiveMarches.any(
       (WorldMarch m) => m.isReadyToResolveAt(nowUtc),
     );
     final bool hasDueRallies = state.rallies.any(
@@ -751,6 +752,7 @@ class CombatController extends StateNotifier<CombatState> {
       isLoading: isLoading ?? state.isLoading,
       isMutating: isMutating ?? state.isMutating,
       isOffline: false,
+      currentUserId: snapshot.ownerUserId ?? _activeUserId ?? state.currentUserId,
       profile: snapshot.profile,
       defense: snapshot.defense,
       units: snapshot.units,
@@ -811,6 +813,11 @@ final StateNotifierProvider<CombatController, CombatState>
 final Provider<List<WorldMarch>> activeWorldMarchesProvider =
     Provider<List<WorldMarch>>(
   (Ref ref) => ref.watch(combatControllerProvider).activeMarches,
+);
+
+final Provider<List<WorldMarch>> continentActiveMarchesProvider =
+    Provider<List<WorldMarch>>(
+  (Ref ref) => ref.watch(combatControllerProvider).worldActiveMarches,
 );
 
 final Provider<int> unreadBattleReportsCountProvider = Provider<int>(

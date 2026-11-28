@@ -101,7 +101,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
         setState(() {});
         final CombatState combatState = ref.read(combatControllerProvider);
         final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
-        final bool hasDue = combatState.activeMarches.any(
+        final bool hasDue = combatState.worldActiveMarches.any(
           (WorldMarch march) => march.isReadyToResolveAt(nowUtc),
         );
         if (hasDue && !combatState.isMutating) {
@@ -165,7 +165,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     final MapCoord? target = await WorldMiniMapDialog.show(
       context,
       mapState: ref.read(worldMapControllerProvider),
-      activeMarches: ref.read(activeWorldMarchesProvider),
+      activeMarches: ref.read(continentActiveMarchesProvider),
     );
     if (target != null && mounted) {
       await ref.read(worldMapControllerProvider.notifier).jumpToCoord(
@@ -262,16 +262,23 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   Widget build(BuildContext context) {
     final WorldMapState mapState = ref.watch(worldMapControllerProvider);
     final CombatState combatState = ref.watch(combatControllerProvider);
-    final List<WorldMarch> activeMarches = ref.watch(activeWorldMarchesProvider);
+    final List<WorldMarch> ownActiveMarches =
+        ref.watch(activeWorldMarchesProvider);
+    final List<WorldMarch> continentMarches =
+        ref.watch(continentActiveMarchesProvider);
     final int unreadReportsCount = ref.watch(unreadBattleReportsCountProvider);
     final PlayerProfile? profile = ref.watch(hqControllerProvider).profile ??
         ref.watch(bootControllerProvider).playerProfile;
+    final String? currentUserId = combatState.resolvedUserId ??
+        (mapState.currentUserId.isNotEmpty
+            ? mapState.currentUserId
+            : profile?.id);
     final String? myAllianceTag =
         ref.watch(allianceControllerProvider).myAlliance?.tag;
     final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
 
-    _syncMarchTicker(activeMarches.isNotEmpty);
+    _syncMarchTicker(ownActiveMarches.isNotEmpty || continentMarches.isNotEmpty);
 
     ref.listen<WorldMapState>(
       worldMapControllerProvider,
@@ -280,7 +287,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           mapState: next,
           serverNowUtc: ref.read(serverTimeProvider.notifier).nowUtc,
           centerOnCamera: previous?.jumpVersion != next.jumpVersion,
-          activeMarches: ref.read(activeWorldMarchesProvider),
+          activeMarches: ref.read(continentActiveMarchesProvider),
           myAllianceTag: ref.read(allianceControllerProvider).myAlliance?.tag,
           isArabic: Localizations.localeOf(context).languageCode == 'ar',
         );
@@ -296,7 +303,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
       mapState: mapState,
       serverNowUtc: nowUtc,
       centerOnCamera: false,
-      activeMarches: activeMarches,
+      activeMarches: continentMarches,
       myAllianceTag: myAllianceTag,
       isArabic: isArabic,
     );
@@ -500,8 +507,9 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                     ),
                     onPowerTap: () => context.push('/commander-power'),
                     onCombatHubTap: () => context.push('/combat'),
-                    activeMarchesCount: activeMarches.length,
-                    activeMarches: activeMarches,
+                    activeMarchesCount: ownActiveMarches.length,
+                    activeMarches: ownActiveMarches,
+                    currentUserId: currentUserId,
                     maxMarches: combatState.maxMarches,
                     isMutatingMarch: combatState.isMutating,
                     onLocateMarchTap: _handleLocateMarch,

@@ -43,6 +43,7 @@ class WorldMapHudOverlay extends StatefulWidget {
     this.homeDistanceTiles,
     this.activeMarchesCount = 0,
     this.activeMarches = const <WorldMarch>[],
+    this.currentUserId,
     this.maxMarches = 2,
     this.isMutatingMarch = false,
     this.onLocateMarchTap,
@@ -54,6 +55,7 @@ class WorldMapHudOverlay extends StatefulWidget {
   });
 
   final List<WorldMarch> activeMarches;
+  final String? currentUserId;
   final int maxMarches;
   final bool isMutatingMarch;
   final ValueChanged<WorldMarch>? onLocateMarchTap;
@@ -277,6 +279,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
               const SizedBox(height: 6),
               WorldMapMarchesDrawer(
                 activeMarches: widget.activeMarches,
+                currentUserId: widget.currentUserId,
                 maxMarches: widget.maxMarches,
                 serverNowUtc: widget.serverNowUtc ?? DateTime.now().toUtc(),
                 isArabic: isArabic,
