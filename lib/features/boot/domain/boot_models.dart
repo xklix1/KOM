@@ -246,6 +246,11 @@ class PlayerProfile {
     this.staminaUpdatedAt,
     this.maxRebelLevelDefeated = 0,
     this.shieldEndsAt,
+    this.antiSpyEndsAt,
+    this.attackBoostBps = 0,
+    this.attackBoostEndsAt,
+    this.defenseBoostBps = 0,
+    this.defenseBoostEndsAt,
     this.activeGearLoadout = 'dev',
   });
 
@@ -281,7 +286,60 @@ class PlayerProfile {
   final DateTime? staminaUpdatedAt;
   final int maxRebelLevelDefeated;
   final DateTime? shieldEndsAt;
+  final DateTime? antiSpyEndsAt;
+  final int attackBoostBps;
+  final DateTime? attackBoostEndsAt;
+  final int defenseBoostBps;
+  final DateTime? defenseBoostEndsAt;
   final String activeGearLoadout;
+
+  bool isAntiSpyActiveAt(DateTime serverNowUtc) {
+    final DateTime? ends = antiSpyEndsAt;
+    return ends != null && ends.toUtc().isAfter(serverNowUtc.toUtc());
+  }
+
+  Duration antiSpyRemainingAt(DateTime serverNowUtc) {
+    final DateTime? ends = antiSpyEndsAt;
+    if (ends == null) {
+      return Duration.zero;
+    }
+    final Duration diff = ends.toUtc().difference(serverNowUtc.toUtc());
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
+  int effectiveAttackBoostBpsAt(DateTime serverNowUtc) {
+    final DateTime? ends = attackBoostEndsAt;
+    if (ends == null || !ends.toUtc().isAfter(serverNowUtc.toUtc())) {
+      return 0;
+    }
+    return attackBoostBps;
+  }
+
+  Duration attackBoostRemainingAt(DateTime serverNowUtc) {
+    final DateTime? ends = attackBoostEndsAt;
+    if (ends == null) {
+      return Duration.zero;
+    }
+    final Duration diff = ends.toUtc().difference(serverNowUtc.toUtc());
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
+  int effectiveDefenseBoostBpsAt(DateTime serverNowUtc) {
+    final DateTime? ends = defenseBoostEndsAt;
+    if (ends == null || !ends.toUtc().isAfter(serverNowUtc.toUtc())) {
+      return 0;
+    }
+    return defenseBoostBps;
+  }
+
+  Duration defenseBoostRemainingAt(DateTime serverNowUtc) {
+    final DateTime? ends = defenseBoostEndsAt;
+    if (ends == null) {
+      return Duration.zero;
+    }
+    final Duration diff = ends.toUtc().difference(serverNowUtc.toUtc());
+    return diff.isNegative ? Duration.zero : diff;
+  }
 
   int effectiveStaminaAt(DateTime serverNowUtc) {
     if (stamina >= staminaMax) {
@@ -397,6 +455,11 @@ class PlayerProfile {
     DateTime? staminaUpdatedAt,
     int? maxRebelLevelDefeated,
     DateTime? shieldEndsAt,
+    DateTime? antiSpyEndsAt,
+    int? attackBoostBps,
+    DateTime? attackBoostEndsAt,
+    int? defenseBoostBps,
+    DateTime? defenseBoostEndsAt,
     String? activeGearLoadout,
   }) {
     return PlayerProfile(
@@ -438,6 +501,11 @@ class PlayerProfile {
       maxRebelLevelDefeated:
           maxRebelLevelDefeated ?? this.maxRebelLevelDefeated,
       shieldEndsAt: shieldEndsAt ?? this.shieldEndsAt,
+      antiSpyEndsAt: antiSpyEndsAt ?? this.antiSpyEndsAt,
+      attackBoostBps: attackBoostBps ?? this.attackBoostBps,
+      attackBoostEndsAt: attackBoostEndsAt ?? this.attackBoostEndsAt,
+      defenseBoostBps: defenseBoostBps ?? this.defenseBoostBps,
+      defenseBoostEndsAt: defenseBoostEndsAt ?? this.defenseBoostEndsAt,
       activeGearLoadout: activeGearLoadout ?? this.activeGearLoadout,
     );
   }
@@ -501,6 +569,13 @@ class PlayerProfile {
           (_readInt(raw, const <String>['max_rebel_level_defeated']) ?? 0)
               .clamp(0, 30),
       shieldEndsAt: _readDateTime(raw, const <String>['shield_ends_at']),
+      antiSpyEndsAt: _readDateTime(raw, const <String>['anti_spy_ends_at']),
+      attackBoostBps: _readInt(raw, const <String>['attack_boost_bps']) ?? 0,
+      attackBoostEndsAt:
+          _readDateTime(raw, const <String>['attack_boost_ends_at']),
+      defenseBoostBps: _readInt(raw, const <String>['defense_boost_bps']) ?? 0,
+      defenseBoostEndsAt:
+          _readDateTime(raw, const <String>['defense_boost_ends_at']),
       activeGearLoadout:
           _readString(raw, const <String>['active_gear_loadout']) == 'war'
               ? 'war'

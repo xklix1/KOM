@@ -324,6 +324,74 @@ class GearDetailSheet extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
+                  Row(
+                    key: const Key('gear_crystal_slots_overview'),
+                    children: CrystalColor.values.map((CrystalColor c) {
+                      final int lvl = item.socketLevelOf(c);
+                      final String? asset =
+                          CrystalCatalog.assetPath(c, lvl > 0 ? lvl : 1);
+                      return Expanded(
+                        child: Container(
+                          margin: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 2,
+                          ),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            vertical: 6,
+                            horizontal: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: lvl > 0
+                                ? c.color.withValues(alpha: 0.16)
+                                : AppColors.bgCityGround,
+                            borderRadius: AppRadii.chipRadius,
+                            border: Border.all(
+                              color: lvl > 0
+                                  ? c.color
+                                  : AppColors.borderGoldDark
+                                      .withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (asset != null)
+                                Opacity(
+                                  opacity: lvl > 0 ? 1.0 : 0.3,
+                                  child: Image.asset(
+                                    asset,
+                                    width: 22,
+                                    height: 22,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (
+                                      BuildContext _,
+                                      Object _,
+                                      StackTrace? _,
+                                    ) =>
+                                        Icon(c.icon, size: 16, color: c.color),
+                                  ),
+                                )
+                              else
+                                Icon(c.icon, size: 16, color: c.color),
+                              const SizedBox(height: 2),
+                              Text(
+                                lvl > 0
+                                    ? 'Lv.$lvl'
+                                    : (isArabic ? 'فارغ' : 'Empty'),
+                                style: textTheme.labelSmall?.copyWith(
+                                  fontSize: 10,
+                                  color: lvl > 0
+                                      ? c.color
+                                      : AppColors.textSecondary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 8),
                   for (final CrystalColor color in CrystalColor.values)
                     _GearCrystalSocketTile(
                       key: Key('gear_socket_${color.key}'),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/heroes/data/hero_repository.dart';
 import 'package:kom/features/heroes/domain/hero_catalog.dart';
@@ -234,6 +235,55 @@ class HeroController extends StateNotifier<HeroesState> {
     return null;
   }
 
+  Future<HeroSummonResult?> summonHeroBox(String mode) async {
+    final HeroRepository? repo = _repository;
+    if (repo is! Phase2HeroRepository || state.isMutating) {
+      return null;
+    }
+
+    state = state.copyWith(
+      isMutating: true,
+      clearErrorMessage: true,
+      clearFeedbackMessage: true,
+    );
+
+    try {
+      final HeroesSnapshot snapshot =
+          await (repo as Phase2HeroRepository).summonHeroBox(
+        mode: mode,
+        idempotencyKey: UuidGenerator.v4(),
+      );
+      if (!mounted) {
+        return null;
+      }
+      final HeroSummonResult? res = snapshot.summonResult;
+      unawaited(SoundService.play(KomSfx.summon));
+      _applySnapshot(
+        snapshot,
+        feedback: res == null
+            ? 'تم استدعاء صندوق الأبطال بنجاح.'
+            : res.unlockedNewHero
+                ? 'تم فتح بطل جديد: ${res.heroNameAr} (+${res.heroShardsGranted} شظايا)!'
+                : 'حصلت على +${res.heroShardsGranted} شظايا ${res.heroNameAr} و+${res.genericShardsGranted} شظايا عامة.',
+      );
+      state = state.copyWith(isMutating: false);
+      if (_onMutationSynced != null) {
+        unawaited(_onMutationSynced());
+      }
+      return res;
+    } on HeroActionException catch (error) {
+      if (!mounted) {
+        return null;
+      }
+      state = state.copyWith(
+        isMutating: false,
+        isOffline: error.isOffline,
+        errorMessage: error.message,
+      );
+      return null;
+    }
+  }
+
   void clearMessages() {
     state = state.copyWith(
       clearErrorMessage: true,
@@ -248,6 +298,10 @@ class HeroController extends StateNotifier<HeroesState> {
       genericShards: snapshot.genericShards,
       xpBooksSmall: snapshot.xpBooksSmall,
       xpBooksLarge: snapshot.xpBooksLarge,
+      recruitTickets: snapshot.recruitTickets,
+      freeSummonReady: snapshot.freeSummonReady,
+      nextFreeHeroSummonAt: snapshot.nextFreeHeroSummonAt,
+      lastSummonResult: snapshot.summonResult,
       busyHeroKeys: snapshot.busyHeroKeys,
       isOffline: false,
       clearErrorMessage: true,

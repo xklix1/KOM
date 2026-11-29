@@ -181,6 +181,72 @@ class ProfileHeroCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
+          // Showcase Medal Badges Strip
+          Container(
+            key: const Key('profile_medals_strip'),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 10,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.bgCityGround,
+              borderRadius: AppRadii.chipRadius,
+              border: Border.all(
+                color: AppColors.borderGoldDark.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  LucideIcons.award,
+                  size: 14,
+                  color: AppColors.goldBright,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  isArabic ? 'الأوسمة' : 'Medals',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <({String key, bool earned})>[
+                      (key: 'medal_founder', earned: (hqLevelOverride ?? profile.hqLevel) >= 30),
+                      (key: 'medal_superpower', earned: profile.powerScore >= 50000),
+                      (key: 'medal_treasury', earned: profile.cash >= 1000000),
+                      (key: 'medal_builder', earned: (hqLevelOverride ?? profile.hqLevel) >= 15),
+                    ].map((({String key, bool earned}) m) {
+                      return Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 4),
+                        child: Opacity(
+                          opacity: m.earned ? 1.0 : 0.35,
+                          child: Image.asset(
+                            GameAssets.medalAsset(m.key),
+                            width: 22,
+                            height: 22,
+                            fit: BoxFit.contain,
+                            errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                                Icon(
+                              LucideIcons.medal,
+                              size: 16,
+                              color: m.earned
+                                  ? AppColors.goldBright
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           KomSecondaryButton(
             key: const Key('customize_profile_button'),
             label: isArabic

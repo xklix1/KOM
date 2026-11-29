@@ -14,6 +14,7 @@ import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/features/alliance/application/alliance_controller.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_wars_tab.dart';
 import 'package:kom/features/alliance/presentation/widgets/sovereign_projects_tab.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
@@ -708,6 +709,16 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                   onTap: () => setState(() => _selectedTab = 1),
                 ),
               ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: _TabPill(
+                  key: const Key('alliance_tab_wars'),
+                  icon: LucideIcons.swords,
+                  label: isArabic ? 'القاعدة والحروب' : 'Base & Wars',
+                  selected: _selectedTab == 2,
+                  onTap: () => setState(() => _selectedTab = 2),
+                ),
+              ),
             ],
           ),
         ),
@@ -721,7 +732,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
             activeProjectCount: activeProjectCount,
             isArabic: isArabic,
           )
-        else
+        else if (_selectedTab == 1)
           SovereignProjectsTab(
             state: state,
             alliance: alliance,
@@ -745,6 +756,17 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                   .read(allianceControllerProvider.notifier)
                   .claimProjectDividend(key);
             },
+          )
+        else
+          AllianceWarsTab(
+            myAlliance: alliance,
+            canManageWar: alliance.leaderId == userId ||
+                state.members.any(
+                  (AllianceMember m) =>
+                      m.userId == userId && m.role != AllianceRole.member,
+                ),
+            directory: state.directory,
+            isArabic: isArabic,
           ),
       ],
     );

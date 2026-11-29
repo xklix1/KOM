@@ -390,6 +390,30 @@ class _BattleReportsTabState extends State<BattleReportsTab> {
                         style: AppTypography.tabular(textTheme.bodySmall!),
                       ),
                       if (report.reportType == 'spy' &&
+                          report.antiSpyBlocked) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: <Widget>[
+                            const Icon(
+                              LucideIcons.shieldAlert,
+                              size: 14,
+                              color: AppColors.statusWarning,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? 'تم صد الاستطلاع — المدينة محمية بمضاد تجسس نشط.'
+                                    : 'Recon blocked — target city has Anti-Spy active.',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.statusWarning,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ] else if (report.reportType == 'spy' &&
                           report.unvaultedCashIntel != null) ...<Widget>[
                         const SizedBox(height: 4),
                         Text(
@@ -402,6 +426,20 @@ class _BattleReportsTabState extends State<BattleReportsTab> {
                             ),
                           ),
                         ),
+                        if (report.spyTroops.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            isArabic
+                                ? 'القوات الحامية (${NumberFormatter.full(report.spyTotalTroops)} | قوة ${NumberFormatter.compact(report.spyTotalPower)}): ${report.spyTroops.map((SpyTroopIntelEntry e) => '${e.unitType.label(isArabic: true)} T${e.tier} (${NumberFormatter.compact(e.count)})').join(' · ')}'
+                                : 'Garrison (${NumberFormatter.full(report.spyTotalTroops)} | Power ${NumberFormatter.compact(report.spyTotalPower)}): ${report.spyTroops.map((SpyTroopIntelEntry e) => '${e.unitType.label(isArabic: false)} T${e.tier} (${NumberFormatter.compact(e.count)})').join(' · ')}',
+                            style: AppTypography.tabular(
+                              textTheme.bodySmall!.copyWith(
+                                color: AppColors.goldBright,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ] else ...<Widget>[
                         const SizedBox(height: 4),
                         Builder(

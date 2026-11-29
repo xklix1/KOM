@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/data/gear_repository.dart';
@@ -145,6 +146,7 @@ class GearController extends StateNotifier<GearState> {
         return false;
       }
 
+      unawaited(SoundService.play(KomSfx.upgrade));
       _applySnapshot(
         snapshot,
         feedback: 'تمت ترقية ${item.definition.nameAr} بتأكيد الخادم.',

@@ -49,8 +49,19 @@ abstract interface class RelocatableWorldMapRepository {
   });
 }
 
+abstract interface class SearchableWorldMapRepository {
+  Future<WorldMapTile?> searchNearestTile({
+    required WorldTileType targetType,
+    int minLevel = 1,
+    required MapCoord origin,
+  });
+}
+
 class SupabaseWorldMapRepository
-    implements WorldMapRepository, RelocatableWorldMapRepository {
+    implements
+        WorldMapRepository,
+        RelocatableWorldMapRepository,
+        SearchableWorldMapRepository {
   SupabaseWorldMapRepository(this._client);
 
   final SupabaseClient _client;
@@ -242,6 +253,40 @@ class SupabaseWorldMapRepository
       throw WorldMapActionException(message: error.message, isOffline: false);
     } on SocketException catch (error) {
       throw WorldMapActionException(message: error.message, isOffline: true);
+    } on Object catch (error) {
+      throw WorldMapActionException(message: error.toString(), isOffline: true);
+    }
+  }
+
+  @override
+  Future<WorldMapTile?> searchNearestTile({
+    required WorldTileType targetType,
+    int minLevel = 1,
+    required MapCoord origin,
+  }) async {
+    try {
+      final Object? response = await _client.rpc<Object?>(
+        'search_world_map_tile',
+        params: <String, Object?>{
+          'p_tile_type': targetType.key,
+          'p_min_level': minLevel,
+          'p_origin_x': origin.x,
+          'p_origin_y': origin.y,
+        },
+      );
+      if (response is Map<Object?, Object?> && response.isNotEmpty) {
+        return WorldMapTile.fromJson(response);
+      }
+      return null;
+    } on PostgrestException catch (error) {
+      throw WorldMapActionException(message: error.message, isOffline: false);
+    } on SocketException catch (error) {
+      throw WorldMapActionException(message: error.message, isOffline: true);
+    } on TimeoutException catch (error) {
+      throw WorldMapActionException(
+        message: error.message ?? 'Connection timed out',
+        isOffline: true,
+      );
     } on Object catch (error) {
       throw WorldMapActionException(message: error.toString(), isOffline: true);
     }

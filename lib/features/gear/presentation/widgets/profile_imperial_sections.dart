@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/constants/app_constants.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
@@ -394,9 +395,60 @@ class ProfileLookAndSettingsView extends ConsumerWidget {
                 key: const Key('profile_toggle_locale_button'),
                 label: isArabic ? 'English' : 'العربية',
                 onPressed: () {
+                  SoundService.play(KomSfx.click);
                   ref.read(localeProvider.notifier).state = isArabic
                       ? AppConstants.englishLocale
                       : AppConstants.arabicLocale;
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        KomPanelCard(
+          key: const Key('profile_sfx_toggle_card'),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                ref.watch(soundEnabledProvider)
+                    ? LucideIcons.volume2
+                    : LucideIcons.volumeX,
+                size: 18,
+                color: ref.watch(soundEnabledProvider)
+                    ? AppColors.goldBright
+                    : AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      isArabic ? 'المؤثرات الصوتية' : 'Sound Effects',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(
+                      ref.watch(soundEnabledProvider)
+                          ? (isArabic ? 'مفعّلة' : 'Enabled')
+                          : (isArabic ? 'صامت' : 'Muted'),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                key: const Key('profile_sfx_switch'),
+                value: ref.watch(soundEnabledProvider),
+                activeThumbColor: AppColors.goldBright,
+                onChanged: (bool value) async {
+                  await ref
+                      .read(soundEnabledProvider.notifier)
+                      .setSfxEnabled(value);
+                  if (value) {
+                    SoundService.play(KomSfx.click);
+                  }
                 },
               ),
             ],

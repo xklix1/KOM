@@ -228,6 +228,7 @@ class WorldMapFlameGame extends FlameGame {
       }
       final bool isPriority =
           tile.tileType == WorldTileType.globalExchange ||
+          tile.tileType == WorldTileType.allianceBase ||
           tile.tileType == WorldTileType.playerHq ||
           tile.tileType == WorldTileType.camp ||
           (tile.ownerUserId != null && tile.ownerUserId!.isNotEmpty) ||

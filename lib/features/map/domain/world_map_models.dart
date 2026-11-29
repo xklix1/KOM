@@ -39,6 +39,7 @@ enum WorldTileType {
   powerPlant('power_plant', LucideIcons.zap, AppColors.goldPrimary),
   pveFirm('pve_firm', LucideIcons.briefcase, AppColors.statusDanger),
   rebelCamp('rebel_camp', LucideIcons.skull, Color(0xFFEF4444)),
+  allianceBase('alliance_base', LucideIcons.flag, AppColors.neonTechAccent),
   camp('camp', LucideIcons.tent, Color(0xFF10B981)),
   empty('empty', LucideIcons.mapPin, AppColors.textSecondary);
 
@@ -57,6 +58,7 @@ enum WorldTileType {
         WorldTileType.powerPlant => GameAssets.mapPowerPlant,
         WorldTileType.pveFirm => GameAssets.mapPveFirm,
         WorldTileType.rebelCamp => GameAssets.mapPveFirm,
+        WorldTileType.allianceBase => GameAssets.buildingAllianceHq,
         WorldTileType.camp => null,
         WorldTileType.empty => null,
       };
@@ -70,7 +72,7 @@ enum WorldTileType {
   String label({required bool isArabic}) {
     switch (this) {
       case WorldTileType.globalExchange:
-        return isArabic ? 'البورصة العالمية' : 'Global Exchange';
+        return isArabic ? 'العاصمة الملكية' : 'Royal Capital';
       case WorldTileType.playerHq:
         return isArabic ? 'مقر شركة' : 'Corporate HQ';
       case WorldTileType.oilWell:
@@ -85,6 +87,8 @@ enum WorldTileType {
         return isArabic ? 'شركة منافسة (PvE)' : 'Rival Firm (PvE)';
       case WorldTileType.rebelCamp:
         return isArabic ? 'معسكر متمردين' : 'Rebel Camp';
+      case WorldTileType.allianceBase:
+        return isArabic ? 'قاعدة التحالف' : 'Alliance Base';
       case WorldTileType.camp:
         return isArabic ? 'معسكر ميداني' : 'Field Camp';
       case WorldTileType.empty:
@@ -103,10 +107,11 @@ enum WorldTileType {
       case WorldTileType.powerPlant:
         return isArabic ? 'الطاقة الكهربائية' : 'Electric Power';
       case WorldTileType.globalExchange:
-        return isArabic ? 'سيولة البورصة' : 'Exchange Liquidity';
+        return isArabic ? 'خزينة العاصمة' : 'Capital Treasury';
       case WorldTileType.playerHq:
       case WorldTileType.pveFirm:
       case WorldTileType.rebelCamp:
+      case WorldTileType.allianceBase:
       case WorldTileType.camp:
       case WorldTileType.empty:
         return isArabic ? 'الموارد' : 'Resources';

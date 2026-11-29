@@ -411,6 +411,7 @@ final class ResourceEconomyCatalog {
       case WorldTileType.playerHq:
       case WorldTileType.pveFirm:
       case WorldTileType.rebelCamp:
+      case WorldTileType.allianceBase:
       case WorldTileType.globalExchange:
       case WorldTileType.camp:
       case WorldTileType.empty:

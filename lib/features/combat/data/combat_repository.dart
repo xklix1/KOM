@@ -147,8 +147,26 @@ abstract interface class InstantTrainingCombatRepository {
   });
 }
 
+abstract interface class Phase1CombatRepository {
+  Future<void> promoteUnits({
+    required UnitType unitType,
+    required int fromTier,
+    required int toTier,
+    required int quantity,
+    required String idempotencyKey,
+  });
+
+  Future<void> activateCityBuff({
+    required String buffKey,
+    required String idempotencyKey,
+  });
+}
+
 class SupabaseCombatRepository
-    implements CombatRepository, InstantTrainingCombatRepository {
+    implements
+        CombatRepository,
+        InstantTrainingCombatRepository,
+        Phase1CombatRepository {
   SupabaseCombatRepository(this._client);
 
   final SupabaseClient _client;
@@ -368,6 +386,44 @@ class SupabaseCombatRepository
         'activate_peace_shield',
         params: <String, Object?>{
           'p_duration_hours': durationHours,
+          'p_idempotency_key': idempotencyKey,
+        },
+      );
+    });
+  }
+
+  @override
+  Future<void> activateCityBuff({
+    required String buffKey,
+    required String idempotencyKey,
+  }) async {
+    await _guard(() async {
+      await _client.rpc<Object?>(
+        'activate_city_buff',
+        params: <String, Object?>{
+          'p_buff_key': buffKey,
+          'p_idempotency_key': idempotencyKey,
+        },
+      );
+    });
+  }
+
+  @override
+  Future<void> promoteUnits({
+    required UnitType unitType,
+    required int fromTier,
+    required int toTier,
+    required int quantity,
+    required String idempotencyKey,
+  }) async {
+    await _guard(() async {
+      await _client.rpc<Object?>(
+        'promote_units',
+        params: <String, Object?>{
+          'p_unit_type': unitType.key,
+          'p_from_tier': fromTier,
+          'p_to_tier': toTier,
+          'p_quantity': quantity,
           'p_idempotency_key': idempotencyKey,
         },
       );
@@ -653,6 +709,15 @@ class SupabaseCombatRepository
     }
     if (msg.startsWith('BARRACKS_TOO_LOW:')) {
       return 'يتطلب هذا المستوى ترقية مبنى التجنيد المختص لهذه الفئة أولاً.';
+    }
+    if (msg.startsWith('INVALID_PROMOTION_TIER')) {
+      return 'يجب أن يكون المستوى المستهدف أعلى من المستوى الحالي.';
+    }
+    if (msg.startsWith('TRAINING_QUEUE_BUSY')) {
+      return 'يوجد تدريب نشط بالفعل لهذا المستوى — أنهِ التدريب أولاً.';
+    }
+    if (msg.startsWith('INVALID_BUFF_KEY')) {
+      return 'معزّز المدينة المحدد غير صالح.';
     }
     if (msg.startsWith('INSUFFICIENT_BULLION')) {
       return 'رصيد السبائك الذهبية غير كافٍ لإتمام الإنهاء الفوري.';

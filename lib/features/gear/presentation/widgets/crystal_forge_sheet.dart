@@ -313,6 +313,18 @@ class _CrystalForgeLevelRow extends StatelessWidget {
                     color: AppColors.textPrimary,
                   ),
                 ),
+                if (level < CrystalCatalog.maxLevel)
+                  Text(
+                    isArabic
+                        ? 'الدمج يرفع التأثير إلى ${CrystalCatalog.formatPct(color, level + 1)}'
+                        : 'Merge upgrades to ${CrystalCatalog.formatPct(color, level + 1)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppColors.statusSuccess,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 Text(
                   isArabic ? 'المملوك: ×$ownedCount' : 'Owned: x$ownedCount',
                   style: AppTypography.tabular(

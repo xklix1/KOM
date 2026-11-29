@@ -36,7 +36,14 @@ abstract class HeroRepository {
   });
 }
 
-class SupabaseHeroRepository implements HeroRepository {
+abstract class Phase2HeroRepository {
+  Future<HeroesSnapshot> summonHeroBox({
+    required String mode,
+    required String idempotencyKey,
+  });
+}
+
+class SupabaseHeroRepository implements HeroRepository, Phase2HeroRepository {
   const SupabaseHeroRepository(this._client);
 
   final SupabaseClient _client;
@@ -102,6 +109,23 @@ class SupabaseHeroRepository implements HeroRepository {
     });
   }
 
+  @override
+  Future<HeroesSnapshot> summonHeroBox({
+    required String mode,
+    required String idempotencyKey,
+  }) async {
+    return _guard(() async {
+      final Object? raw = await _client.rpc<Object?>(
+        'summon_hero_box',
+        params: <String, Object?>{
+          'p_mode': mode,
+          'p_idempotency_key': idempotencyKey,
+        },
+      );
+      return _parseSnapshot(raw);
+    });
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -151,6 +175,15 @@ class SupabaseHeroRepository implements HeroRepository {
     }
     if (raw.contains('MAX_GARRISON_HEROES')) {
       return 'الحد الأقصى لحامية المدينة هو بطلان اثنان فقط.';
+    }
+    if (raw.contains('FREE_SUMMON_COOLDOWN')) {
+      return 'الاستدعاء المجاني اليومي قيد التهدئة حالياً.';
+    }
+    if (raw.contains('INSUFFICIENT_TICKETS')) {
+      return 'لا تملك تذاكر استدعاء أبطال كافية حالياً.';
+    }
+    if (raw.contains('INSUFFICIENT_BULLION')) {
+      return 'رصيد السبائك غير كافٍ (مطلوب 300 سبيكة).';
     }
     return raw;
   }

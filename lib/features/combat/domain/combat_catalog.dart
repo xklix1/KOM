@@ -371,6 +371,32 @@ class PeaceShieldOption {
   final int bullionCost;
 }
 
+enum CityBuffKind {
+  antiSpy,
+  attack,
+  defense,
+}
+
+class CityBuffOption {
+  const CityBuffOption({
+    required this.buffKey,
+    required this.kind,
+    required this.hours,
+    required this.boostPct,
+    required this.bullionCost,
+    required this.titleAr,
+    required this.titleEn,
+  });
+
+  final String buffKey;
+  final CityBuffKind kind;
+  final int hours;
+  final int boostPct;
+  final int bullionCost;
+  final String titleAr;
+  final String titleEn;
+}
+
 enum MarchType {
   spy('spy', LucideIcons.eye, AppColors.statusInfo, 3),
   attack('attack', LucideIcons.swords, AppColors.statusDanger, 6),
@@ -421,6 +447,63 @@ final class CombatCatalog {
     PeaceShieldOption(hours: 8, bullionCost: 25),
     PeaceShieldOption(hours: 24, bullionCost: 60),
     PeaceShieldOption(hours: 72, bullionCost: 150),
+  ];
+
+  static const List<CityBuffOption> cityBuffOptions = <CityBuffOption>[
+    CityBuffOption(
+      buffKey: 'anti_spy_8h',
+      kind: CityBuffKind.antiSpy,
+      hours: 8,
+      boostPct: 0,
+      bullionCost: 20,
+      titleAr: 'مضاد تجسس 8س',
+      titleEn: '8h Anti-Spy',
+    ),
+    CityBuffOption(
+      buffKey: 'anti_spy_24h',
+      kind: CityBuffKind.antiSpy,
+      hours: 24,
+      boostPct: 0,
+      bullionCost: 45,
+      titleAr: 'مضاد تجسس 24س',
+      titleEn: '24h Anti-Spy',
+    ),
+    CityBuffOption(
+      buffKey: 'atk_boost_15_8h',
+      kind: CityBuffKind.attack,
+      hours: 8,
+      boostPct: 15,
+      bullionCost: 30,
+      titleAr: 'هجوم +15% (8س)',
+      titleEn: 'Attack +15% (8h)',
+    ),
+    CityBuffOption(
+      buffKey: 'atk_boost_25_24h',
+      kind: CityBuffKind.attack,
+      hours: 24,
+      boostPct: 25,
+      bullionCost: 75,
+      titleAr: 'هجوم +25% (24س)',
+      titleEn: 'Attack +25% (24h)',
+    ),
+    CityBuffOption(
+      buffKey: 'def_boost_15_8h',
+      kind: CityBuffKind.defense,
+      hours: 8,
+      boostPct: 15,
+      bullionCost: 30,
+      titleAr: 'دفاع +15% (8س)',
+      titleEn: 'Defense +15% (8h)',
+    ),
+    CityBuffOption(
+      buffKey: 'def_boost_25_24h',
+      kind: CityBuffKind.defense,
+      hours: 24,
+      boostPct: 25,
+      bullionCost: 75,
+      titleAr: 'دفاع +25% (24س)',
+      titleEn: 'Defense +25% (24h)',
+    ),
   ];
 
   static UnitTierStats statsFor(UnitType type, int tier) {

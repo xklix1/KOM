@@ -323,6 +323,28 @@ class WorldMapController extends StateNotifier<WorldMapState> {
     final MapCoord anchor = (origin ?? state.cameraCenter).clamped();
     final WorldMapRepository? repo = _repository;
 
+    if (repo is SearchableWorldMapRepository) {
+      try {
+        final WorldMapTile? remoteMatch =
+            await (repo as SearchableWorldMapRepository).searchNearestTile(
+          targetType: targetType,
+          minLevel: minLevel,
+          origin: anchor,
+        );
+        if (remoteMatch != null) {
+          if (mounted) {
+            final Map<String, WorldMapTile> updated =
+                Map<String, WorldMapTile>.from(state.tilesByKey)
+                  ..[remoteMatch.coordKey] = remoteMatch;
+            state = state.copyWith(tilesByKey: updated, isOffline: false);
+          }
+          return remoteMatch;
+        }
+      } on Object catch (_) {
+        // Fallback to local scan below if server RPC is unavailable.
+      }
+    }
+
     if (repo != null) {
       try {
         final MapViewportBounds scanBounds = MapViewportBounds.centeredAt(

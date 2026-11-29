@@ -1027,6 +1027,29 @@ class BattleReportDetails {
   }
 }
 
+class SpyTroopIntelEntry {
+  const SpyTroopIntelEntry({
+    required this.unitType,
+    required this.tier,
+    required this.count,
+    this.power = 0,
+  });
+
+  final UnitType unitType;
+  final int tier;
+  final int count;
+  final int power;
+
+  factory SpyTroopIntelEntry.fromJson(Map<Object?, Object?> raw) {
+    return SpyTroopIntelEntry(
+      unitType: UnitType.fromKey(_readString(raw, const <String>['unit_type'])),
+      tier: (_readInt(raw, const <String>['tier']) ?? 1).clamp(1, 10),
+      count: _readInt(raw, const <String>['count']) ?? 0,
+      power: _readInt(raw, const <String>['power']) ?? 0,
+    );
+  }
+}
+
 class BattleReport {
   const BattleReport({
     required this.id,
@@ -1054,6 +1077,10 @@ class BattleReport {
     this.exposedOilIntel,
     this.vaultCashIntel,
     this.wallLevelIntel,
+    this.antiSpyBlocked = false,
+    this.spyTroops = const <SpyTroopIntelEntry>[],
+    this.spyTotalTroops = 0,
+    this.spyTotalPower = 0,
   });
 
   final String id;
@@ -1081,6 +1108,10 @@ class BattleReport {
   final int? exposedOilIntel;
   final int? vaultCashIntel;
   final int? wallLevelIntel;
+  final bool antiSpyBlocked;
+  final List<SpyTroopIntelEntry> spyTroops;
+  final int spyTotalTroops;
+  final int spyTotalPower;
 
   bool get isBattleReport =>
       reportType == 'attack' ||
@@ -1124,6 +1155,10 @@ class BattleReport {
       exposedOilIntel: exposedOilIntel,
       vaultCashIntel: vaultCashIntel,
       wallLevelIntel: wallLevelIntel,
+      antiSpyBlocked: antiSpyBlocked,
+      spyTroops: spyTroops,
+      spyTotalTroops: spyTotalTroops,
+      spyTotalPower: spyTotalPower,
     );
   }
 
@@ -1135,6 +1170,16 @@ class BattleReport {
     final bool hasBattleDetails = details.containsKey('attacker_totals') ||
         details.containsKey('attacker_power_before') ||
         details.containsKey('combat_highlights');
+
+    final List<SpyTroopIntelEntry> parsedSpyTroops = <SpyTroopIntelEntry>[];
+    final Object? troopsObj = details['troops'];
+    if (troopsObj is List<Object?>) {
+      for (final Object? entry in troopsObj) {
+        if (entry is Map<Object?, Object?>) {
+          parsedSpyTroops.add(SpyTroopIntelEntry.fromJson(entry));
+        }
+      }
+    }
 
     return BattleReport(
       id: _readString(raw, const <String>['id']) ?? '',
@@ -1168,6 +1213,11 @@ class BattleReport {
       exposedOilIntel: _readInt(details, const <String>['exposed_oil']),
       vaultCashIntel: _readInt(details, const <String>['vault_cash']),
       wallLevelIntel: _readInt(details, const <String>['wall_level']),
+      antiSpyBlocked: _readBool(details, const <String>['anti_spy_blocked']) ??
+          false,
+      spyTroops: parsedSpyTroops,
+      spyTotalTroops: _readInt(details, const <String>['total_troops']) ?? 0,
+      spyTotalPower: _readInt(details, const <String>['total_power']) ?? 0,
     );
   }
 }

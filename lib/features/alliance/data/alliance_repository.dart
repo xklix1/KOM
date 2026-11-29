@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/network/supabase_provider.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
+import 'package:kom/features/alliance/domain/alliance_war_models.dart';
 import 'package:kom/features/alliance/domain/sovereign_projects.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/hq/domain/operating_economy.dart';
@@ -91,7 +92,15 @@ abstract class AllianceRepository {
   Future<void> disposeRealtime();
 }
 
-class SupabaseAllianceRepository implements AllianceRepository {
+abstract class Phase3AllianceRepository {
+  Future<AllianceWarHubSnapshot> fetchWarHub();
+  Future<void> buildAllianceBase({required int x, required int y});
+  Future<void> declareAllianceWar(String targetAllianceId);
+  Future<int> attackAllianceBase(String targetAllianceId);
+}
+
+class SupabaseAllianceRepository
+    implements AllianceRepository, Phase3AllianceRepository {
   SupabaseAllianceRepository(this._client);
 
   final SupabaseClient _client;
@@ -648,6 +657,70 @@ class SupabaseAllianceRepository implements AllianceRepository {
       return 'نظام التحالفات غير محدث في قاعدة البيانات — يرجى تطبيق ملف ترقية Step 5.4 في Supabase.';
     }
     return msg;
+  }
+
+  @override
+  Future<AllianceWarHubSnapshot> fetchWarHub() async {
+    try {
+      final Object? raw = await _client.rpc<Object?>('get_alliance_war_hub');
+      if (raw is! Map<Object?, Object?>) {
+        return const AllianceWarHubSnapshot();
+      }
+      return AllianceWarHubSnapshot.fromJson(raw);
+    } on PostgrestException catch (error) {
+      throw AllianceActionException(message: _translateError(error.message));
+    } on SocketException {
+      throw const AllianceActionException(
+        message: 'لا يوجد اتصال بالخادم.',
+        isOffline: true,
+      );
+    } on TimeoutException {
+      throw const AllianceActionException(
+        message: 'انتهت مهلة الاتصال بالخادم.',
+        isOffline: true,
+      );
+    }
+  }
+
+  @override
+  Future<void> buildAllianceBase({required int x, required int y}) async {
+    try {
+      await _client.rpc<Object?>(
+        'build_alliance_base',
+        params: <String, Object?>{'p_x': x, 'p_y': y},
+      );
+    } on PostgrestException catch (error) {
+      throw AllianceActionException(message: _translateError(error.message));
+    }
+  }
+
+  @override
+  Future<void> declareAllianceWar(String targetAllianceId) async {
+    try {
+      await _client.rpc<Object?>(
+        'declare_alliance_war',
+        params: <String, Object?>{'p_target_alliance_id': targetAllianceId},
+      );
+    } on PostgrestException catch (error) {
+      throw AllianceActionException(message: _translateError(error.message));
+    }
+  }
+
+  @override
+  Future<int> attackAllianceBase(String targetAllianceId) async {
+    try {
+      final Object? raw = await _client.rpc<Object?>(
+        'attack_alliance_base',
+        params: <String, Object?>{'p_target_alliance_id': targetAllianceId},
+      );
+      if (raw is Map<Object?, Object?>) {
+        final Object? dmg = raw['damage_dealt'];
+        if (dmg is num) return dmg.toInt();
+      }
+      return 0;
+    } on PostgrestException catch (error) {
+      throw AllianceActionException(message: _translateError(error.message));
+    }
   }
 }
 

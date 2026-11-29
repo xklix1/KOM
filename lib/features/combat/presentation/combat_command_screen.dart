@@ -391,6 +391,13 @@ class _CombatCommandScreenState extends ConsumerState<CombatCommandScreen> {
               notifier.speedupUnitTraining(unitType: type, tier: tier),
           onSpeedupHealing: (UnitType type, int tier) =>
               notifier.speedupUnitHealing(unitType: type, tier: tier),
+          onPromoteUnits: (UnitType type, int fromTier, int toTier, int qty) =>
+              notifier.promoteUnits(
+            unitType: type,
+            fromTier: fromTier,
+            toTier: toTier,
+            quantity: qty,
+          ),
         );
       case 1:
         return DefenseFortressTab(
@@ -404,6 +411,8 @@ class _CombatCommandScreenState extends ConsumerState<CombatCommandScreen> {
           serverNowUtc: nowUtc,
           isArabic: isArabic,
           onActivateShield: (int hours) => notifier.activatePeaceShield(hours),
+          onActivateCityBuff: (String buffKey) =>
+              notifier.activateCityBuff(buffKey),
           onUpgradeStructure: (DefenseStructureType st) =>
               notifier.upgradeDefenseStructure(st),
           onBuildTraps: (TrapType t, int qty) =>

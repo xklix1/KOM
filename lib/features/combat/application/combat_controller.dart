@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
@@ -191,6 +192,7 @@ class CombatController extends StateNotifier<CombatState> {
           quantity: quantity,
           idempotencyKey: UuidGenerator.v4(),
         );
+        unawaited(SoundService.play(KomSfx.train));
       },
     );
   }
@@ -244,6 +246,51 @@ class CombatController extends StateNotifier<CombatState> {
           tier: tier,
           quantity: quantity,
           idempotencyKey: UuidGenerator.v4(),
+        );
+      },
+    );
+  }
+
+  Future<bool> promoteUnits({
+    required UnitType unitType,
+    required int fromTier,
+    required int toTier,
+    required int quantity,
+  }) async {
+    return _runMutation(
+      successMessage:
+          'بدأت ترقية $quantity من ${unitType.label(isArabic: true)} (T$fromTier -> T$toTier).',
+      action: (CombatRepository repo) async {
+        if (repo is Phase1CombatRepository) {
+          await (repo as Phase1CombatRepository).promoteUnits(
+            unitType: unitType,
+            fromTier: fromTier,
+            toTier: toTier,
+            quantity: quantity,
+            idempotencyKey: UuidGenerator.v4(),
+          );
+          return;
+        }
+        throw const CombatActionException(
+          message: 'يرجى تحديث الخادم لتفعيل ترقية الجنود.',
+        );
+      },
+    );
+  }
+
+  Future<bool> activateCityBuff(String buffKey) async {
+    return _runMutation(
+      successMessage: 'تم تفعيل معزّز المدينة بنجاح.',
+      action: (CombatRepository repo) async {
+        if (repo is Phase1CombatRepository) {
+          await (repo as Phase1CombatRepository).activateCityBuff(
+            buffKey: buffKey,
+            idempotencyKey: UuidGenerator.v4(),
+          );
+          return;
+        }
+        throw const CombatActionException(
+          message: 'يرجى تحديث الخادم لتفعيل معزّزات المدينة.',
         );
       },
     );

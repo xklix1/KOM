@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
@@ -96,7 +97,103 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
   }
 
   void _openHeroDetails(BuildContext context, PlayerHero hero) {
+    SoundService.play(KomSfx.click);
     unawaited(HeroDetailSheet.show(context, heroKey: hero.heroKey));
+  }
+
+  Future<void> _handleSummon(String mode, bool isArabic) async {
+    SoundService.play(KomSfx.click);
+    final HeroSummonResult? res =
+        await ref.read(heroControllerProvider.notifier).summonHeroBox(mode);
+    if (!mounted || res == null) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.hudPanelElevated,
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.cardRadius,
+            side: BorderSide(color: AppColors.goldPrimary, width: 1.5),
+          ),
+          title: Text(
+            res.unlockedNewHero
+                ? (isArabic ? 'بطل جديد منضم!' : 'New Hero Unlocked!')
+                : (isArabic ? 'نتيجة استدعاء الأبطال' : 'Hero Summon Loot'),
+            textAlign: TextAlign.center,
+            style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
+                  color: AppColors.goldBright,
+                  fontWeight: FontWeight.w900,
+                ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              HeroPortraitAvatar(
+                heroKey: res.heroKey,
+                size: 84,
+                borderColor: AppColors.goldBright,
+                borderWidth: 2,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isArabic ? res.heroNameAr : res.heroNameEn,
+                style: Theme.of(dialogContext).textTheme.titleSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: <Widget>[
+                  Chip(
+                    label: Text(
+                      isArabic
+                          ? '+${res.heroShardsGranted} شظية بطل'
+                          : '+${res.heroShardsGranted} Hero Shards',
+                    ),
+                  ),
+                  if (res.genericShardsGranted > 0)
+                    Chip(
+                      label: Text(
+                        isArabic
+                            ? '+${res.genericShardsGranted} شظايا عامة'
+                            : '+${res.genericShardsGranted} Generic Shards',
+                      ),
+                    ),
+                  if (res.xpBooksSmallGranted > 0)
+                    Chip(
+                      label: Text(
+                        isArabic
+                            ? '+${res.xpBooksSmallGranted} كتاب 500XP'
+                            : '+${res.xpBooksSmallGranted} Small XP Book',
+                      ),
+                    ),
+                  if (res.xpBooksLargeGranted > 0)
+                    Chip(
+                      label: Text(
+                        isArabic
+                            ? '+${res.xpBooksLargeGranted} كتاب 2.5K XP'
+                            : '+${res.xpBooksLargeGranted} Large XP Book',
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(isArabic ? 'رائع!' : 'Awesome!'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -342,6 +439,93 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
                             onTap: slot2 != null
                                 ? () => _openHeroDetails(context, slot2)
                                 : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // 3.5 Hero Summon Portal Card
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 6),
+              child: Container(
+                key: const Key('hero_summon_portal_card'),
+                padding: const EdgeInsetsDirectional.all(8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: <Color>[Color(0xFF1D1628), Color(0xFF121826)],
+                  ),
+                  borderRadius: AppRadii.chipRadius,
+                  border: Border.all(
+                    color: AppColors.goldPrimary.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        const Icon(
+                          LucideIcons.sparkles,
+                          size: 15,
+                          color: AppColors.goldBright,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            isArabic
+                                ? 'بوابة استدعاء الأبطال (${heroState.recruitTickets} تذكرة)'
+                                : 'Hero Summon Portal (${heroState.recruitTickets} Tickets)',
+                            style: textTheme.labelLarge?.copyWith(
+                              color: AppColors.goldBright,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _SummonActionButton(
+                            key: const Key('summon_free_button'),
+                            label: heroState.freeSummonReady
+                                ? (isArabic ? 'مجاني يومي' : 'Free Daily')
+                                : (isArabic ? 'قيد التهدئة' : 'Cooldown'),
+                            icon: LucideIcons.gift,
+                            accentColor: AppColors.statusSuccess,
+                            enabled: !heroState.isMutating &&
+                                heroState.freeSummonReady,
+                            onTap: () => _handleSummon('free_daily', isArabic),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _SummonActionButton(
+                            key: const Key('summon_ticket_button'),
+                            label: isArabic
+                                ? 'تذكرة (${heroState.recruitTickets})'
+                                : 'Ticket (${heroState.recruitTickets})',
+                            icon: LucideIcons.ticket,
+                            accentColor: AppColors.neonTechAccent,
+                            enabled: !heroState.isMutating &&
+                                heroState.recruitTickets > 0,
+                            onTap: () => _handleSummon('ticket', isArabic),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _SummonActionButton(
+                            key: const Key('summon_bullion_button'),
+                            label: isArabic ? '300 سبيكة' : '300 Bullion',
+                            icon: LucideIcons.gem,
+                            accentColor: AppColors.goldBright,
+                            enabled: !heroState.isMutating,
+                            onTap: () => _handleSummon('bullion', isArabic),
                           ),
                         ),
                       ],
@@ -836,6 +1020,76 @@ class _CompactGarrisonPill extends StatelessWidget {
                             : AppColors.textSecondary,
                         fontWeight: FontWeight.w700,
                         fontSize: 10,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummonActionButton extends StatelessWidget {
+  const _SummonActionButton({
+    required this.label,
+    required this.icon,
+    required this.accentColor,
+    required this.enabled,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color accentColor;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: enabled
+          ? accentColor.withValues(alpha: 0.16)
+          : AppColors.hudPanelDark,
+      borderRadius: AppRadii.chipRadius,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: AppRadii.chipRadius,
+        child: Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 6,
+            vertical: 7,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: AppRadii.chipRadius,
+            border: Border.all(
+              color: enabled
+                  ? accentColor.withValues(alpha: 0.85)
+                  : AppColors.borderGoldDark.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 13,
+                color: enabled ? accentColor : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: enabled
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 10.5,
                       ),
                 ),
               ),

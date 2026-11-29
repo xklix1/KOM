@@ -35,6 +35,7 @@ class UnitTrainingTab extends StatefulWidget {
     this.economyConfig = EconomyGlobalConfig.defaults,
     this.onSpeedupTraining,
     this.onSpeedupHealing,
+    this.onPromoteUnits,
     super.key,
   });
 
@@ -54,6 +55,8 @@ class UnitTrainingTab extends StatefulWidget {
   final Future<bool> Function(UnitType type, int tier, int quantity) onHealUnits;
   final Future<bool> Function(UnitType type, int tier)? onSpeedupTraining;
   final Future<bool> Function(UnitType type, int tier)? onSpeedupHealing;
+  final Future<bool> Function(UnitType type, int fromTier, int toTier, int quantity)?
+      onPromoteUnits;
 
   @override
   State<UnitTrainingTab> createState() => _UnitTrainingTabState();
@@ -712,6 +715,7 @@ class _UnitTrainingTabState extends State<UnitTrainingTab> {
             ],
           ),
         ),
+        ..._buildPromotionCards(context, isArabic: isArabic, textTheme: textTheme, balances: balances),
         if (woundedStacks.isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           KomPanelCard(
@@ -863,6 +867,291 @@ class _UnitTrainingTabState extends State<UnitTrainingTab> {
         ],
       ],
     );
+  }
+
+  List<Widget> _buildPromotionCards(
+    BuildContext context, {
+    required bool isArabic,
+    required TextTheme textTheme,
+    required ResourceBundle balances,
+  }) {
+    if (widget.onPromoteUnits == null) {
+      return const <Widget>[];
+    }
+    final List<({PlayerUnitStack stack, List<int> targets})> promotable =
+        <({PlayerUnitStack stack, List<int> targets})>[];
+    for (final PlayerUnitStack stack in widget.combatState.units) {
+      if (stack.readyCount <= 0 || stack.tier >= 10) {
+        continue;
+      }
+      final int barracksLevel =
+          widget.barracksLevels[stack.unitType.barracksBuildingKey] ?? 0;
+      final List<int> targets = <int>[
+        for (int t = stack.tier + 1; t <= 10; t++)
+          if (barracksLevel >=
+              CombatCatalog.statsFor(stack.unitType, t).requiredBarracksLevel)
+            t,
+      ];
+      if (targets.isNotEmpty) {
+        promotable.add((stack: stack, targets: targets));
+      }
+    }
+    if (promotable.isEmpty) {
+      return const <Widget>[];
+    }
+
+    return <Widget>[
+      const SizedBox(height: AppSpacing.md),
+      KomPanelCard(
+        key: const Key('troop_promotion_card'),
+        startAccentColor: AppColors.goldBright,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Icon(
+                  LucideIcons.arrowBigUpDash,
+                  size: 18,
+                  color: AppColors.goldBright,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    isArabic
+                        ? 'ترقية مستوى القوات الجاهزة'
+                        : 'Promote Ready Troops',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ...promotable.map((({PlayerUnitStack stack, List<int> targets}) entry) {
+              final PlayerUnitStack s = entry.stack;
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(top: AppSpacing.xs),
+                child: Row(
+                  children: <Widget>[
+                    UnitTierAvatar(
+                      unitType: s.unitType,
+                      tier: s.tier,
+                      size: 38,
+                      showTierBadge: true,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '${s.unitType.label(isArabic: isArabic)} T${s.tier}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelLarge,
+                          ),
+                          Text(
+                            isArabic
+                                ? 'جاهز: ${NumberFormatter.full(s.readyCount)} · متاح حتى T${entry.targets.last}'
+                                : 'Ready: ${NumberFormatter.full(s.readyCount)} · Up to T${entry.targets.last}',
+                            style: AppTypography.tabular(textTheme.bodySmall!),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    OutlinedButton.icon(
+                      key: Key('promote_unit_${s.unitType.key}_t${s.tier}'),
+                      onPressed: widget.combatState.isMutating
+                          ? null
+                          : () => _showPromoteUnitsDialog(
+                                context,
+                                stack: s,
+                                unlockedTargets: entry.targets,
+                                isArabic: isArabic,
+                                balances: balances,
+                              ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.goldPrimary),
+                      ),
+                      icon: const Icon(
+                        LucideIcons.arrowBigUpDash,
+                        size: 14,
+                        color: AppColors.goldBright,
+                      ),
+                      label: Text(
+                        isArabic ? 'ترقية' : 'Promote',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.goldBright,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _showPromoteUnitsDialog(
+    BuildContext context, {
+    required PlayerUnitStack stack,
+    required List<int> unlockedTargets,
+    required bool isArabic,
+    required ResourceBundle balances,
+  }) async {
+    int selectedTarget = unlockedTargets.last;
+    final int maxQty = stack.readyCount.clamp(1, 500);
+    final TextEditingController qtyCtrl =
+        TextEditingController(text: maxQty.toString());
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dlgCtx) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setDlgState) {
+            final int qty =
+                (int.tryParse(qtyCtrl.text.trim()) ?? 0).clamp(0, maxQty);
+            final UnitTierStats fromStats =
+                CombatCatalog.statsFor(stack.unitType, stack.tier);
+            final UnitTierStats toStats =
+                CombatCatalog.statsFor(stack.unitType, selectedTarget);
+            final ResourceBundle diffCost = ResourceBundle(
+              cash: (toStats.trainCashCost - fromStats.trainCashCost)
+                  .clamp(0, 999999999),
+              food: (toStats.trainFoodCost - fromStats.trainFoodCost)
+                  .clamp(0, 999999999),
+              iron: (toStats.trainIronCost - fromStats.trainIronCost)
+                  .clamp(0, 999999999),
+              oil: (toStats.trainOilCost - fromStats.trainOilCost)
+                  .clamp(0, 999999999),
+            ).scaledBy(qty);
+            final int diffSecs = ((toStats.trainSeconds - fromStats.trainSeconds)
+                        .clamp(1, 3600) *
+                    qty)
+                .clamp(5, 86400);
+            final bool canAfford = qty >= 1 && balances.canAfford(diffCost);
+
+            return AlertDialog(
+              backgroundColor: AppColors.hudPanelElevated,
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadii.cardLargeRadius,
+                side: BorderSide(color: AppColors.goldPrimary, width: 1.3),
+              ),
+              title: Text(
+                isArabic
+                    ? 'ترقية ${stack.unitType.label(isArabic: true)} T${stack.tier}'
+                    : 'Promote ${stack.unitType.label(isArabic: false)} T${stack.tier}',
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      isArabic ? 'المستوى المستهدف:' : 'Target Tier:',
+                      style: Theme.of(ctx).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: unlockedTargets.map((int t) {
+                        return ChoiceChip(
+                          key: Key('promote_target_t$t'),
+                          label: Text('T$t'),
+                          selected: selectedTarget == t,
+                          onSelected: (bool _) =>
+                              setDlgState(() => selectedTarget = t),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: TextField(
+                            key: const Key('promote_qty_field'),
+                            controller: qtyCtrl,
+                            keyboardType: TextInputType.number,
+                            textDirection: TextDirection.ltr,
+                            inputFormatters: <TextInputFormatter>[
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            onChanged: (String _) => setDlgState(() {}),
+                            decoration: InputDecoration(
+                              labelText: isArabic
+                                  ? 'الكمية (1-$maxQty)'
+                                  : 'Qty (1-$maxQty)',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        KomSecondaryButton(
+                          label: 'MAX',
+                          onPressed: () {
+                            qtyCtrl.text = maxQty.toString();
+                            setDlgState(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ResourceCostStrip(
+                      cost: diffCost,
+                      balance: balances,
+                      isArabic: isArabic,
+                      compact: true,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isArabic
+                          ? 'الوقت التقديري (فرق الترقية): ${formatCountdown(Duration(seconds: diffSecs), isArabic: true)}'
+                          : 'Est. Upgrade Time: ${formatCountdown(Duration(seconds: diffSecs), isArabic: false)}',
+                      style: AppTypography.tabular(
+                        Theme.of(ctx).textTheme.bodySmall!,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dlgCtx).pop(false),
+                  child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+                ),
+                KomPrimaryButton(
+                  key: const Key('confirm_promote_units_button'),
+                  label: isArabic ? 'بدء الترقية' : 'Start Promotion',
+                  onPressed: canAfford
+                      ? () => Navigator.of(dlgCtx).pop(true)
+                      : null,
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    final int finalQty =
+        (int.tryParse(qtyCtrl.text.trim()) ?? 0).clamp(0, maxQty);
+    qtyCtrl.dispose();
+    if (confirmed == true && finalQty >= 1 && mounted) {
+      await widget.onPromoteUnits!(
+        stack.unitType,
+        stack.tier,
+        selectedTarget,
+        finalQty,
+      );
+    }
   }
 }
 

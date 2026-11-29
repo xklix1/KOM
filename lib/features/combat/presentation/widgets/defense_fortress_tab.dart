@@ -27,6 +27,7 @@ class DefenseFortressTab extends StatefulWidget {
     required this.onBuildTraps,
     required this.onVaultTransfer,
     required this.onUpdateShelter,
+    this.onActivateCityBuff,
     this.foodBalance = 0,
     this.ironBalance = 0,
     this.oilBalance = 0,
@@ -43,6 +44,7 @@ class DefenseFortressTab extends StatefulWidget {
   final DateTime serverNowUtc;
   final bool isArabic;
   final Future<bool> Function(int hours) onActivateShield;
+  final Future<bool> Function(String buffKey)? onActivateCityBuff;
   final Future<bool> Function(DefenseStructureType structure) onUpgradeStructure;
   final Future<bool> Function(TrapType trapType, int quantity) onBuildTraps;
   final Future<bool> Function(bool isDeposit, int amount) onVaultTransfer;
@@ -181,6 +183,8 @@ class _DefenseFortressTabState extends State<DefenseFortressTab> {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.md),
+        _buildCityBuffsCard(context, isArabic: isArabic, textTheme: textTheme),
         const SizedBox(height: AppSpacing.md),
         KomPanelCard(
           child: Column(
@@ -592,6 +596,171 @@ class _DefenseFortressTabState extends State<DefenseFortressTab> {
             ? 'سعة المخبأ ${NumberFormatter.full(defense.hideoutCapacity)} وحدة'
             : 'Hideout Cap ${NumberFormatter.full(defense.hideoutCapacity)} units';
     }
+  }
+
+  Widget _buildCityBuffsCard(
+    BuildContext context, {
+    required bool isArabic,
+    required TextTheme textTheme,
+  }) {
+    final profile = widget.combatState.profile;
+    final Duration antiSpyRem =
+        profile?.antiSpyRemainingAt(widget.serverNowUtc) ?? Duration.zero;
+    final Duration atkRem =
+        profile?.attackBoostRemainingAt(widget.serverNowUtc) ?? Duration.zero;
+    final Duration defRem =
+        profile?.defenseBoostRemainingAt(widget.serverNowUtc) ?? Duration.zero;
+    final int atkPct =
+        (profile?.effectiveAttackBoostBpsAt(widget.serverNowUtc) ?? 0) ~/ 100;
+    final int defPct =
+        (profile?.effectiveDefenseBoostBpsAt(widget.serverNowUtc) ?? 0) ~/ 100;
+
+    return KomPanelCard(
+      key: const Key('city_buffs_card'),
+      startAccentColor: AppColors.neonTechAccent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                LucideIcons.sparkles,
+                size: 18,
+                color: AppColors.neonTechAccent,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  isArabic
+                      ? 'معزّزات المدينة العامة (مضاد التجسس / هجوم / دفاع)'
+                      : 'City-Wide Buffs (Anti-Spy / Attack / Defense)',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              _BuffStatusChip(
+                label: antiSpyRem > Duration.zero
+                    ? (isArabic
+                        ? 'مضاد تجسس: ${formatCountdown(antiSpyRem, isArabic: true)}'
+                        : 'Anti-Spy: ${formatCountdown(antiSpyRem, isArabic: false)}')
+                    : (isArabic ? 'مضاد تجسس: غير نشط' : 'Anti-Spy: Off'),
+                active: antiSpyRem > Duration.zero,
+                color: AppColors.statusInfo,
+              ),
+              _BuffStatusChip(
+                label: atkRem > Duration.zero
+                    ? (isArabic
+                        ? 'هجوم +$atkPct%: ${formatCountdown(atkRem, isArabic: true)}'
+                        : 'ATK +$atkPct%: ${formatCountdown(atkRem, isArabic: false)}')
+                    : (isArabic ? 'بف الهجوم: غير نشط' : 'ATK Boost: Off'),
+                active: atkRem > Duration.zero,
+                color: AppColors.statusDanger,
+              ),
+              _BuffStatusChip(
+                label: defRem > Duration.zero
+                    ? (isArabic
+                        ? 'دفاع +$defPct%: ${formatCountdown(defRem, isArabic: true)}'
+                        : 'DEF +$defPct%: ${formatCountdown(defRem, isArabic: false)}')
+                    : (isArabic ? 'بف الدفاع: غير نشط' : 'DEF Boost: Off'),
+                active: defRem > Duration.zero,
+                color: AppColors.statusSuccess,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: CombatCatalog.cityBuffOptions.map((CityBuffOption opt) {
+              return OutlinedButton(
+                key: Key('city_buff_${opt.buffKey}'),
+                onPressed: widget.onActivateCityBuff == null ||
+                        widget.combatState.isMutating ||
+                        widget.bullionBalance < opt.bullionCost
+                    ? null
+                    : () async {
+                        final bool ok = await showBullionSpeedupConfirmDialog(
+                          context,
+                          isArabic: isArabic,
+                          dialogTitle: isArabic
+                              ? 'تفعيل معزّز المدينة'
+                              : 'Activate City Buff',
+                          actionTitle: isArabic
+                              ? 'تفعيل ${opt.titleAr} (أو استخدامه من الحقيبة إن وُجد).'
+                              : 'Activate ${opt.titleEn} (uses Bag item first if owned).',
+                          bullionCost: opt.bullionCost,
+                          bullionBalance: widget.bullionBalance,
+                        );
+                        if (ok && mounted) {
+                          await widget.onActivateCityBuff!(opt.buffKey);
+                        }
+                      },
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  side: BorderSide(
+                    color: AppColors.borderGoldDark.withValues(alpha: 0.75),
+                  ),
+                ),
+                child: Text(
+                  '${isArabic ? opt.titleAr : opt.titleEn} (${opt.bullionCost})',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BuffStatusChip extends StatelessWidget {
+  const _BuffStatusChip({
+    required this.label,
+    required this.active,
+    required this.color,
+  });
+
+  final String label;
+  final bool active;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? color.withValues(alpha: 0.16) : AppColors.bgCityGround,
+        borderRadius: AppRadii.pillRadius,
+        border: Border.all(
+          color: active ? color : AppColors.borderGoldDark.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.tabular(
+          Theme.of(context).textTheme.labelSmall!.copyWith(
+                color: active ? color : AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+      ),
+    );
   }
 }
 

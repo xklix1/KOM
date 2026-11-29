@@ -161,6 +161,53 @@ final class HeroBonusesCalculator {
   }
 }
 
+class HeroSummonResult {
+  const HeroSummonResult({
+    required this.mode,
+    required this.heroKey,
+    required this.heroNameAr,
+    required this.heroNameEn,
+    required this.unlockedNewHero,
+    required this.heroShardsGranted,
+    required this.genericShardsGranted,
+    required this.xpBooksSmallGranted,
+    required this.xpBooksLargeGranted,
+  });
+
+  final String mode;
+  final String heroKey;
+  final String heroNameAr;
+  final String heroNameEn;
+  final bool unlockedNewHero;
+  final int heroShardsGranted;
+  final int genericShardsGranted;
+  final int xpBooksSmallGranted;
+  final int xpBooksLargeGranted;
+
+  factory HeroSummonResult.fromJson(Map<Object?, Object?> raw) {
+    final String key = HeroCatalog.normalizeHeroKey(
+      _readString(raw, const <String>['hero_key']) ?? 'hero_infantry_tariq',
+    );
+    final HeroDefinition def = HeroCatalog.byKey(key);
+    return HeroSummonResult(
+      mode: _readString(raw, const <String>['mode']) ?? 'free_daily',
+      heroKey: key,
+      heroNameAr: _readString(raw, const <String>['hero_name_ar']) ?? def.nameAr,
+      heroNameEn: _readString(raw, const <String>['hero_name_en']) ?? def.nameEn,
+      unlockedNewHero:
+          _readBool(raw, const <String>['unlocked_new_hero']) ?? false,
+      heroShardsGranted:
+          _readInt(raw, const <String>['hero_shards_granted']) ?? 0,
+      genericShardsGranted:
+          _readInt(raw, const <String>['generic_shards_granted']) ?? 0,
+      xpBooksSmallGranted:
+          _readInt(raw, const <String>['xp_books_small_granted']) ?? 0,
+      xpBooksLargeGranted:
+          _readInt(raw, const <String>['xp_books_large_granted']) ?? 0,
+    );
+  }
+}
+
 class HeroesSnapshot {
   const HeroesSnapshot({
     required this.heroes,
@@ -168,6 +215,10 @@ class HeroesSnapshot {
     this.genericShards = 0,
     this.xpBooksSmall = 0,
     this.xpBooksLarge = 0,
+    this.recruitTickets = 0,
+    this.freeSummonReady = true,
+    this.nextFreeHeroSummonAt,
+    this.summonResult,
     this.busyHeroKeys = const <String>[],
   });
 
@@ -176,6 +227,10 @@ class HeroesSnapshot {
   final int genericShards;
   final int xpBooksSmall;
   final int xpBooksLarge;
+  final int recruitTickets;
+  final bool freeSummonReady;
+  final DateTime? nextFreeHeroSummonAt;
+  final HeroSummonResult? summonResult;
   final List<String> busyHeroKeys;
 
   factory HeroesSnapshot.fromJson(Map<Object?, Object?> raw) {
@@ -205,6 +260,15 @@ class HeroesSnapshot {
       }
     }
 
+    final Object? summonObj = raw['summon_result'];
+    final HeroSummonResult? summonResult = summonObj is Map<Object?, Object?>
+        ? HeroSummonResult.fromJson(summonObj)
+        : null;
+    final String? nextFreeStr =
+        _readString(raw, const <String>['next_free_hero_summon_at']);
+    final DateTime? nextFreeAt =
+        nextFreeStr != null ? DateTime.tryParse(nextFreeStr) : null;
+
     return HeroesSnapshot(
       heroes: parsed.isEmpty ? PlayerHero.starterRoster() : parsed,
       maxMarchHeroes:
@@ -215,6 +279,12 @@ class HeroesSnapshot {
           (_readInt(raw, const <String>['xp_books_small']) ?? 0).clamp(0, 999999),
       xpBooksLarge:
           (_readInt(raw, const <String>['xp_books_large']) ?? 0).clamp(0, 999999),
+      recruitTickets:
+          (_readInt(raw, const <String>['recruit_tickets']) ?? 0).clamp(0, 999999),
+      freeSummonReady:
+          _readBool(raw, const <String>['free_summon_ready']) ?? true,
+      nextFreeHeroSummonAt: nextFreeAt,
+      summonResult: summonResult,
       busyHeroKeys: busy,
     );
   }
@@ -230,6 +300,10 @@ class HeroesState {
     this.genericShards = 0,
     this.xpBooksSmall = 0,
     this.xpBooksLarge = 0,
+    this.recruitTickets = 0,
+    this.freeSummonReady = true,
+    this.nextFreeHeroSummonAt,
+    this.lastSummonResult,
     this.busyHeroKeys = const <String>[],
     this.errorMessage,
     this.feedbackMessage,
@@ -244,6 +318,10 @@ class HeroesState {
   final int genericShards;
   final int xpBooksSmall;
   final int xpBooksLarge;
+  final int recruitTickets;
+  final bool freeSummonReady;
+  final DateTime? nextFreeHeroSummonAt;
+  final HeroSummonResult? lastSummonResult;
   final List<String> busyHeroKeys;
   final String? errorMessage;
   final String? feedbackMessage;
@@ -289,6 +367,10 @@ class HeroesState {
     int? genericShards,
     int? xpBooksSmall,
     int? xpBooksLarge,
+    int? recruitTickets,
+    bool? freeSummonReady,
+    DateTime? nextFreeHeroSummonAt,
+    HeroSummonResult? lastSummonResult,
     List<String>? busyHeroKeys,
     String? errorMessage,
     bool clearErrorMessage = false,
@@ -306,6 +388,10 @@ class HeroesState {
       genericShards: genericShards ?? this.genericShards,
       xpBooksSmall: xpBooksSmall ?? this.xpBooksSmall,
       xpBooksLarge: xpBooksLarge ?? this.xpBooksLarge,
+      recruitTickets: recruitTickets ?? this.recruitTickets,
+      freeSummonReady: freeSummonReady ?? this.freeSummonReady,
+      nextFreeHeroSummonAt: nextFreeHeroSummonAt ?? this.nextFreeHeroSummonAt,
+      lastSummonResult: lastSummonResult ?? this.lastSummonResult,
       busyHeroKeys: busyHeroKeys ?? this.busyHeroKeys,
       errorMessage:
           clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
