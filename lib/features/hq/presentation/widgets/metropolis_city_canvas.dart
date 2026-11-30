@@ -54,6 +54,8 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       TransformationController();
   Size? _lastViewportSize;
   bool _isClamping = false;
+  double _gestureStartScale = 1.0;
+  Offset _gestureStartFocalWorld = Offset.zero;
 
   @override
   void initState() {
@@ -190,28 +192,74 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              InteractiveViewer(
-              transformationController: _transformationController,
-              constrained: false,
-              boundaryMargin: EdgeInsets.zero,
-              minScale: minScale,
-              maxScale: 1.85,
-              onInteractionUpdate: (ScaleUpdateDetails details) {
-                if (widget.selectedBuildingKey != null &&
-                    details.focalPointDelta.distance > 6.0) {
-                  widget.onBackgroundTap?.call();
-                }
-              },
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: widget.onBackgroundTap,
-                  child: SizedBox(
-                    width: CityDistrictLayout.worldWidth,
-                    height: CityDistrictLayout.worldHeight,
-                    child: Stack(
-                      children: <Widget>[
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onScaleStart: (ScaleStartDetails details) {
+                  final Matrix4 m = _transformationController.value;
+                  final double s = m.getMaxScaleOnAxis();
+                  _gestureStartScale = s > 0 ? s : 1.0;
+                  _gestureStartFocalWorld = Offset(
+                    (details.localFocalPoint.dx - m.storage[12]) /
+                        _gestureStartScale,
+                    (details.localFocalPoint.dy - m.storage[13]) /
+                        _gestureStartScale,
+                  );
+                },
+                onScaleUpdate: (ScaleUpdateDetails details) {
+                  if (widget.selectedBuildingKey != null &&
+                      details.focalPointDelta.distance > 6.0) {
+                    widget.onBackgroundTap?.call();
+                  }
+                  final double nextScale =
+                      (_gestureStartScale * details.scale).clamp(minScale, 1.85);
+                  final double rawTx = details.localFocalPoint.dx -
+                      (_gestureStartFocalWorld.dx * nextScale);
+                  final double rawTy = details.localFocalPoint.dy -
+                      (_gestureStartFocalWorld.dy * nextScale);
+                  final double minX = math.min(
+                    0.0,
+                    viewport.width - CityDistrictLayout.worldWidth * nextScale,
+                  );
+                  final double minY = math.min(
+                    0.0,
+                    viewport.height - CityDistrictLayout.worldHeight * nextScale,
+                  );
+                  final double clampedTx = rawTx.clamp(minX, 0.0);
+                  final double clampedTy = rawTy.clamp(minY, 0.0);
+                  _isClamping = true;
+                  _transformationController.value = Matrix4.identity()
+                    ..setEntry(0, 0, nextScale)
+                    ..setEntry(1, 1, nextScale)
+                    ..setEntry(0, 3, clampedTx)
+                    ..setEntry(1, 3, clampedTy);
+                  _isClamping = false;
+                },
+                child: AnimatedBuilder(
+                  animation: _transformationController,
+                  builder: (BuildContext _, Widget? child) {
+                    return OverflowBox(
+                      alignment: Alignment.topLeft,
+                      minWidth: 0,
+                      minHeight: 0,
+                      maxWidth: double.infinity,
+                      maxHeight: double.infinity,
+                      child: Transform(
+                        transform: _transformationController.value,
+                        alignment: Alignment.topLeft,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: widget.onBackgroundTap,
+                      child: SizedBox(
+                        width: CityDistrictLayout.worldWidth,
+                        height: CityDistrictLayout.worldHeight,
+                        child: Stack(
+                          children: <Widget>[
                         Positioned.fill(
                           child: Image.asset(
                             GameAssets.modernCityBase,
@@ -322,7 +370,8 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                   ),
                 ),
               ),
-            ),
+              ),
+              ),
             if (widget.selectedBuildingKey != null &&
                 widget.radialOverlayBuilder != null)
               AnimatedBuilder(
