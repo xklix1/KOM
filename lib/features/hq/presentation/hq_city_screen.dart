@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/constants/app_constants.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/theme/locale_provider.dart';
@@ -155,6 +156,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
   }
 
   void _onCanvasBuildingTap(PlayerBuilding building) {
+    unawaited(SoundService.play(KomSfx.click));
     setState(() {
       _selectedBuildingKey = _selectedBuildingKey == building.buildingKey
           ? null
@@ -376,11 +378,14 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     onPowerTap: () => context.push('/commander-power'),
                     onCollectAllTap: hqState.isAnyMutationBusy
                         ? null
-                        : () => unawaited(
+                        : () {
+                            unawaited(SoundService.play(KomSfx.collect));
+                            unawaited(
                               ref
                                   .read(hqControllerProvider.notifier)
                                   .collectAllBuildingsIncome(),
-                            ),
+                            );
+                          },
                     onProfileTap: () => context.push('/profile-gear'),
                     onVipTap: () => context.push('/vip'),
                     onHeroesTap: () => context.push('/heroes'),

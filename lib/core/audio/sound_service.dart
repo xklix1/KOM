@@ -12,7 +12,8 @@ enum KomSfx {
   train('audio/train.wav'),
   march('audio/march.wav'),
   battle('audio/battle.wav'),
-  summon('audio/summon.wav');
+  summon('audio/summon.wav'),
+  collect('audio/collect.wav');
 
   const KomSfx(this.assetPath);
 
@@ -24,7 +25,7 @@ class SoundService {
 
   static const String prefsKey = 'kom_sfx_enabled';
   static bool _enabled = true;
-  static AudioPlayer? _player;
+  static final Map<KomSfx, DateTime> _lastPlayedAt = <KomSfx, DateTime>{};
 
   static bool get isEnabled => _enabled;
 
@@ -36,10 +37,19 @@ class SoundService {
     if (!_enabled) {
       return;
     }
+    final DateTime now = DateTime.now();
+    final DateTime? prev = _lastPlayedAt[sfx];
+    if (prev != null && now.difference(prev).inMilliseconds < 80) {
+      return;
+    }
+    _lastPlayedAt[sfx] = now;
     try {
-      _player ??= AudioPlayer();
-      await _player!.stop();
-      await _player!.play(AssetSource(sfx.assetPath));
+      final AudioPlayer player = AudioPlayer();
+      await player.setReleaseMode(ReleaseMode.release);
+      await player.play(AssetSource(sfx.assetPath), volume: 0.85);
+      player.onPlayerComplete.first
+          .then((_) => player.dispose())
+          .catchError((_) {});
     } on MissingPluginException {
       // Headless widget/unit tests have no platform audio channel.
     } on PlatformException {

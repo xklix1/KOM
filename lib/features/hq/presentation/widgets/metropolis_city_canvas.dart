@@ -53,6 +53,58 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
   final TransformationController _transformationController =
       TransformationController();
   Size? _lastViewportSize;
+  bool _isClamping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _transformationController.addListener(_enforceBounds);
+  }
+
+  void _enforceBounds() {
+    if (_isClamping) {
+      return;
+    }
+    final Size? viewport = _lastViewportSize;
+    if (viewport == null || viewport.isEmpty) {
+      return;
+    }
+    final double coverScale = math.max(
+      viewport.width / CityDistrictLayout.worldWidth,
+      viewport.height / CityDistrictLayout.worldHeight,
+    );
+    final Matrix4 m = _transformationController.value;
+    final double rawScale = m.getMaxScaleOnAxis();
+    final double clampedScale = rawScale.clamp(coverScale, 1.85);
+
+    double tx = m.storage[12];
+    double ty = m.storage[13];
+    if ((clampedScale - rawScale).abs() > 0.0005 && rawScale > 0) {
+      final double ratio = clampedScale / rawScale;
+      final Offset center = Offset(viewport.width * 0.5, viewport.height * 0.5);
+      tx = center.dx - (center.dx - tx) * ratio;
+      ty = center.dy - (center.dy - ty) * ratio;
+    }
+
+    final double minX =
+        math.min(0.0, viewport.width - CityDistrictLayout.worldWidth * clampedScale);
+    final double minY =
+        math.min(0.0, viewport.height - CityDistrictLayout.worldHeight * clampedScale);
+    final double clampedTx = tx.clamp(minX, 0.0);
+    final double clampedTy = ty.clamp(minY, 0.0);
+
+    if ((clampedScale - rawScale).abs() > 0.0005 ||
+        (clampedTx - m.storage[12]).abs() > 0.5 ||
+        (clampedTy - m.storage[13]).abs() > 0.5) {
+      _isClamping = true;
+      _transformationController.value = Matrix4.identity()
+        ..setEntry(0, 0, clampedScale)
+        ..setEntry(1, 1, clampedScale)
+        ..setEntry(0, 3, clampedTx)
+        ..setEntry(1, 3, clampedTy);
+      _isClamping = false;
+    }
+  }
 
   @override
   void didUpdateWidget(covariant MetropolisCityCanvas oldWidget) {
@@ -62,7 +114,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       return;
     }
     if (oldWidget.recenterNonce != widget.recenterNonce) {
-      _centerOnPoint(viewport, const Offset(1580.0, 680.0));
+      _centerOnPoint(viewport, const Offset(768.0, 560.0));
     } else if (oldWidget.focusNonce != widget.focusNonce &&
         widget.focusIsland != null) {
       final CityIslandSpec island =
@@ -73,6 +125,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
 
   @override
   void dispose() {
+    _transformationController.removeListener(_enforceBounds);
     _transformationController.dispose();
     super.dispose();
   }
@@ -83,14 +136,14 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       viewport.height / CityDistrictLayout.worldHeight,
     );
     final double initialScale = math.max(
-      coverScale * 1.12,
-      (viewport.width / 680.0).clamp(0.64, 1.00),
+      coverScale * 1.06,
+      (viewport.width / CityDistrictLayout.worldWidth).clamp(0.25, 1.50),
     );
     final double minX = viewport.width - CityDistrictLayout.worldWidth * initialScale;
     final double minY = viewport.height - CityDistrictLayout.worldHeight * initialScale;
     final double tx = ((viewport.width * 0.5) - (worldTarget.dx * initialScale))
         .clamp(math.min(0.0, minX), 0.0);
-    final double ty = ((viewport.height * 0.46) - (worldTarget.dy * initialScale))
+    final double ty = ((viewport.height * 0.44) - (worldTarget.dy * initialScale))
         .clamp(math.min(0.0, minY), 0.0);
 
     _transformationController.value = Matrix4.identity()
@@ -122,7 +175,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
         final Size viewport = Size(constraints.maxWidth, constraints.maxHeight);
         if (_lastViewportSize == null) {
           _lastViewportSize = viewport;
-          _centerOnPoint(viewport, const Offset(1580.0, 680.0));
+          _centerOnPoint(viewport, const Offset(768.0, 560.0));
         } else {
           _lastViewportSize = viewport;
         }
@@ -131,12 +184,13 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
           viewport.width / CityDistrictLayout.worldWidth,
           viewport.height / CityDistrictLayout.worldHeight,
         );
-        final double minScale = coverScale.clamp(0.30, 1.40);
+        final double minScale = coverScale;
 
-        return Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            InteractiveViewer(
+        return ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              InteractiveViewer(
               transformationController: _transformationController,
               constrained: false,
               boundaryMargin: EdgeInsets.zero,
@@ -288,7 +342,8 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                   );
                 },
               ),
-          ],
+            ],
+          ),
         );
       },
     );

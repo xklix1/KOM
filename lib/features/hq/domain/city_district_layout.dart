@@ -85,10 +85,10 @@ class CityBridgeSpec {
 final class CityDistrictLayout {
   const CityDistrictLayout._();
 
-  static const double worldWidth = 3100.0;
-  static const double worldHeight = 2620.0;
-  static const Offset hqCenter = Offset(1612.0, 550.0);
-  static const Offset paradeGroundCenter = Offset(1271.0, 1860.0);
+  static const double worldWidth = 1536.0;
+  static const double worldHeight = 2752.0;
+  static const Offset hqCenter = Offset(768.0, 344.0);
+  static const Offset paradeGroundCenter = Offset(1098.0, 1415.0);
 
   // Sector 1: Command, Bank & Support Facilities (7 core buildings)
   static const CityIslandSpec projectsCommerceIsland = CityIslandSpec(
@@ -97,9 +97,9 @@ final class CityDistrictLayout {
     nameEn: 'Command & Finance',
     shortLabelAr: 'القيادة والمال',
     shortLabelEn: 'Command',
-    center: Offset(1612.0, 740.0),
-    rx: 820.0,
-    ry: 460.0,
+    center: Offset(768.0, 520.0),
+    rx: 680.0,
+    ry: 360.0,
     stepX: 155.0,
     stepY: 96.0,
     accentColor: AppColors.goldBright,
@@ -121,9 +121,9 @@ final class CityDistrictLayout {
     nameEn: 'Military Sector',
     shortLabelAr: 'العسكرية',
     shortLabelEn: 'Military',
-    center: Offset(1023.0, 1650.0),
-    rx: 780.0,
-    ry: 500.0,
+    center: Offset(560.0, 1500.0),
+    rx: 560.0,
+    ry: 300.0,
     stepX: 150.0,
     stepY: 94.0,
     accentColor: AppColors.neonTechAccent,
@@ -143,9 +143,9 @@ final class CityDistrictLayout {
     nameEn: 'Resource Outskirts',
     shortLabelAr: 'الموارد',
     shortLabelEn: 'Resources',
-    center: Offset(2340.0, 2040.0),
-    rx: 680.0,
-    ry: 420.0,
+    center: Offset(768.0, 2140.0),
+    rx: 640.0,
+    ry: 280.0,
     stepX: 150.0,
     stepY: 94.0,
     accentColor: AppColors.statusSuccess,

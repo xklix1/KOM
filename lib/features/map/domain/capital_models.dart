@@ -2,7 +2,8 @@ enum ServerDecree {
   none('none'),
   devDecree('dev_decree'),
   warDecree('war_decree'),
-  prosperityDecree('prosperity_decree');
+  prosperityDecree('prosperity_decree'),
+  marchDecree('march_decree');
 
   const ServerDecree(this.key);
 
@@ -19,22 +20,26 @@ enum ServerDecree {
   }
 
   String label({required bool isArabic}) => switch (this) {
-        ServerDecree.none => isArabic ? 'لا توجد مخطوطة مفعّلة' : 'No Active Decree',
-        ServerDecree.devDecree => isArabic ? 'مخطوطة التطوير' : 'Decree of Development',
-        ServerDecree.warDecree => isArabic ? 'مخطوطة الحرب' : 'Decree of War',
+        ServerDecree.none => isArabic ? 'لا توجد استراتيجية مفعّلة' : 'No Active Strategy',
+        ServerDecree.devDecree => isArabic ? 'استراتيجية البناء والتطوير' : 'Development Strategy',
+        ServerDecree.warDecree => isArabic ? 'استراتيجية الحرب والفتح' : 'Warfare Strategy',
         ServerDecree.prosperityDecree =>
-          isArabic ? 'مخطوطة الازدهار' : 'Decree of Prosperity',
+          isArabic ? 'استراتيجية الازدهار والموارد' : 'Prosperity Strategy',
+        ServerDecree.marchDecree =>
+          isArabic ? 'استراتيجية التعبئة السريعة' : 'Rapid Mobilization',
       };
 
   String effectSummary({required bool isArabic}) => switch (this) {
         ServerDecree.none =>
-          isArabic ? 'يختارها ملك السيرفر لمدة 24 ساعة' : 'Chosen by the Server King for 24h',
+          isArabic ? 'يفعّلها ملك السيرفر لمدة 24 ساعة' : 'Activated by the King for 24h',
         ServerDecree.devDecree =>
           isArabic ? 'تقليل وقت البناء والبحث 20% لجميع السيرفر' : '-20% Build & Research Time server-wide',
         ServerDecree.warDecree =>
           isArabic ? 'هجوم ودفاع القوات +15% لجميع السيرفر' : '+15% Troop Attack & Defense server-wide',
         ServerDecree.prosperityDecree =>
           isArabic ? 'إنتاج وسرعة جمع الموارد +25% لجميع السيرفر' : '+25% Production & Gather Speed server-wide',
+        ServerDecree.marchDecree =>
+          isArabic ? 'سرعة المسيرة والتعزيز +20% لجميع السيرفر' : '+20% March Speed server-wide',
       };
 }
 
@@ -164,5 +169,144 @@ class CapitalSnapshot {
   static String? _nonEmpty(Object? val) {
     final String s = (val ?? '').toString().trim();
     return s.isEmpty || s == 'null' ? null : s;
+  }
+}
+
+extension RoyalTitleSlotX on RoyalTitleSlot {
+  bool get isPunishment => titleKey.startsWith('punish_');
+  bool get hasHolder => holderName != null && holderName!.isNotEmpty;
+}
+
+final class RoyalTitleCatalog {
+  const RoyalTitleCatalog._();
+
+  static const List<RoyalTitleSlot> defaultSlots = <RoyalTitleSlot>[
+    // Row 1: Top 3 Royal Positions
+    RoyalTitleSlot(
+      titleKey: 'counselor',
+      titleAr: 'المستشار',
+      titleEn: 'Counselor',
+      buffSummaryAr: 'دفاع القوات +10% • سرعة البحث +8%',
+      buffSummaryEn: 'Troop Defense +10% • Research Speed +8%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'grand_vizier',
+      titleAr: 'الوزير',
+      titleEn: 'Grand Vizier',
+      buffSummaryAr: 'سرعة البناء +12% • سرعة البحث +10%',
+      buffSummaryEn: 'Build Speed +12% • Research Speed +10%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'marshal',
+      titleAr: 'المارشال',
+      titleEn: 'Field Marshal',
+      buffSummaryAr: 'هجوم القوات +12% • سعة المسيرة +8%',
+      buffSummaryEn: 'Troop Attack +12% • March Capacity +8%',
+    ),
+    // Row 2: 4 Royal Positions
+    RoyalTitleSlot(
+      titleKey: 'treasurer',
+      titleAr: 'أمين الخزينة',
+      titleEn: 'Royal Treasurer',
+      buffSummaryAr: 'إنتاج الكاش والموارد +15%',
+      buffSummaryEn: 'Cash & Resource Production +15%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'chief_justice',
+      titleAr: 'قاضي القضاة',
+      titleEn: 'Chief Justice',
+      buffSummaryAr: 'سرعة التدريب +12% • نقاط القوة +5%',
+      buffSummaryEn: 'Training Speed +12% • Troop HP +5%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'mufti',
+      titleAr: 'المفتي',
+      titleEn: 'Grand Mufti',
+      buffSummaryAr: 'سرعة علاج الجرحى +18% • سعة المستشفى +10%',
+      buffSummaryEn: 'Healing Speed +18% • Hospital Capacity +10%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'queen',
+      titleAr: 'الملكة',
+      titleEn: 'The Queen',
+      buffSummaryAr: 'سرعة المسيرة +15% • جمع الموارد +15%',
+      buffSummaryEn: 'March Speed +15% • Gather Speed +15%',
+    ),
+    // Enemy Punishments Row 1
+    RoyalTitleSlot(
+      titleKey: 'punish_lazy',
+      titleAr: 'كسول',
+      titleEn: 'Slacker',
+      buffSummaryAr: 'سرعة البناء -15% • إنتاج الموارد -10%',
+      buffSummaryEn: 'Build Speed -15% • Production -10%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'punish_coward',
+      titleAr: 'جبان',
+      titleEn: 'Coward',
+      buffSummaryAr: 'هجوم القوات -15%',
+      buffSummaryEn: 'Troop Attack -15%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'punish_fool',
+      titleAr: 'غبي',
+      titleEn: 'Fool',
+      buffSummaryAr: 'سرعة البحث -15%',
+      buffSummaryEn: 'Research Speed -15%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'punish_jester',
+      titleAr: 'مهرج',
+      titleEn: 'Jester',
+      buffSummaryAr: 'دفاع القوات -12%',
+      buffSummaryEn: 'Troop Defense -12%',
+    ),
+    // Enemy Punishments Row 2
+    RoyalTitleSlot(
+      titleKey: 'punish_prisoner',
+      titleAr: 'أسير',
+      titleEn: 'Prisoner',
+      buffSummaryAr: 'سرعة التدريب -20%',
+      buffSummaryEn: 'Training Speed -20%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'punish_mad',
+      titleAr: 'مجنون',
+      titleEn: 'Madman',
+      buffSummaryAr: 'سرعة المسيرة -15%',
+      buffSummaryEn: 'March Speed -15%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'punish_thief',
+      titleAr: 'لص',
+      titleEn: 'Thief',
+      buffSummaryAr: 'إنتاج الكاش والموارد -20%',
+      buffSummaryEn: 'Cash & Resource Production -20%',
+    ),
+    RoyalTitleSlot(
+      titleKey: 'punish_spy',
+      titleAr: 'جاسوس',
+      titleEn: 'Spy',
+      buffSummaryAr: 'سعة الحمولة والجمع -15%',
+      buffSummaryEn: 'Load & Gather Speed -15%',
+    ),
+  ];
+
+  static List<RoyalTitleSlot> mergeWithServer(List<RoyalTitleSlot> serverSlots) {
+    final Map<String, RoyalTitleSlot> byKey = <String, RoyalTitleSlot>{
+      for (final RoyalTitleSlot s in serverSlots) s.titleKey: s,
+    };
+    final List<RoyalTitleSlot> merged = <RoyalTitleSlot>[];
+    final Set<String> seen = <String>{};
+    for (final RoyalTitleSlot def in defaultSlots) {
+      seen.add(def.titleKey);
+      merged.add(byKey[def.titleKey] ?? def);
+    }
+    for (final RoyalTitleSlot extra in serverSlots) {
+      if (!seen.contains(extra.titleKey)) {
+        merged.add(extra);
+      }
+    }
+    return merged;
   }
 }

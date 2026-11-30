@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
 
 class KomPrimaryButton extends StatelessWidget {
@@ -59,7 +62,12 @@ class KomPrimaryButton extends StatelessWidget {
                 : null,
           ),
           child: InkWell(
-            onTap: onPressed,
+            onTap: onPressed == null
+                ? null
+                : () {
+                    unawaited(SoundService.play(KomSfx.click));
+                    onPressed!();
+                  },
             borderRadius: AppRadii.buttonRadius,
             child: Padding(
               padding: EdgeInsetsDirectional.symmetric(
@@ -112,7 +120,12 @@ class KomSecondaryButton extends StatelessWidget {
         : AppColors.textSecondary.withValues(alpha: 0.45);
 
     return OutlinedButton(
-      onPressed: onPressed,
+      onPressed: onPressed == null
+          ? null
+          : () {
+              unawaited(SoundService.play(KomSfx.click));
+              onPressed!();
+            },
       style: OutlinedButton.styleFrom(
         minimumSize: Size(
           isExpanded ? double.infinity : AppSpacing.minTouchTarget,
@@ -171,7 +184,12 @@ class KomAccentButton extends StatelessWidget {
         : AppColors.textSecondary.withValues(alpha: 0.45);
 
     return OutlinedButton(
-      onPressed: onPressed,
+      onPressed: onPressed == null
+          ? null
+          : () {
+              unawaited(SoundService.play(KomSfx.click));
+              onPressed!();
+            },
       style: OutlinedButton.styleFrom(
         minimumSize: Size(
           isExpanded ? double.infinity : AppSpacing.minTouchTarget,
@@ -231,7 +249,12 @@ class KomDangerButton extends StatelessWidget {
         : AppColors.textSecondary.withValues(alpha: 0.45);
 
     return OutlinedButton(
-      onPressed: onPressed,
+      onPressed: onPressed == null
+          ? null
+          : () {
+              unawaited(SoundService.play(KomSfx.click));
+              onPressed!();
+            },
       style: OutlinedButton.styleFrom(
         minimumSize: Size(
           isExpanded ? double.infinity : AppSpacing.minTouchTarget,

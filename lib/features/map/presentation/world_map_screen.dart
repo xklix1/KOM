@@ -21,10 +21,12 @@ import 'package:kom/features/heroes/application/hero_controller.dart';
 import 'package:kom/features/heroes/domain/hero_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/presentation/widgets/resource_vault_exchange_sheet.dart';
+import 'package:kom/features/map/application/capital_controller.dart';
 import 'package:kom/features/map/application/world_map_controller.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
 import 'package:kom/features/map/presentation/flame/world_map_flame_game.dart';
 import 'package:kom/features/map/presentation/widgets/coordinate_jump_sheet.dart';
+import 'package:kom/features/map/presentation/widgets/royal_capital_radial_overlay.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_hud.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_marches_drawer.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_radar_sheet.dart';
@@ -43,6 +45,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   Timer? _panDebounceTimer;
   Timer? _marchTickerTimer;
   double _scaleStartZoom = 1.0;
+  bool _showCapitalRadial = false;
 
   @override
   void initState() {
@@ -143,6 +146,20 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
 
   Future<void> _handleTileTap(TapUpDetails details) async {
     final MapCoord coord = _flameGame.screenToTileCoord(details.localPosition);
+    final WorldMapTile tappedTile =
+        ref.read(worldMapControllerProvider).tileAt(coord.x, coord.y);
+    if (coord == WorldMapConfig.exchangeCoord ||
+        tappedTile.tileType == WorldTileType.globalExchange) {
+      await ref.read(worldMapControllerProvider.notifier).jumpToCoord(
+            WorldMapConfig.exchangeCoord,
+            selectTile: true,
+          );
+      unawaited(ref.read(capitalControllerProvider.notifier).load());
+      if (mounted) {
+        setState(() => _showCapitalRadial = true);
+      }
+      return;
+    }
     ref.read(worldMapControllerProvider.notifier).selectTile(coord);
     await WorldTileDetailSheet.show(context, coord: coord);
   }
@@ -371,6 +388,17 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
               game: _flameGame,
             ),
           ),
+          if (_showCapitalRadial)
+            RoyalCapitalRadialOverlay(
+              isArabic: isArabic,
+              onDismiss: () => setState(() => _showCapitalRadial = false),
+              onOpenDetails: () => unawaited(
+                WorldTileDetailSheet.show(
+                  context,
+                  coord: WorldMapConfig.exchangeCoord,
+                ),
+              ),
+            ),
           SafeArea(
             child: Column(
               children: <Widget>[
