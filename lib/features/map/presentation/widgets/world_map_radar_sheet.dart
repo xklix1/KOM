@@ -30,7 +30,6 @@ class _WorldMapRadarSheetState extends ConsumerState<WorldMapRadarSheet> {
     WorldTileType.mineralMine,
     WorldTileType.farmland,
     WorldTileType.powerPlant,
-    WorldTileType.pveFirm,
     WorldTileType.playerHq,
   ];
 
@@ -68,8 +67,8 @@ class _WorldMapRadarSheetState extends ConsumerState<WorldMapRadarSheet> {
     setState(() {
       _isSearching = false;
       _statusMessage = isArabic
-          ? 'لم يتم العثور على هدف مطابق في هذا النطاق. جرّب تقليل المستوى أو تحريك الخريطة.'
-          : 'No matching sector found nearby. Try lowering the level or panning elsewhere.';
+          ? 'لم يتم العثور على هدف مطابق بهذا المستوى على الخريطة.'
+          : 'No matching sector found at this level on the map.';
     });
   }
 
@@ -122,8 +121,8 @@ class _WorldMapRadarSheetState extends ConsumerState<WorldMapRadarSheet> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               isArabic
-                  ? 'ابحث تلقائياً عن أقرب حقل موارد أو شركة منافسة من موقع الكاميرا الحالي.'
-                  : 'Scan nearby sectors for the closest resource node or rival firm.',
+                  ? 'ابحث تلقائياً عن أقرب معسكر متمردين أو حقل موارد بالمستوى المحدد من مقرّك.'
+                  : 'Scan the world map for the nearest sector at your selected level from your HQ.',
               style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -186,7 +185,11 @@ class _WorldMapRadarSheetState extends ConsumerState<WorldMapRadarSheet> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      isArabic ? 'الحد الأدنى للمستوى' : 'Minimum Level',
+                      _selectedType == WorldTileType.playerHq
+                          ? (isArabic
+                              ? 'الحد الأدنى للمستوى'
+                              : 'Minimum Level')
+                          : (isArabic ? 'المستوى المطلوب' : 'Target Level'),
                       style: textTheme.titleSmall,
                     ),
                   ),
@@ -208,7 +211,9 @@ class _WorldMapRadarSheetState extends ConsumerState<WorldMapRadarSheet> {
                       border: Border.all(color: AppColors.goldPrimary),
                     ),
                     child: Text(
-                      'Lv.$_minLevel+',
+                      _selectedType == WorldTileType.playerHq
+                          ? 'Lv.$_minLevel+'
+                          : 'Lv.$_minLevel',
                       style: AppTypography.tabular(
                         textTheme.titleSmall!.copyWith(
                           color: AppColors.goldBright,

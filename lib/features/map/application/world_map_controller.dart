@@ -320,7 +320,8 @@ class WorldMapController extends StateNotifier<WorldMapState> {
     int minLevel = 1,
     MapCoord? origin,
   }) async {
-    final MapCoord anchor = (origin ?? state.cameraCenter).clamped();
+    final MapCoord anchor =
+        (origin ?? state.myHqCoord ?? state.cameraCenter).clamped();
     final WorldMapRepository? repo = _repository;
 
     if (repo is SearchableWorldMapRepository) {
@@ -331,17 +332,15 @@ class WorldMapController extends StateNotifier<WorldMapState> {
           minLevel: minLevel,
           origin: anchor,
         );
-        if (remoteMatch != null) {
-          if (mounted) {
-            final Map<String, WorldMapTile> updated =
-                Map<String, WorldMapTile>.from(state.tilesByKey)
-                  ..[remoteMatch.coordKey] = remoteMatch;
-            state = state.copyWith(tilesByKey: updated, isOffline: false);
-          }
-          return remoteMatch;
+        if (remoteMatch != null && mounted) {
+          final Map<String, WorldMapTile> updated =
+              Map<String, WorldMapTile>.from(state.tilesByKey)
+                ..[remoteMatch.coordKey] = remoteMatch;
+          state = state.copyWith(tilesByKey: updated, isOffline: false);
         }
+        return remoteMatch;
       } on Object catch (_) {
-        // Fallback to local scan below if server RPC is unavailable.
+        // Fallback to local scan below only if server RPC fails.
       }
     }
 
@@ -375,7 +374,18 @@ class WorldMapController extends StateNotifier<WorldMapState> {
     WorldMapTile? best;
     double bestDist = double.infinity;
     for (final WorldMapTile tile in state.tilesByKey.values) {
-      if (tile.tileType != targetType || tile.level < minLevel) {
+      if (tile.tileType != targetType) {
+        continue;
+      }
+      if (targetType == WorldTileType.playerHq) {
+        if (tile.level < minLevel) {
+          continue;
+        }
+      } else if (tile.level != minLevel) {
+        continue;
+      }
+      if (targetType.isMine &&
+          (tile.resourceRemaining <= 0 || tile.occupyingMarchId != null)) {
         continue;
       }
       if (targetType == WorldTileType.playerHq &&

@@ -3,6 +3,8 @@ final class GameAssets {
 
   static const String nightMetropolisBg =
       'assets/images/city/night_metropolis_bg.png';
+  static const String modernCityBase =
+      'assets/images/city/modern_city_base.jpg';
 
   // Batch 1 starter & HQ buildings.
   static const String buildingParentHq =

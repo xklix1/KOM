@@ -121,6 +121,23 @@ void main() {
       expect(controller.state.tilesByKey['20_25'], isNotNull);
     });
 
+    test('WorldMapController.searchNearestTile returns null without local Lv>= fallback when server returns null', () async {
+      final _SearchableFakeMapRepo repo = _SearchableFakeMapRepo()
+        ..remoteMatch = null;
+      final WorldMapController controller = WorldMapController(repository: repo);
+      addTearDown(controller.dispose);
+
+      final WorldMapTile? result = await controller.searchNearestTile(
+        targetType: WorldTileType.rebelCamp,
+        minLevel: 1,
+        origin: const MapCoord(x: 50, y: 50),
+      );
+
+      expect(repo.lastType, WorldTileType.rebelCamp);
+      expect(repo.lastMinLevel, 1);
+      expect(result, isNull);
+    });
+
     test('PlayerProfile & BagCatalog support Anti-Spy, Attack, and Defense city buffs', () {
       final DateTime nowUtc = DateTime.utc(2026, 11, 29, 18, 0);
       final PlayerProfile profile = PlayerProfile.fromJson(<String, Object?>{

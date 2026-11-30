@@ -5,7 +5,6 @@ import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
-import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:kom/features/gear/domain/gear_models.dart';
@@ -96,15 +95,23 @@ class CommanderChamberShowcase extends StatelessWidget {
     final List<GearSlotDefinition> leftSlots = activeDefs.sublist(0, 4);
     final List<GearSlotDefinition> rightSlots = activeDefs.sublist(4, 8);
 
-    return KomPanelCard(
-      elevated: true,
-      borderColor: frame.borderColor,
-      padding: const EdgeInsetsDirectional.all(AppSpacing.md),
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 6, 10),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color(0xFF1A1610),
+            Color(0xFF100E0A),
+          ],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           if (showIdentityHeader) ...<Widget>[
-            // Royal Identity Banner
+            // Optional compact identity header when embedded outside ProfileGearScreen
           Container(
             padding: const EdgeInsetsDirectional.all(AppSpacing.xs),
             decoration: BoxDecoration(
@@ -339,62 +346,18 @@ class CommanderChamberShowcase extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           ],
 
-          // Dual Loadout Switcher (Dev 8 vs War 8) + Crystal Forge Trigger
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _LoadoutSwitchChip(
-                  key: const Key('gear_loadout_dev_btn'),
-                  icon: LucideIcons.building2,
-                  label: GearLoadout.dev.label(isArabic: isArabic),
-                  selected: activeLoadout == GearLoadout.dev,
-                  accent: AppColors.goldBright,
-                  onTap: isMutating || onSwitchLoadout == null
-                      ? null
-                      : () => onSwitchLoadout!(GearLoadout.dev),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _LoadoutSwitchChip(
-                  key: const Key('gear_loadout_war_btn'),
-                  icon: LucideIcons.swords,
-                  label: GearLoadout.war.label(isArabic: isArabic),
-                  selected: activeLoadout == GearLoadout.war,
-                  accent: AppColors.statusDanger,
-                  onTap: isMutating || onSwitchLoadout == null
-                      ? null
-                      : () => onSwitchLoadout!(GearLoadout.war),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _LoadoutSwitchChip(
-                  key: const Key('open_crystal_forge_button'),
-                  icon: LucideIcons.gem,
-                  label: isArabic ? 'الكريستال' : 'Crystals',
-                  selected: false,
-                  accent: AppColors.neonTechAccent,
-                  onTap: onOpenCrystalForge,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-
-          // Conquerors 4 + Commander Portrait + 4 (8 Active Slots) Showcase
+          // Conquerors 4 + Full-Bleed Commander Portrait (with Circular Medallions) + 4
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 SizedBox(
-                  width: 72,
+                  width: 68,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: leftSlots.map((GearSlotDefinition def) {
                       return _CompactGearTile(
                         item: _resolveItem(def),
-                        isArabic: isArabic,
                         onTap: () => onSlotTap(_resolveItem(def)),
                       );
                     }).toList(),
@@ -402,24 +365,73 @@ class CommanderChamberShowcase extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: _CommanderPortraitFrame(
-                    avatar: avatar,
-                    title: title,
-                    frame: frame,
-                    activeLoadout: activeLoadout,
-                    isArabic: isArabic,
-                    showTitleBadge: showIdentityHeader,
+                  child: Stack(
+                    children: <Widget>[
+                      Positioned.fill(
+                        child: _CommanderPortraitFrame(
+                          avatar: avatar,
+                          title: title,
+                          frame: frame,
+                          activeLoadout: activeLoadout,
+                          isArabic: isArabic,
+                          showTitleBadge: showIdentityHeader,
+                        ),
+                      ),
+                      // Top-start Crystal Forge medallion
+                      PositionedDirectional(
+                        top: 8,
+                        start: 8,
+                        child: _CircularStageMedallion(
+                          key: const Key('open_crystal_forge_button'),
+                          icon: LucideIcons.gem,
+                          tooltip: isArabic ? 'ورشة الكريستال' : 'Crystals',
+                          selected: false,
+                          accent: AppColors.neonTechAccent,
+                          onTap: onOpenCrystalForge,
+                        ),
+                      ),
+                      // Bottom-end Dev & War Loadout medallions (Conquerors style)
+                      PositionedDirectional(
+                        bottom: 10,
+                        end: 8,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            _CircularStageMedallion(
+                              key: const Key('gear_loadout_dev_btn'),
+                              icon: LucideIcons.building2,
+                              tooltip: GearLoadout.dev.label(isArabic: isArabic),
+                              selected: activeLoadout == GearLoadout.dev,
+                              accent: AppColors.goldBright,
+                              onTap: isMutating || onSwitchLoadout == null
+                                  ? null
+                                  : () => onSwitchLoadout!(GearLoadout.dev),
+                            ),
+                            const SizedBox(width: 6),
+                            _CircularStageMedallion(
+                              key: const Key('gear_loadout_war_btn'),
+                              icon: LucideIcons.swords,
+                              tooltip: GearLoadout.war.label(isArabic: isArabic),
+                              selected: activeLoadout == GearLoadout.war,
+                              accent: AppColors.statusDanger,
+                              onTap: isMutating || onSwitchLoadout == null
+                                  ? null
+                                  : () => onSwitchLoadout!(GearLoadout.war),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 6),
                 SizedBox(
-                  width: 72,
+                  width: 68,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: rightSlots.map((GearSlotDefinition def) {
                       return _CompactGearTile(
                         item: _resolveItem(def),
-                        isArabic: isArabic,
                         onTap: () => onSlotTap(_resolveItem(def)),
                       );
                     }).toList(),
@@ -551,10 +563,10 @@ class CommanderChamberShowcase extends StatelessWidget {
   }
 }
 
-class _LoadoutSwitchChip extends StatelessWidget {
-  const _LoadoutSwitchChip({
+class _CircularStageMedallion extends StatelessWidget {
+  const _CircularStageMedallion({
     required this.icon,
-    required this.label,
+    required this.tooltip,
     required this.selected,
     required this.accent,
     this.onTap,
@@ -562,53 +574,54 @@ class _LoadoutSwitchChip extends StatelessWidget {
   });
 
   final IconData icon;
-  final String label;
+  final String tooltip;
   final bool selected;
   final Color accent;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? accent.withValues(alpha: 0.22)
-          : AppColors.hudPanelDark,
-      borderRadius: AppRadii.chipRadius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.chipRadius,
-        child: Container(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 8,
-            vertical: 7,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: AppRadii.chipRadius,
-            border: Border.all(
-              color: selected
-                  ? accent
-                  : AppColors.borderGoldDark.withValues(alpha: 0.45),
-              width: selected ? 1.5 : 1.0,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(icon, size: 14, color: accent),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: selected ? accent : AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 10.5,
-                      ),
-                ),
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: selected
+                    ? <Color>[
+                        accent.withValues(alpha: 0.42),
+                        const Color(0xFF282012),
+                      ]
+                    : const <Color>[
+                        Color(0xDD2B2314),
+                        Color(0xDD14110B),
+                      ],
               ),
-            ],
+              border: Border.all(
+                color: selected ? accent : AppColors.goldPrimary,
+                width: selected ? 1.8 : 1.2,
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: selected ? accent : AppColors.goldBright,
+            ),
           ),
         ),
       ),
@@ -710,32 +723,21 @@ class _CommanderPortraitFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     return Container(
-      constraints: const BoxConstraints(minHeight: 270),
-      decoration: BoxDecoration(
-        color: AppColors.bgNightSky,
-        borderRadius: AppRadii.cardLargeRadius,
-        border: Border.all(
-          color: activeLoadout == GearLoadout.war
-              ? AppColors.statusDanger.withValues(alpha: 0.85)
-              : frame.borderColor,
-          width: 2.0,
+      constraints: const BoxConstraints(minHeight: 280),
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, -0.15),
+          radius: 0.95,
+          colors: <Color>[
+            Color(0xFF2B2418),
+            Color(0xFF14110C),
+            Color(0xFF100E0A),
+          ],
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: (activeLoadout == GearLoadout.war
-                    ? AppColors.statusDanger
-                    : frame.glowColor)
-                .withValues(alpha: 0.25),
-            blurRadius: 18,
-            spreadRadius: 1,
-          ),
-        ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
             Image.asset(
               avatar.id == 'exec_gold'
                   ? GameAssets.hudCommanderPortrait
@@ -776,75 +778,38 @@ class _CommanderPortraitFrame extends StatelessWidget {
               ),
             ),
             PositionedDirectional(
-              bottom: AppSpacing.xs,
-              start: AppSpacing.xs,
-              end: AppSpacing.xs,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: frame.borderColor.withValues(alpha: 0.24),
-                      borderRadius: AppRadii.pillRadius,
-                      border: Border.all(
-                        color: frame.borderColor.withValues(alpha: 0.85),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        ClipOval(
-                          child: Image.asset(
-                            avatar.assetPath ?? GameAssets.hudExecAvatar,
-                            width: 16,
-                            height: 16,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
-                            errorBuilder: (
-                              BuildContext _,
-                              Object _,
-                              StackTrace? _,
-                            ) =>
-                                Icon(
-                              avatar.icon,
-                              size: 13,
-                              color: avatar.accentColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            showTitleBadge
-                                ? (isArabic ? title.labelAr : title.labelEn)
-                                : (isArabic
-                                    ? (activeLoadout == GearLoadout.war
-                                        ? 'طقم الحرب'
-                                        : 'طقم التطوير')
-                                    : (activeLoadout == GearLoadout.war
-                                        ? 'War Gear'
-                                        : 'Dev Gear')),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: AppColors.goldBright,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              bottom: 10,
+              start: 8,
+              child: Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: AppRadii.pillRadius,
+                  border: Border.all(
+                    color: AppColors.goldPrimary.withValues(alpha: 0.65),
                   ),
-                ],
+                ),
+                child: Text(
+                  isArabic
+                      ? (activeLoadout == GearLoadout.war
+                          ? 'طقم الحرب'
+                          : 'طقم التطوير')
+                      : (activeLoadout == GearLoadout.war
+                          ? 'War Gear'
+                          : 'Dev Gear'),
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 10,
+                  ),
+                ),
               ),
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -852,12 +817,10 @@ class _CommanderPortraitFrame extends StatelessWidget {
 class _CompactGearTile extends StatelessWidget {
   const _CompactGearTile({
     required this.item,
-    required this.isArabic,
     required this.onTap,
   });
 
   final ExecutiveGearItem item;
-  final bool isArabic;
   final VoidCallback onTap;
 
   @override
@@ -867,142 +830,124 @@ class _CompactGearTile extends StatelessWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: 5),
-      child: Material(
-        color: AppColors.bgCityGround,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.cardRadius,
-          side: BorderSide(
-            color: item.isEquipped
-                ? rarityColor.withValues(alpha: 0.88)
-                : AppColors.borderGoldDark.withValues(alpha: 0.3),
-            width: item.isEquipped ? 1.4 : 1.0,
-          ),
-        ),
-        child: InkWell(
-          key: Key('gear_slot_${def.slotKey}'),
-          onTap: onTap,
-          borderRadius: AppRadii.cardRadius,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 4,
-              vertical: 5,
+      padding: const EdgeInsetsDirectional.only(bottom: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Material(
+            color: AppColors.bgNightSky,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(
+                color: item.isEquipped
+                    ? rarityColor
+                    : AppColors.borderGoldDark.withValues(alpha: 0.45),
+                width: item.isEquipped ? 1.6 : 1.0,
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: def.assetPath != null
-                      ? Image.asset(
-                          def.assetPath!,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                          errorBuilder:
-                              (BuildContext _, Object _, StackTrace? _) =>
-                                  Icon(def.icon, size: 20, color: rarityColor),
-                        )
-                      : Icon(def.icon, size: 20, color: rarityColor),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isArabic ? def.nameAr : def.nameEn,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.labelSmall?.copyWith(
-                    fontSize: 9,
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  'Lv ${item.level}',
-                  style: AppTypography.tabular(
-                    textTheme.labelSmall!.copyWith(
-                      fontSize: 8.5,
-                      color: item.isEquipped
-                          ? rarityColor
-                          : AppColors.textSecondary,
-                      fontWeight: FontWeight.w800,
+            child: InkWell(
+              key: Key('gear_slot_${def.slotKey}'),
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: Stack(
+                  children: <Widget>[
+                    Center(
+                      child: def.assetPath != null
+                          ? Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Image.asset(
+                                def.assetPath!,
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.medium,
+                                errorBuilder: (
+                                  BuildContext _,
+                                  Object _,
+                                  StackTrace? _,
+                                ) =>
+                                    Icon(
+                                  def.icon,
+                                  size: 26,
+                                  color: rarityColor,
+                                ),
+                              ),
+                            )
+                          : Icon(def.icon, size: 26, color: rarityColor),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                // 4 Crystal Socket Pips (Red, Blue, Green, Purple)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: CrystalColor.values.map((CrystalColor color) {
-                    final int lvl = item.socketLevelOf(color);
-                    final String? path =
-                        lvl > 0 ? CrystalCatalog.assetPath(color, lvl) : null;
-                    return Container(
-                      width: 14,
-                      height: 14,
-                      margin: const EdgeInsetsDirectional.symmetric(horizontal: 1),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: lvl > 0 && path == null
-                            ? color.color.withValues(alpha: 0.85)
-                            : AppColors.bgNightSky,
-                        borderRadius: BorderRadius.circular(3),
-                        border: Border.all(
-                          color: lvl > 0
-                              ? color.color.withValues(alpha: 0.9)
-                              : color.color.withValues(alpha: 0.3),
-                          width: 0.8,
+                    PositionedDirectional(
+                      top: 2,
+                      end: 3,
+                      child: Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${item.level}',
+                          style: AppTypography.tabular(
+                            textTheme.labelSmall!.copyWith(
+                              fontSize: 9,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
                         ),
                       ),
-                      child: lvl > 0
-                          ? Stack(
-                              alignment: Alignment.center,
-                              children: <Widget>[
-                                if (path != null)
-                                  Image.asset(
-                                    path,
-                                    width: 12,
-                                    height: 12,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (
-                                      BuildContext _,
-                                      Object _,
-                                      StackTrace? _,
-                                    ) =>
-                                        Icon(
-                                      color.icon,
-                                      size: 9,
-                                      color: color.color,
-                                    ),
-                                  ),
-                                PositionedDirectional(
-                                  bottom: 0,
-                                  end: 0,
-                                  child: Text(
-                                    '$lvl',
-                                    style: const TextStyle(
-                                      fontSize: 6.5,
-                                      height: 1,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      shadows: <Shadow>[
-                                        Shadow(
-                                          color: Colors.black,
-                                          blurRadius: 2,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : null,
-                    );
-                  }).toList(),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 3),
+          // 4 tiny crystal gems tucked directly under the square (Conquerors style)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: CrystalColor.values.map((CrystalColor color) {
+              final int lvl = item.socketLevelOf(color);
+              final String? path =
+                  lvl > 0 ? CrystalCatalog.assetPath(color, lvl) : null;
+              return Container(
+                width: 12,
+                height: 12,
+                margin: const EdgeInsetsDirectional.symmetric(horizontal: 1),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: lvl > 0 && path == null
+                      ? color.color.withValues(alpha: 0.85)
+                      : AppColors.bgNightSky,
+                  borderRadius: BorderRadius.circular(2),
+                  border: Border.all(
+                    color: lvl > 0
+                        ? color.color.withValues(alpha: 0.9)
+                        : color.color.withValues(alpha: 0.3),
+                    width: 0.7,
+                  ),
+                ),
+                child: lvl > 0 && path != null
+                    ? Image.asset(
+                        path,
+                        width: 10,
+                        height: 10,
+                        fit: BoxFit.contain,
+                        errorBuilder: (
+                          BuildContext _,
+                          Object _,
+                          StackTrace? _,
+                        ) =>
+                            Icon(color.icon, size: 8, color: color.color),
+                      )
+                    : null,
+              );
+            }).toList(),
+          ),
+        ],
       ),
     );
   }

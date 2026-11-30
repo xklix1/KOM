@@ -565,6 +565,7 @@ void main() {
           expect(find.byKey(Key('gear_slot_${def.slotKey}')), findsOneWidget);
         }
         expect(find.byKey(const Key('customize_profile_button')), findsOneWidget);
+        expect(find.byKey(const Key('profile_open_power_button')), findsOneWidget);
 
         final Finder tab1 = find.byKey(const Key('profile_section_tab_1'));
         await tester.ensureVisible(tab1);
@@ -578,7 +579,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('customize_appearance_tab_button')), findsOneWidget);
         expect(find.byKey(const Key('profile_toggle_locale_button')), findsOneWidget);
-        expect(find.byKey(const Key('profile_open_power_button')), findsOneWidget);
       },
     );
   });

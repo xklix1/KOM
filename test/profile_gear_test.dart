@@ -610,12 +610,12 @@ void main() {
     expect(find.text('-2.1%'), findsOneWidget);
     expect(find.text('+4.2%'), findsOneWidget);
 
-    expect(find.text('الساعة'), findsOneWidget);
-    expect(find.text('البدلة'), findsOneWidget);
-    expect(find.text('الهاتف'), findsOneWidget);
-    expect(find.text('السيارة'), findsOneWidget);
-    expect(find.text('المكتب'), findsOneWidget);
-    expect(find.text('الخاتم'), findsOneWidget);
+    expect(find.byKey(const Key('gear_slot_watch')), findsOneWidget);
+    expect(find.byKey(const Key('gear_slot_suit')), findsOneWidget);
+    expect(find.byKey(const Key('gear_slot_phone')), findsOneWidget);
+    expect(find.byKey(const Key('gear_slot_car')), findsOneWidget);
+    expect(find.byKey(const Key('gear_slot_office')), findsOneWidget);
+    expect(find.byKey(const Key('gear_slot_ring')), findsOneWidget);
 
     await gearRepo.close();
   });

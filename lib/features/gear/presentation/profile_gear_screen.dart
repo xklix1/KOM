@@ -1,11 +1,10 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -134,34 +133,15 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
       GoRouter.maybeOf(context)?.push('/commander-power');
     }
 
-    final List<({String labelAr, String labelEn, IconData icon})> tabs =
-        <({String labelAr, String labelEn, IconData icon})>[
-      (
-        labelAr: 'العتاد والكريستال',
-        labelEn: 'Gear & Crystals',
-        icon: LucideIcons.shield,
-      ),
-      (
-        labelAr: 'الأوسمة',
-        labelEn: 'Medals',
-        icon: LucideIcons.award,
-      ),
-      (
-        labelAr: 'المظهر والإعدادات',
-        labelEn: 'Look & Settings',
-        icon: LucideIcons.settings,
-      ),
-    ];
-
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          isArabic ? 'ملف القائد والعتاد' : 'Commander Profile',
+          isArabic ? 'Ù…Ù„Ù Ø§Ù„Ù‚Ø§Ø¦Ø¯ ÙˆØ§Ù„Ø¹ØªØ§Ø¯' : 'Commander Profile',
         ),
         actions: <Widget>[
           IconButton(
             key: const Key('profile_rankings_appbar_button'),
-            tooltip: isArabic ? 'تصنيفات السيرفر' : 'Server Rankings',
+            tooltip: isArabic ? 'ØªØµÙ†ÙŠÙØ§Øª Ø§Ù„Ø³ÙŠØ±ÙØ±' : 'Server Rankings',
             onPressed: openRankingsScreen,
             icon: const Icon(
               LucideIcons.trophy,
@@ -170,7 +150,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
             ),
           ),
           IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
+            tooltip: isArabic ? 'ØªØ­Ø¯ÙŠØ«' : 'Refresh',
             onPressed: () => _retryGear(profile),
             icon: const Icon(LucideIcons.refreshCw, size: 20),
           ),
@@ -215,7 +195,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                             const SizedBox(width: AppSpacing.xs),
                             KomSecondaryButton(
                               key: const Key('gear_retry_button'),
-                              label: isArabic ? 'إعادة المحاولة' : 'Retry',
+                              label: isArabic ? 'Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„Ù…Ø­Ø§ÙˆÙ„Ø©' : 'Retry',
                               onPressed: () => _retryGear(profile),
                             ),
                           ],
@@ -237,129 +217,16 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                         )
                       : SingleChildScrollView(
                           padding: const EdgeInsetsDirectional.fromSTEB(
-                            12,
-                            10,
-                            12,
-                            24,
+                            8,
+                            4,
+                            8,
+                            16,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               if (profile != null) ...<Widget>[
-                                _RoyalProfileHeaderCard(
-                                  profile: profile,
-                                  hqLevel: effectiveHqLevel,
-                                  allianceTag: allianceTag,
-                                  isArabic: isArabic,
-                                  onEditNameTap: openEditNameDialog,
-                                  onCustomizeTap: openCustomizeSheet,
-                                  onPowerTap: openCommanderPower,
-                                  onRankingsTap: openRankingsScreen,
-                                ),
-                                const SizedBox(height: 10),
-                                // 3 Clean Conquerors Profile Tabs
-                                Container(
-                                  padding: const EdgeInsetsDirectional.all(4),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.hudPanelDark,
-                                    borderRadius: AppRadii.cardRadius,
-                                    border: Border.all(
-                                      color: AppColors.borderGoldDark
-                                          .withValues(alpha: 0.65),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: List<Widget>.generate(
-                                      tabs.length,
-                                      (int i) {
-                                        final bool selected = _activeTab == i;
-                                        return Expanded(
-                                          child: Material(
-                                            color: Colors.transparent,
-                                            child: InkWell(
-                                              key: Key('profile_section_tab_$i'),
-                                              onTap: () =>
-                                                  setState(() => _activeTab = i),
-                                              borderRadius: AppRadii.chipRadius,
-                                              child: AnimatedContainer(
-                                                duration: const Duration(
-                                                  milliseconds: 160,
-                                                ),
-                                                padding:
-                                                    const EdgeInsetsDirectional
-                                                        .symmetric(
-                                                  vertical: 8,
-                                                  horizontal: 4,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  gradient: selected
-                                                      ? const LinearGradient(
-                                                          colors: <Color>[
-                                                            Color(0xFF423620),
-                                                            Color(0xFF282012),
-                                                          ],
-                                                        )
-                                                      : null,
-                                                  borderRadius:
-                                                      AppRadii.chipRadius,
-                                                  border: Border.all(
-                                                    color: selected
-                                                        ? AppColors.goldBright
-                                                        : Colors.transparent,
-                                                  ),
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  children: <Widget>[
-                                                    Icon(
-                                                      tabs[i].icon,
-                                                      size: 14,
-                                                      color: selected
-                                                          ? AppColors.goldBright
-                                                          : AppColors
-                                                              .textSecondary,
-                                                    ),
-                                                    const SizedBox(width: 5),
-                                                    Flexible(
-                                                      child: Text(
-                                                        isArabic
-                                                            ? tabs[i].labelAr
-                                                            : tabs[i].labelEn,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: Theme.of(context)
-                                                            .textTheme
-                                                            .labelSmall
-                                                            ?.copyWith(
-                                                              fontSize: 10.5,
-                                                              color: selected
-                                                                  ? AppColors
-                                                                      .goldBright
-                                                                  : AppColors
-                                                                      .textSecondary,
-                                                              fontWeight:
-                                                                  selected
-                                                                      ? FontWeight
-                                                                          .w800
-                                                                      : FontWeight
-                                                                          .w600,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                if (_activeTab == 0)
+                                if (_activeTab == 0) ...<Widget>[
                                   CommanderChamberShowcase(
                                     profile: profile,
                                     hqLevel: effectiveHqLevel,
@@ -398,8 +265,24 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                                         slot: item.slot,
                                       );
                                     },
-                                  )
-                                else if (_activeTab == 1)
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _ConquerorsCompactIdentityStrip(
+                                    profile: profile,
+                                    hqLevel: effectiveHqLevel,
+                                    allianceTag: allianceTag,
+                                    isArabic: isArabic,
+                                    onEditNameTap: openEditNameDialog,
+                                    onPowerTap: openCommanderPower,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _FeaturedMedalsShowcaseRow(
+                                    profile: profile,
+                                    hqLevel: effectiveHqLevel,
+                                    isArabic: isArabic,
+                                    onTap: () => setState(() => _activeTab = 1),
+                                  ),
+                                ] else if (_activeTab == 1)
                                   ProfileMedalsView(
                                     profile: profile,
                                     hqLevel: effectiveHqLevel,
@@ -419,6 +302,14 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                           ),
                         ),
                 ),
+                if (profile != null)
+                  _ConquerorsProfileBottomBar(
+                    activeTab: _activeTab,
+                    isArabic: isArabic,
+                    onSelectTab: (int tab) => setState(() => _activeTab = tab),
+                    onCustomizeTap: openCustomizeSheet,
+                    onRankingsTap: openRankingsScreen,
+                  ),
               ],
             ),
           ),
@@ -428,16 +319,14 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
   }
 }
 
-class _RoyalProfileHeaderCard extends StatelessWidget {
-  const _RoyalProfileHeaderCard({
+class _ConquerorsCompactIdentityStrip extends StatelessWidget {
+  const _ConquerorsCompactIdentityStrip({
     required this.profile,
     required this.hqLevel,
-    required this.allianceTag,
     required this.isArabic,
     required this.onEditNameTap,
-    required this.onCustomizeTap,
     required this.onPowerTap,
-    required this.onRankingsTap,
+    this.allianceTag,
   });
 
   final PlayerProfile profile;
@@ -445,236 +334,170 @@ class _RoyalProfileHeaderCard extends StatelessWidget {
   final String? allianceTag;
   final bool isArabic;
   final VoidCallback onEditNameTap;
-  final VoidCallback onCustomizeTap;
   final VoidCallback onPowerTap;
-  final VoidCallback onRankingsTap;
-
-  Future<void> _copyCode(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: profile.accountCode));
-    if (!context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'تم نسخ رقم الحساب: ${profile.accountCode}'
-                : 'Copied account code: ${profile.accountCode}',
-          ),
-        ),
-      );
-  }
 
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final ProfileAvatarOption avatar = GearCatalog.avatarById(profile.avatarId);
-    final ProfileTitleOption title = GearCatalog.titleByKey(profile.titleKey);
-    final ProfileFrameOption frame = GearCatalog.frameByKey(profile.frameKey);
     final int vipTier = profile.vipLevel.clamp(1, 15);
+    final ProfileTitleOption title = GearCatalog.titleByKey(profile.titleKey);
+    final String displayName = allianceTag != null && allianceTag!.isNotEmpty
+        ? '[$allianceTag] ${profile.displayName}'
+        : profile.displayName;
 
     return Container(
-      padding: const EdgeInsetsDirectional.all(12),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 10,
+        vertical: 8,
+      ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            frame.borderColor.withValues(alpha: 0.16),
-            const Color(0xFF141D2F),
-            const Color(0xFF0A101D),
-          ],
-        ),
-        borderRadius: AppRadii.cardLargeRadius,
+        color: const Color(0xFF191610),
+        borderRadius: AppRadii.cardRadius,
         border: Border.all(
-          color: frame.borderColor.withValues(alpha: 0.72),
-          width: 1.4,
+          color: AppColors.borderGoldDark.withValues(alpha: 0.65),
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              // Framed Portrait Thumbnail
-              Container(
-                width: 66,
-                height: 66,
-                decoration: BoxDecoration(
-                  borderRadius: AppRadii.cardRadius,
-                  border: Border.all(color: frame.borderColor, width: 2),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: frame.glowColor.withValues(alpha: 0.28),
-                      blurRadius: 12,
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      color: AppColors.hudPanelElevated,
-                    ),
-                    child: Image.asset(
-                      avatar.assetPath ?? GameAssets.hudExecAvatar,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      filterQuality: FilterQuality.medium,
-                      errorBuilder:
-                          (BuildContext _, Object _, StackTrace? _) => Icon(
-                        avatar.icon,
-                        size: 32,
-                        color: avatar.accentColor,
+              Expanded(
+                child: InkWell(
+                  key: const Key('edit_player_name_button'),
+                  onTap: onEditNameTap,
+                  borderRadius: AppRadii.chipRadius,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        LucideIcons.pencil,
+                        size: 12,
+                        color: AppColors.goldBright,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          isArabic ? title.labelAr : title.labelEn,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.goldBright,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            profile.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleMedium?.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        InkWell(
-                          key: const Key('edit_player_name_button'),
-                          onTap: onEditNameTap,
-                          borderRadius: AppRadii.chipRadius,
-                          child: const Padding(
-                            padding: EdgeInsetsDirectional.all(4),
-                            child: Icon(
-                              LucideIcons.pencil,
-                              size: 14,
-                              color: AppColors.goldBright,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      isArabic ? title.labelAr : title.labelEn,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: AppColors.goldBright,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        _HeaderPill(
-                          label: 'VIP $vipTier',
-                          color: const Color(0xFFF59E0B),
-                          filled: true,
-                        ),
-                        _HeaderPill(
-                          label: isArabic ? 'مقر $hqLevel' : 'HQ $hqLevel',
-                          color: AppColors.neonTechAccent,
-                        ),
-                        if (allianceTag != null && allianceTag!.isNotEmpty)
-                          _HeaderPill(
-                            label: '[$allianceTag]',
-                            color: AppColors.statusInfo,
-                          ),
-                        InkWell(
-                          onTap: () => _copyCode(context),
-                          borderRadius: AppRadii.chipRadius,
-                          child: Container(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.bgNightSky,
-                              borderRadius: AppRadii.chipRadius,
-                              border: Border.all(
-                                color: Colors.white12,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Text(
-                                  profile.accountCode,
-                                  style: AppTypography.tabular(
-                                    textTheme.labelSmall!.copyWith(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 10,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-                                const Icon(
-                                  LucideIcons.copy,
-                                  size: 11,
-                                  color: AppColors.goldPrimary,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 7,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.goldPrimary.withValues(alpha: 0.2),
+                  borderRadius: AppRadii.pillRadius,
+                  border: Border.all(color: AppColors.goldPrimary),
+                ),
+                child: Text(
+                  'VIP $vipTier',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 10,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Action Strip: Power Details | Rankings | Customize
+          const SizedBox(height: 6),
           Row(
             children: <Widget>[
               Expanded(
-                flex: 3,
-                child: _HeaderActionChip(
+                child: InkWell(
                   key: const Key('profile_open_power_button'),
-                  icon: LucideIcons.swords,
-                  label: isArabic ? 'القوة:' : 'Power:',
-                  valueText: NumberFormatter.full(profile.powerScore),
-                  color: const Color(0xFF38BDF8),
                   onTap: onPowerTap,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(
+                        LucideIcons.swords,
+                        size: 14,
+                        color: AppColors.goldBright,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isArabic ? 'القوة:' : 'Power:',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          NumberFormatter.full(profile.powerScore),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.tabular(
+                            textTheme.labelMedium!.copyWith(
+                              color: AppColors.goldBright,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
-              Expanded(
-                flex: 2,
-                child: _HeaderActionChip(
-                  key: const Key('profile_open_rankings_button'),
-                  icon: LucideIcons.trophy,
-                  label: isArabic ? 'التصنيف' : 'Rankings',
-                  color: AppColors.goldBright,
-                  onTap: onRankingsTap,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 2,
-                child: _HeaderActionChip(
-                  key: const Key('customize_profile_button'),
-                  icon: LucideIcons.sparkles,
-                  label: isArabic ? 'تخصيص' : 'Customize',
-                  color: const Color(0xFFA855F7),
-                  onTap: onCustomizeTap,
+              Flexible(
+                child: InkWell(
+                  key: const Key('profile_copy_account_code_button'),
+                  onTap: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: profile.accountCode),
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isArabic
+                                ? 'تم نسخ رقم الحساب: ${profile.accountCode}'
+                                : 'Copied: ${profile.accountCode}',
+                          ),
+                        ),
+                      );
+                  },
+                  child: Text(
+                    '${profile.accountCode} · ${isArabic ? 'مقر $hqLevel' : 'HQ $hqLevel'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.tabular(
+                      textTheme.labelSmall!.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -685,118 +508,239 @@ class _RoyalProfileHeaderCard extends StatelessWidget {
   }
 }
 
-class _HeaderPill extends StatelessWidget {
-  const _HeaderPill({
-    required this.label,
-    required this.color,
-    this.filled = false,
+class _FeaturedMedalsShowcaseRow extends StatelessWidget {
+  const _FeaturedMedalsShowcaseRow({
+    required this.profile,
+    required this.hqLevel,
+    required this.isArabic,
+    required this.onTap,
   });
 
-  final String label;
-  final Color color;
-  final bool filled;
+  final PlayerProfile profile;
+  final int hqLevel;
+  final bool isArabic;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: filled ? color : color.withValues(alpha: 0.14),
-        borderRadius: AppRadii.chipRadius,
-        border: Border.all(color: color.withValues(alpha: 0.7)),
+    final List<({String label, IconData icon, Color color, bool unlocked})>
+        medals = <({String label, IconData icon, Color color, bool unlocked})>[
+      (
+        label: isArabic ? 'ÙˆØ³Ø§Ù… Ø§Ù„Ø³ÙŠØ§Ø¯Ø©' : 'Sovereignty',
+        icon: LucideIcons.crown,
+        color: AppColors.goldBright,
+        unlocked: hqLevel >= 10,
       ),
-      child: Text(
-        label,
-        style: AppTypography.tabular(
-          Theme.of(context).textTheme.labelSmall!.copyWith(
-                color: filled ? AppColors.bgNightSky : color,
-                fontWeight: FontWeight.w800,
-                fontSize: 10,
+      (
+        label: isArabic ? 'ÙˆØ³Ø§Ù… Ø§Ù„ÙØªØ­' : 'Conquest',
+        icon: LucideIcons.swords,
+        color: AppColors.statusDanger,
+        unlocked: profile.maxRebelLevelDefeated >= 5,
+      ),
+      (
+        label: isArabic ? 'ÙˆØ³Ø§Ù… Ø§Ù„Ù†Ø®Ø¨Ø©' : 'Elite VIP',
+        icon: LucideIcons.award,
+        color: AppColors.neonTechAccent,
+        unlocked: profile.vipLevel >= 5,
+      ),
+    ];
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadii.cardRadius,
+      child: Container(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 12,
+          vertical: 14,
+        ),
+        decoration: BoxDecoration(
+          gradient: const RadialGradient(
+            center: Alignment.center,
+            radius: 0.9,
+            colors: <Color>[
+              Color(0xFF231D13),
+              Color(0xFF12100C),
+            ],
+          ),
+          borderRadius: AppRadii.cardRadius,
+          border: Border.all(
+            color: AppColors.borderGoldDark.withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: medals.map((m) {
+            return Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: <Color>[
+                          (m.unlocked ? m.color : AppColors.textSecondary)
+                              .withValues(alpha: 0.28),
+                          const Color(0xFF0E0C09),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: m.unlocked
+                            ? m.color
+                            : AppColors.borderGoldDark.withValues(alpha: 0.4),
+                        width: m.unlocked ? 1.8 : 1.0,
+                      ),
+                    ),
+                    child: Icon(
+                      m.icon,
+                      size: 28,
+                      color: m.unlocked
+                          ? m.color
+                          : AppColors.textSecondary.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    m.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: m.unlocked
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 10,
+                        ),
+                  ),
+                ],
               ),
+            );
+          }).toList(),
         ),
       ),
     );
   }
 }
 
-class _HeaderActionChip extends StatelessWidget {
-  const _HeaderActionChip({
+class _ConquerorsProfileBottomBar extends StatelessWidget {
+  const _ConquerorsProfileBottomBar({
+    required this.activeTab,
+    required this.isArabic,
+    required this.onSelectTab,
+    required this.onCustomizeTap,
+    required this.onRankingsTap,
+  });
+
+  final int activeTab;
+  final bool isArabic;
+  final void Function(int) onSelectTab;
+  final VoidCallback onCustomizeTap;
+  final VoidCallback onRankingsTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 8, 8),
+      decoration: const BoxDecoration(
+        color: Color(0xFF14110B),
+        border: Border(
+          top: BorderSide(color: AppColors.borderGoldDark, width: 1),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _BottomBarAction(
+              key: const Key('profile_section_tab_0'),
+              icon: LucideIcons.shield,
+              label: isArabic ? 'Ø§Ù„Ø¹ØªØ§Ø¯' : 'Gear',
+              selected: activeTab == 0,
+              onTap: () => onSelectTab(0),
+            ),
+          ),
+          Expanded(
+            child: _BottomBarAction(
+              key: const Key('profile_section_tab_1'),
+              icon: LucideIcons.award,
+              label: isArabic ? 'Ø§Ù„Ø£ÙˆØ³Ù…Ø©' : 'Medals',
+              selected: activeTab == 1,
+              onTap: () => onSelectTab(1),
+            ),
+          ),
+          Expanded(
+            child: _BottomBarAction(
+              key: const Key('customize_profile_button'),
+              icon: LucideIcons.sparkles,
+              label: isArabic ? 'Ø§Ù„ØªØ®ØµÙŠØµ' : 'Customize',
+              selected: false,
+              onTap: onCustomizeTap,
+            ),
+          ),
+          Expanded(
+            child: _BottomBarAction(
+              key: const Key('profile_open_rankings_button'),
+              icon: LucideIcons.trophy,
+              label: isArabic ? 'Ø§Ù„ØªØ±ØªÙŠØ¨' : 'Rankings',
+              selected: false,
+              onTap: onRankingsTap,
+            ),
+          ),
+          Expanded(
+            child: _BottomBarAction(
+              key: const Key('profile_section_tab_2'),
+              icon: LucideIcons.settings,
+              label: isArabic ? 'Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª' : 'Settings',
+              selected: activeTab == 2,
+              onTap: () => onSelectTab(2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomBarAction extends StatelessWidget {
+  const _BottomBarAction({
     required this.icon,
     required this.label,
-    this.valueText,
-    required this.color,
+    required this.selected,
     required this.onTap,
     super.key,
   });
 
   final IconData icon;
   final String label;
-  final String? valueText;
-  final Color color;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color.withValues(alpha: 0.12),
+    final Color color = selected ? AppColors.goldBright : AppColors.textSecondary;
+    return InkWell(
+      onTap: onTap,
       borderRadius: AppRadii.chipRadius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.chipRadius,
-        child: Container(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 8,
-            vertical: 7,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: AppRadii.chipRadius,
-            border: Border.all(color: color.withValues(alpha: 0.55)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 4),
-              if (valueText != null) ...<Widget>[
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10,
-                      ),
-                ),
-                const SizedBox(width: 3),
-                Flexible(
-                  child: Text(
-                    valueText!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.tabular(
-                      Theme.of(context).textTheme.labelSmall!.copyWith(
-                            color: AppColors.goldBright,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 10.5,
-                          ),
-                    ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 20, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontSize: 10,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
-                ),
-              ] else
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 10.5,
-                        ),
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

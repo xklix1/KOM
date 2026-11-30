@@ -547,11 +547,11 @@ void main() {
 
         await tester.tap(find.byKey(const Key('radar_type_oil_well')));
         await tester.pump();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
           await tester.tap(find.byKey(const Key('radar_level_plus')));
           await tester.pump();
         }
-        expect(find.text('Lv.5+'), findsOneWidget);
+        expect(find.text('Lv.6'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('radar_search_confirm_button')));
         await tester.pump();

@@ -111,6 +111,10 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
     final CityOperatingTotals cityTotals =
         hqState.cityOperatingTotalsAt(serverNowUtc);
 
+    final List<BuildingDefinition> stage1to10 = BuildingCatalog
+        .expansionBuildings
+        .where((BuildingDefinition b) => b.requiredHqLevel <= 10)
+        .toList();
     final List<BuildingDefinition> stage11to15 = BuildingCatalog
         .expansionBuildings
         .where((BuildingDefinition b) => b.tier == 3)
@@ -151,8 +155,8 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                   Expanded(
                     child: Text(
                       isArabic
-                          ? 'منشآت الإمبراطورية (33 منشأة)'
-                          : 'Empire Facilities (33 Projects)',
+                          ? 'البنك ومنشآت المدينة'
+                          : 'Bank & City Facilities',
                       style: textTheme.titleLarge,
                     ),
                   ),
@@ -486,6 +490,29 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                       const SizedBox(height: AppSpacing.xs),
                     ],
                     const SizedBox(height: AppSpacing.md),
+                    if (stage1to10.isNotEmpty)
+                      _StageGroupSection(
+                        stageTitle: isArabic
+                            ? 'البنك ومنشآت البداية (HQ 1–10)'
+                            : 'Bank & Starter Facilities (HQ 1–10)',
+                        items: stage1to10,
+                        hqState: hqState,
+                        playerCash: playerCash,
+                        playerResources: playerResources,
+                        bonuses: bonuses,
+                        isArabic: isArabic,
+                        onConstructTap: (BuildingDefinition def) {
+                          unawaited(
+                            ref
+                                .read(hqControllerProvider.notifier)
+                                .constructBuilding(def),
+                          );
+                        },
+                        onSelectBuilt: (PlayerBuilding built) {
+                          Navigator.of(context).pop();
+                          widget.onSelectBuilding(built);
+                        },
+                      ),
                     _StageGroupSection(
                       stageTitle: isArabic
                           ? 'المشاريع التوسعية: مرحلة 11–15'

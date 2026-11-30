@@ -643,12 +643,7 @@ void main() {
     expect(find.text('الخريطة'), findsOneWidget);
 
     expect(find.byKey(const Key('building_node_parent_hq')), findsOneWidget);
-    expect(find.byKey(const Key('building_node_kiosk')), findsOneWidget);
-    expect(find.byKey(const Key('building_node_coffee_cart')), findsOneWidget);
     expect(find.byKey(const Key('building_node_farm')), findsOneWidget);
-    expect(find.byKey(const Key('building_node_supermarket')), findsOneWidget);
-    expect(find.byKey(const Key('building_node_software_company')), findsOneWidget);
-    expect(find.byKey(const Key('building_node_shipping_company')), findsOneWidget);
 
     await repo.disposeTest();
   });
@@ -657,13 +652,21 @@ void main() {
     WidgetTester tester,
   ) async {
     final _FakeHqRepository repo = _FakeHqRepository(initialParentHqLevel: 1);
+    repo.buildings.add(
+      const PlayerBuilding(
+        id: 'id-storage',
+        userId: 'player-1',
+        buildingKey: 'storage',
+        level: 1,
+      ),
+    );
     final ServerTimeSync timeSync = ServerTimeSync();
 
     await tester.pumpWidget(_buildHqHarness(repo: repo, serverTimeSync: timeSync));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.byKey(const Key('building_node_kiosk')));
+    await tester.tap(find.byKey(const Key('building_node_storage')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('radial_action_upgrade')), findsOneWidget);
@@ -975,8 +978,13 @@ void main() {
       for (final BuildingDefinition def
           in BuildingCatalog.expansionBuildings) {
         expect(def.isExpansion, isTrue);
-        expect(def.requiredHqLevel, inInclusiveRange(11, 30));
-        expect(def.tier, inInclusiveRange(3, 6));
+        if (def.buildingKey == 'corporate_bank') {
+          expect(def.requiredHqLevel, 1);
+          expect(def.tier, 1);
+        } else {
+          expect(def.requiredHqLevel, inInclusiveRange(11, 30));
+          expect(def.tier, inInclusiveRange(3, 6));
+        }
       }
     },
   );
@@ -1297,7 +1305,7 @@ void main() {
       );
       final _FakeHqRepository repo = _FakeHqRepository(initialParentHqLevel: 6);
       repo.buildings = repo.buildings.map((PlayerBuilding b) {
-        if (b.buildingKey == 'kiosk') {
+        if (b.buildingKey == 'corporate_bank') {
           return b.copyWith(
             workersCount: 2,
             supplySecondsRemaining: 21600,
@@ -1312,6 +1320,17 @@ void main() {
           userId: 'player-1',
           buildingKey: 'storage',
           level: 2,
+        ),
+      );
+      repo.buildings.add(
+        PlayerBuilding(
+          id: 'id-corporate_bank',
+          userId: 'player-1',
+          buildingKey: 'corporate_bank',
+          level: 1,
+          workersCount: 2,
+          supplySecondsRemaining: 21600,
+          lastCollectedAt: fakeDeviceUtc.subtract(const Duration(hours: 2)),
         ),
       );
 
@@ -1335,12 +1354,24 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Kiosk (revenue project) shows both Upgrade and Operations tabs.
-      await tester.tap(find.byKey(const Key('building_node_kiosk')));
+      // Bank (revenue building) shows both Upgrade and Operations tabs.
+      await tester.tap(find.byKey(const Key('dock_projects_button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byKey(const Key('radial_action_upgrade')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('radial_action_upgrade')));
+      final Finder sheetList = find.descendant(
+        of: find.byType(ProjectsQuickSheet),
+        matching: find.byType(Scrollable),
+      );
+      final Finder bankItem = find.byKey(
+        const Key('active_building_corporate_bank'),
+      );
+      await tester.scrollUntilVisible(
+        bankItem,
+        240,
+        scrollable: sheetList,
+      );
+      await tester.ensureVisible(bankItem);
+      await tester.tap(bankItem);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -1356,10 +1387,6 @@ void main() {
       );
       expect(find.byKey(const Key('hire_1_worker_button')), findsOneWidget);
       expect(find.byKey(const Key('restock_6h_button')), findsOneWidget);
-      expect(
-        find.text('الامتياز التجاري (+10% قوة التسعير)'),
-        findsOneWidget,
-      );
 
       final Completer<UpgradeRpcResult> completer =
           Completer<UpgradeRpcResult>();
@@ -1372,7 +1399,7 @@ void main() {
       await tester.pump();
 
       expect(repo.lastOperatingAction, 'hire_building_workers');
-      expect(repo.lastOperatingBuildingKey, 'kiosk');
+      expect(repo.lastOperatingBuildingKey, 'corporate_bank');
       expect(repo.lastHireCount, 1);
       expect(repo.lastOperatingIdempotencyKey, isNotNull);
       expect(
@@ -1394,7 +1421,7 @@ void main() {
         powerScore: 1450,
       );
       repo.buildings = repo.buildings.map((PlayerBuilding b) {
-        if (b.buildingKey == 'kiosk') {
+        if (b.buildingKey == 'corporate_bank') {
           return b.copyWith(
             workersCount: 3,
             lastCollectedAt: fakeDeviceUtc,
@@ -1659,14 +1686,22 @@ void main() {
         ),
       );
 
+      repo.buildings.add(
+        const PlayerBuilding(
+          id: 'id-storage',
+          userId: 'player-1',
+          buildingKey: 'storage',
+          level: 1,
+        ),
+      );
       await tester.pumpWidget(
         _buildHqHarness(repo: repo, serverTimeSync: timeSync),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // Non-factory kiosk keeps 2 tabs and hides Export tab.
-      await tester.tap(find.byKey(const Key('building_node_kiosk')));
+      // Non-factory storage keeps 1/2 tabs and hides Export tab.
+      await tester.tap(find.byKey(const Key('building_node_storage')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('radial_action_upgrade')), findsOneWidget);
@@ -1674,7 +1709,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('building_tab_upgrade')), findsOneWidget);
-      expect(find.byKey(const Key('building_tab_operations')), findsOneWidget);
       expect(find.byKey(const Key('building_tab_industrial')), findsNothing);
       await tester.tapAt(const Offset(10, 10));
       await tester.pump();
@@ -2024,14 +2058,22 @@ void main() {
         ),
       );
 
+      repo.buildings.add(
+        const PlayerBuilding(
+          id: 'id-storage',
+          userId: 'player-1',
+          buildingKey: 'storage',
+          level: 1,
+        ),
+      );
       await tester.pumpWidget(
         _buildHqHarness(repo: repo, serverTimeSync: timeSync),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // Regular project kiosk must NOT show Mega Hub tab.
-      await tester.tap(find.byKey(const Key('building_node_kiosk')));
+      // Regular building storage must NOT show Mega Hub tab.
+      await tester.tap(find.byKey(const Key('building_node_storage')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('radial_action_upgrade')), findsOneWidget);

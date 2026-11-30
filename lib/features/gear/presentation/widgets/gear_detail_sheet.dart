@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
-import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/gear/application/gear_controller.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:kom/features/gear/domain/gear_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class GearDetailSheet extends ConsumerWidget {
+class GearDetailSheet extends ConsumerStatefulWidget {
   const GearDetailSheet({
     required this.slot,
     super.key,
@@ -30,10 +29,25 @@ class GearDetailSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GearDetailSheet> createState() => _GearDetailSheetState();
+}
+
+class _GearDetailSheetState extends ConsumerState<GearDetailSheet> {
+  late GearSlot _activeSlot;
+  CrystalColor? _pickerColor;
+  bool _pickerShowAll = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeSlot = widget.slot;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final GearState gearState = ref.watch(gearControllerProvider);
-    final GearSlotDefinition def = GearCatalog.bySlot(slot);
-    final ExecutiveGearItem item = gearState.itemBySlot(slot) ??
+    final GearSlotDefinition def = GearCatalog.bySlot(_activeSlot);
+    final ExecutiveGearItem item = gearState.itemBySlot(_activeSlot) ??
         ExecutiveGearItem.fromDefinition(
           userId: gearState.profile?.id ?? '',
           def: def,
@@ -47,18 +61,20 @@ class GearDetailSheet extends ConsumerWidget {
     final int playerCash = gearState.profile?.cash ?? 0;
     final bool hasEnoughCash = playerCash >= upgradeCost;
     final bool isMutatingThis =
-        gearState.isMutating && gearState.mutatingSlot == slot;
+        gearState.isMutating && gearState.mutatingSlot == _activeSlot;
 
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        padding: AppSpacing.pagePadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(
-              child: Container(
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.84,
+        minChildSize: 0.55,
+        maxChildSize: 0.94,
+        builder: (BuildContext _, ScrollController scrollController) {
+          return Column(
+            children: <Widget>[
+              const SizedBox(height: 8),
+              Container(
                 width: 44,
                 height: 4,
                 decoration: const BoxDecoration(
@@ -66,618 +82,914 @@ class GearDetailSheet extends ConsumerWidget {
                   borderRadius: AppRadii.pillRadius,
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 64,
-                  height: 64,
-                  padding: const EdgeInsetsDirectional.all(6),
-                  decoration: BoxDecoration(
-                    color: AppColors.bgNightSky,
-                    borderRadius: AppRadii.cardRadius,
-                    border: Border.all(color: rarityColor, width: 1.5),
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: rarityColor.withValues(alpha: 0.24),
-                        blurRadius: 12,
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 8),
+                child: Row(
+                  children: <Widget>[
+                    if (_pickerColor != null)
+                      IconButton(
+                        tooltip: isArabic ? 'رجوع' : 'Back',
+                        onPressed: () => setState(() => _pickerColor = null),
+                        icon: const Icon(
+                          LucideIcons.arrowRight,
+                          color: AppColors.goldBright,
+                        ),
+                      )
+                    else
+                      const Icon(
+                        LucideIcons.shield,
+                        size: 20,
+                        color: AppColors.goldBright,
                       ),
-                    ],
-                  ),
-                  child: def.assetPath != null
-                      ? Image.asset(
-                          def.assetPath!,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                          errorBuilder: (
-                            BuildContext _,
-                            Object _,
-                            StackTrace? _,
-                          ) =>
-                              Icon(def.icon, color: rarityColor, size: 28),
-                        )
-                      : Icon(def.icon, color: rarityColor, size: 30),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        isArabic ? def.nameAr : def.nameEn,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleLarge,
-                      ),
-                      Text(
-                        isArabic
-                            ? '${GearCatalog.rarityLabel(item.rarity, isArabic: true)} — المستوى ${item.level} / ${GearCatalog.maxGearLevel}'
-                            : '${GearCatalog.rarityLabel(item.rarity, isArabic: false)} — Lv ${item.level} / ${GearCatalog.maxGearLevel}',
-                        style: AppTypography.tabular(
-                          textTheme.labelMedium!.copyWith(color: rarityColor),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _pickerColor != null
+                            ? (isArabic ? 'استبدال الكريستال' : 'Swap Crystal')
+                            : (isArabic ? 'تغيير المعدات' : 'Executive Gear'),
+                        style: textTheme.titleLarge?.copyWith(
+                          color: AppColors.goldBright,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: isArabic ? 'إغلاق' : 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(LucideIcons.x),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              isArabic ? def.roleAr : def.roleEn,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // Linked Stat Bonuses (Dev + War)
-            KomPanelCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    isArabic ? 'التأثيرات المرتبطة' : 'Linked Stat Bonuses',
-                    style: textTheme.titleSmall?.copyWith(
-                      color: AppColors.goldBright,
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  if (item.buildSpeedBonusBps > 0 || def.baseSpeedBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.hammer,
-                      color: AppColors.neonTechAccent,
-                      label: isArabic ? 'تسريع البناء' : 'Build Speed',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.buildSpeedBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.speedBpsAt(nextLevel))}',
-                    ),
-                  if (item.costReductionBps > 0 || def.baseCostReductionBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.percent,
-                      color: AppColors.statusSuccess,
-                      label: isArabic ? 'تقليل التكلفة' : 'Cost Reduction',
-                      currentValue:
-                          '-${GearBonusSummary.formatPercentFromBps(item.costReductionBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '-${GearBonusSummary.formatPercentFromBps(def.costReductionBpsAt(nextLevel))}',
-                    ),
-                  if (item.profitBonusBps > 0 || def.baseProfitBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.trendingUp,
-                      color: AppColors.goldBright,
-                      label: isArabic ? 'تعزيز الأرباح' : 'Profit Boost',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.profitBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.profitBpsAt(nextLevel))}',
-                    ),
-                  if (item.researchSpeedBps > 0 || def.baseResearchSpeedBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.cpu,
-                      color: AppColors.neonTechAccent,
-                      label: isArabic ? 'سرعة الأبحاث' : 'Research Speed',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.researchSpeedBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.researchSpeedBpsAt(nextLevel))}',
-                    ),
-                  if (item.gatherSpeedBps > 0 || def.baseGatherSpeedBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.pickaxe,
-                      color: AppColors.statusSuccess,
-                      label: isArabic ? 'سرعة الجمع' : 'Gather Speed',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.gatherSpeedBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.gatherSpeedBpsAt(nextLevel))}',
-                    ),
-                  if (item.attackBonusBps > 0 || def.baseAttackBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.swords,
-                      color: AppColors.statusDanger,
-                      label: isArabic ? 'هجوم القوات' : 'Attack Bonus',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.attackBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.attackBpsAt(nextLevel))}',
-                    ),
-                  if (item.defenseBonusBps > 0 || def.baseDefenseBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.shield,
-                      color: AppColors.statusInfo,
-                      label: isArabic ? 'دفاع القوات' : 'Defense Bonus',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.defenseBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.defenseBpsAt(nextLevel))}',
-                    ),
-                  if (item.vitalityBonusBps > 0 || def.baseVitalityBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.heartPulse,
-                      color: AppColors.statusSuccess,
-                      label: isArabic ? 'حيوية القوات' : 'Vitality Bonus',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.vitalityBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.vitalityBpsAt(nextLevel))}',
-                    ),
-                  if (item.speedBonusBps > 0 || def.baseCombatSpeedBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.zap,
-                      color: AppColors.goldBright,
-                      label: isArabic ? 'السرعة القتالية' : 'Combat Speed',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.speedBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.combatSpeedBpsAt(nextLevel))}',
-                    ),
-                  if (item.evasionBonusBps > 0 || def.baseEvasionBps > 0)
-                    _StatDeltaRow(
-                      icon: LucideIcons.wind,
-                      color: const Color(0xFFA855F7),
-                      label: isArabic ? 'التفادي القتالي' : 'Combat Evasion',
-                      currentValue:
-                          '+${GearBonusSummary.formatPercentFromBps(item.evasionBonusBps)}',
-                      nextValue: item.isMaxLevel
-                          ? null
-                          : '+${GearBonusSummary.formatPercentFromBps(def.evasionBpsAt(nextLevel))}',
-                    ),
-                  _StatDeltaRow(
-                    icon: LucideIcons.shield,
-                    color: AppColors.goldPrimary,
-                    label: isArabic ? 'القوة المضافة' : 'Power Bonus',
-                    currentValue: '+${NumberFormatter.full(item.powerBonus)}',
-                    nextValue: item.isMaxLevel
-                        ? null
-                        : '+${NumberFormatter.full(def.powerAt(nextLevel))}',
-                  ),
-                  if (!item.isMaxLevel) ...<Widget>[
-                    const Divider(),
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          LucideIcons.coins,
-                          size: 16,
-                          color: hasEnoughCash
-                              ? AppColors.goldBright
-                              : AppColors.statusDanger,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            isArabic ? 'تكلفة التطوير (كاش)' : 'Upgrade Cost',
-                            style: textTheme.bodyMedium,
-                          ),
-                        ),
-                        Text(
-                          NumberFormatter.full(upgradeCost),
-                          style: AppTypography.tabular(
-                            textTheme.labelLarge!.copyWith(
-                              color: hasEnoughCash
-                                  ? AppColors.goldBright
-                                  : AppColors.statusDanger,
-                            ),
-                          ),
-                        ),
-                      ],
+                    IconButton(
+                      tooltip: isArabic ? 'إغلاق' : 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(LucideIcons.x),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // 4 Crystal Sockets Section
-            KomPanelCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      const Icon(LucideIcons.gem, size: 16, color: AppColors.goldBright),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          isArabic
-                              ? 'منافذ الكريستال (4 منافذ — فك وتركيب مجاني)'
-                              : 'Crystal Sockets (4 Slots — Free Swap)',
-                          style: textTheme.titleSmall?.copyWith(
-                            color: AppColors.goldBright,
-                          ),
+              const Divider(height: 1, color: AppColors.borderGoldDark),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: AppSpacing.pagePadding,
+                  child: _pickerColor != null
+                      ? _buildCrystalPickerView(
+                          context,
+                          gearState: gearState,
+                          isArabic: isArabic,
+                          textTheme: textTheme,
+                        )
+                      : _buildGearInspectionView(
+                          context,
+                          gearState: gearState,
+                          def: def,
+                          item: item,
+                          isArabic: isArabic,
+                          textTheme: textTheme,
+                          rarityColor: rarityColor,
+                          nextLevel: nextLevel,
+                          upgradeCost: upgradeCost,
+                          hasEnoughCash: hasEnoughCash,
+                          isMutatingThis: isMutatingThis,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    key: const Key('gear_crystal_slots_overview'),
-                    children: CrystalColor.values.map((CrystalColor c) {
-                      final int lvl = item.socketLevelOf(c);
-                      final String? asset =
-                          CrystalCatalog.assetPath(c, lvl > 0 ? lvl : 1);
-                      return Expanded(
-                        child: Container(
-                          margin: const EdgeInsetsDirectional.symmetric(
-                            horizontal: 2,
-                          ),
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            vertical: 6,
-                            horizontal: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: lvl > 0
-                                ? c.color.withValues(alpha: 0.16)
-                                : AppColors.bgCityGround,
-                            borderRadius: AppRadii.chipRadius,
-                            border: Border.all(
-                              color: lvl > 0
-                                  ? c.color
-                                  : AppColors.borderGoldDark
-                                      .withValues(alpha: 0.35),
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              if (asset != null)
-                                Opacity(
-                                  opacity: lvl > 0 ? 1.0 : 0.3,
-                                  child: Image.asset(
-                                    asset,
-                                    width: 22,
-                                    height: 22,
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (
-                                      BuildContext _,
-                                      Object _,
-                                      StackTrace? _,
-                                    ) =>
-                                        Icon(c.icon, size: 16, color: c.color),
-                                  ),
-                                )
-                              else
-                                Icon(c.icon, size: 16, color: c.color),
-                              const SizedBox(height: 2),
-                              Text(
-                                lvl > 0
-                                    ? 'Lv.$lvl'
-                                    : (isArabic ? 'فارغ' : 'Empty'),
-                                style: textTheme.labelSmall?.copyWith(
-                                  fontSize: 10,
-                                  color: lvl > 0
-                                      ? c.color
-                                      : AppColors.textSecondary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final CrystalColor color in CrystalColor.values)
-                    _GearCrystalSocketTile(
-                      key: Key('gear_socket_${color.key}'),
-                      slot: slot,
-                      color: color,
-                      socketedLevel: item.socketLevelOf(color),
-                      gearState: gearState,
-                      isArabic: isArabic,
-                    ),
-                ],
-              ),
-            ),
-
-            if (gearState.errorMessage != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                gearState.errorMessage!,
-                style: textTheme.labelMedium?.copyWith(
-                  color: AppColors.statusDanger,
                 ),
               ),
             ],
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: KomSecondaryButton(
-                    key: const Key('toggle_equip_gear_button'),
-                    label: item.isEquipped
-                        ? (isArabic ? 'إلغاء التجهيز' : 'Unequip')
-                        : (isArabic ? 'تجهيز' : 'Equip'),
-                    icon: item.isEquipped
-                        ? LucideIcons.x
-                        : LucideIcons.circleCheck,
-                    isExpanded: true,
-                    onPressed: gearState.isMutating
-                        ? null
-                        : () => ref
-                            .read(gearControllerProvider.notifier)
-                            .toggleEquipped(slot, !item.isEquipped),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: KomPrimaryButton(
-                    key: const Key('upgrade_gear_button'),
-                    label: item.isMaxLevel
-                        ? (isArabic ? 'المستوى الأقصى' : 'Max Level')
-                        : (isMutatingThis
-                            ? (isArabic ? 'جارٍ التأكيد...' : 'Upgrading...')
-                            : (isArabic
-                                ? 'تطوير للمستوى $nextLevel'
-                                : 'Upgrade Lv $nextLevel')),
-                    icon: item.isMaxLevel ? null : LucideIcons.arrowUpRight,
-                    isExpanded: true,
-                    onPressed: (!item.isMaxLevel &&
-                            hasEnoughCash &&
-                            !gearState.isMutating)
-                        ? () => ref
-                            .read(gearControllerProvider.notifier)
-                            .upgradeGear(slot)
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
-}
 
-class _GearCrystalSocketTile extends ConsumerWidget {
-  const _GearCrystalSocketTile({
-    required this.slot,
-    required this.color,
-    required this.socketedLevel,
-    required this.gearState,
-    required this.isArabic,
-    super.key,
-  });
-
-  final GearSlot slot;
-  final CrystalColor color;
-  final int socketedLevel;
-  final GearState gearState;
-  final bool isArabic;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-    final List<int> ownedLevels = <int>[
-      for (int lvl = 1; lvl <= CrystalCatalog.maxLevel; lvl++)
-        if (gearState.crystalCount(color, lvl) > 0) lvl,
+  Widget _buildGearInspectionView(
+    BuildContext context, {
+    required GearState gearState,
+    required GearSlotDefinition def,
+    required ExecutiveGearItem item,
+    required bool isArabic,
+    required TextTheme textTheme,
+    required Color rarityColor,
+    required int nextLevel,
+    required int upgradeCost,
+    required bool hasEnoughCash,
+    required bool isMutatingThis,
+  }) {
+    final List<({String label, String current, String? next})> statRows =
+        <({String label, String current, String? next})>[
+      if (item.buildSpeedBonusBps > 0 || def.baseSpeedBps > 0)
+        (
+          label: isArabic ? 'تسريع البناء' : 'Build Speed',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.buildSpeedBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.speedBpsAt(nextLevel))}',
+        ),
+      if (item.profitBonusBps > 0 || def.baseProfitBps > 0)
+        (
+          label: isArabic ? 'نمو الأرباح' : 'Profit Boost',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.profitBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.profitBpsAt(nextLevel))}',
+        ),
+      if (item.attackBonusBps > 0 || def.baseAttackBps > 0)
+        (
+          label: isArabic ? 'قوة الهجوم' : 'Attack Power',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.attackBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.attackBpsAt(nextLevel))}',
+        ),
+      if (item.defenseBonusBps > 0 || def.baseDefenseBps > 0)
+        (
+          label: isArabic ? 'صلابة الدفاع' : 'Defense Armor',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.defenseBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.defenseBpsAt(nextLevel))}',
+        ),
+      if (item.vitalityBonusBps > 0 || def.baseVitalityBps > 0)
+        (
+          label: isArabic ? 'الحيوية والقدرة' : 'Combat Vitality',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.vitalityBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.vitalityBpsAt(nextLevel))}',
+        ),
+      if (item.speedBonusBps > 0 || def.baseCombatSpeedBps > 0)
+        (
+          label: isArabic ? 'سرعة القتال' : 'Combat Speed',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.speedBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.combatSpeedBpsAt(nextLevel))}',
+        ),
+      if (item.evasionBonusBps > 0 || def.baseEvasionBps > 0)
+        (
+          label: isArabic ? 'التفادي القتالي' : 'Combat Evasion',
+          current:
+              '+${GearBonusSummary.formatPercentFromBps(item.evasionBonusBps)}',
+          next: item.isMaxLevel
+              ? null
+              : '+${GearBonusSummary.formatPercentFromBps(def.evasionBpsAt(nextLevel))}',
+        ),
+      (
+        label: isArabic ? 'القوة المضافة' : 'Power Bonus',
+        current: '+${NumberFormatter.full(item.powerBonus)}',
+        next: item.isMaxLevel
+            ? null
+            : '+${NumberFormatter.full(def.powerAt(nextLevel))}',
+      ),
     ];
 
-    return Container(
-      margin: const EdgeInsetsDirectional.only(bottom: 8),
-      padding: const EdgeInsetsDirectional.all(8),
-      decoration: BoxDecoration(
-        color: AppColors.bgCityGround,
-        borderRadius: AppRadii.chipRadius,
-        border: Border.all(
-          color: socketedLevel > 0
-              ? color.color.withValues(alpha: 0.75)
-              : AppColors.borderGoldDark.withValues(alpha: 0.35),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Builder(
-                builder: (BuildContext _) {
-                  final String? crystalImg = CrystalCatalog.assetPath(
-                    color,
-                    socketedLevel > 0 ? socketedLevel : 1,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Top Horizontal Gear Slot Strip (4 slots per row style)
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: GearSlot.values.length,
+            separatorBuilder: (BuildContext _, int _) =>
+                const SizedBox(width: 8),
+            itemBuilder: (BuildContext _, int index) {
+              final GearSlot s = GearSlot.values[index];
+              final GearSlotDefinition sDef = GearCatalog.bySlot(s);
+              final ExecutiveGearItem sItem = gearState.itemBySlot(s) ??
+                  ExecutiveGearItem.fromDefinition(
+                    userId: gearState.profile?.id ?? '',
+                    def: sDef,
                   );
-                  if (crystalImg == null) {
-                    return Icon(color.icon, size: 15, color: color.color);
-                  }
-                  return Opacity(
-                    opacity: socketedLevel > 0 ? 1.0 : 0.45,
-                    child: Image.asset(
-                      crystalImg,
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                      errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                          Icon(color.icon, size: 15, color: color.color),
+              final bool selected = s == _activeSlot;
+              final Color sRarity = GearCatalog.rarityColor(sItem.rarity);
+              return InkWell(
+                onTap: () => setState(() {
+                  _activeSlot = s;
+                  _pickerColor = null;
+                }),
+                borderRadius: AppRadii.chipRadius,
+                child: SizedBox(
+                  width: 68,
+                  child: Column(
+                    children: <Widget>[
+                      Container(
+                        width: 64,
+                        height: 64,
+                        padding: const EdgeInsetsDirectional.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.bgNightSky,
+                          borderRadius: AppRadii.chipRadius,
+                          border: Border.all(
+                            color: selected ? AppColors.goldBright : sRarity,
+                            width: selected ? 2.0 : 1.1,
+                          ),
+                          boxShadow: selected
+                              ? <BoxShadow>[
+                                  BoxShadow(
+                                    color: AppColors.goldBright
+                                        .withValues(alpha: 0.25),
+                                    blurRadius: 8,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Stack(
+                          children: <Widget>[
+                            Center(
+                              child: sDef.assetPath != null
+                                  ? Image.asset(
+                                      sDef.assetPath!,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (
+                                        BuildContext _,
+                                        Object _,
+                                        StackTrace? _,
+                                      ) =>
+                                          Icon(sDef.icon, color: sRarity),
+                                    )
+                                  : Icon(sDef.icon, color: sRarity),
+                            ),
+                            PositionedDirectional(
+                              top: 0,
+                              end: 0,
+                              child: Container(
+                                padding:
+                                    const EdgeInsetsDirectional.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.72),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '${sItem.level}',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontSize: 9,
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // 4 mini crystal preview squares
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: CrystalColor.values.map((CrystalColor c) {
+                          final int lvl = sItem.socketLevelOf(c);
+                          return Container(
+                            width: 11,
+                            height: 11,
+                            margin: const EdgeInsetsDirectional.symmetric(
+                              horizontal: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: lvl > 0
+                                  ? c.color.withValues(alpha: 0.85)
+                                  : AppColors.bgCityGround,
+                              borderRadius: BorderRadius.circular(2),
+                              border: Border.all(
+                                color: lvl > 0
+                                    ? c.color
+                                    : AppColors.borderGoldDark
+                                        .withValues(alpha: 0.4),
+                                width: 0.8,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Central Conquerors Inspection Card
+        Container(
+          padding: const EdgeInsetsDirectional.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                Color(0xFF1D1A14),
+                Color(0xFF12100C),
+              ],
+            ),
+            borderRadius: AppRadii.cardRadius,
+            border: Border.all(color: AppColors.borderGoldDark, width: 1.2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // Title, Rarity/Level & Power
+              Text(
+                isArabic ? def.nameAr : def.nameEn,
+                textAlign: TextAlign.center,
+                style: textTheme.titleMedium?.copyWith(
+                  color: rarityColor,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                isArabic
+                    ? '${GearCatalog.rarityLabel(item.rarity, isArabic: true)} — المستوى ${item.level} / ${GearCatalog.maxGearLevel}'
+                    : '${GearCatalog.rarityLabel(item.rarity, isArabic: false)} — Lv.${item.level} / ${GearCatalog.maxGearLevel}',
+                textAlign: TextAlign.center,
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isArabic
+                    ? 'قوة القتال: +${NumberFormatter.full(item.powerBonus)}'
+                    : 'Combat Power: +${NumberFormatter.full(item.powerBonus)}',
+                textAlign: TextAlign.center,
+                style: AppTypography.tabular(
+                  textTheme.titleSmall!.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 4 Large Crystal Socket Squares (+ to open picker, red - to remove)
+              Row(
+                key: const Key('gear_crystal_slots_overview'),
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: CrystalColor.values.map((CrystalColor c) {
+                  final int lvl = item.socketLevelOf(c);
+                  final String? asset =
+                      CrystalCatalog.assetPath(c, lvl > 0 ? lvl : 1);
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 4,
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          InkWell(
+                            key: Key('gear_socket_${c.key}'),
+                            onTap: gearState.isMutating
+                                ? null
+                                : () => setState(() {
+                                      _pickerColor = c;
+                                      _pickerShowAll = false;
+                                    }),
+                            borderRadius: AppRadii.chipRadius,
+                            child: AspectRatio(
+                              aspectRatio: 1,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.bgNightSky,
+                                  borderRadius: AppRadii.chipRadius,
+                                  border: Border.all(
+                                    color: lvl > 0
+                                        ? c.color
+                                        : AppColors.borderGoldDark
+                                            .withValues(alpha: 0.65),
+                                    width: lvl > 0 ? 1.5 : 1.0,
+                                  ),
+                                  boxShadow: lvl > 0
+                                      ? <BoxShadow>[
+                                          BoxShadow(
+                                            color: c.color
+                                                .withValues(alpha: 0.25),
+                                            blurRadius: 10,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: lvl > 0
+                                    ? Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: <Widget>[
+                                          if (asset != null)
+                                            Image.asset(
+                                              asset,
+                                              width: 34,
+                                              height: 34,
+                                              fit: BoxFit.contain,
+                                              errorBuilder: (
+                                                BuildContext _,
+                                                Object _,
+                                                StackTrace? _,
+                                              ) =>
+                                                  Icon(
+                                                c.icon,
+                                                size: 28,
+                                                color: c.color,
+                                              ),
+                                            )
+                                          else
+                                            Icon(
+                                              c.icon,
+                                              size: 28,
+                                              color: c.color,
+                                            ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Lv.$lvl',
+                                            style:
+                                                textTheme.labelSmall?.copyWith(
+                                              fontSize: 10,
+                                              color: c.color,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Center(
+                                        child: Icon(
+                                          LucideIcons.plus,
+                                          size: 24,
+                                          color: c.color.withValues(alpha: 0.85),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                          if (lvl > 0)
+                            PositionedDirectional(
+                              bottom: -4,
+                              end: -2,
+                              child: InkWell(
+                                key: Key('unsocket_crystal_${c.key}'),
+                                onTap: gearState.isMutating
+                                    ? null
+                                    : () => ref
+                                        .read(gearControllerProvider.notifier)
+                                        .unsocketCrystal(
+                                          slot: _activeSlot,
+                                          color: c,
+                                        ),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.statusDanger,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.black,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    LucideIcons.minus,
+                                    size: 13,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   );
-                },
+                }).toList(),
               ),
-              const SizedBox(width: 6),
-              Expanded(
+              const SizedBox(height: 14),
+
+              // Clean Military / Linked Stat Table
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: 6),
                 child: Text(
-                  socketedLevel > 0
-                      ? '${color.label(isArabic: isArabic)} Lv.$socketedLevel (${CrystalCatalog.formatPct(color, socketedLevel)})'
-                      : '${color.label(isArabic: isArabic)} — ${isArabic ? 'منفذ فارغ (${color.statLabel(isArabic: true)})' : 'Empty (${color.statLabel(isArabic: false)})'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  isArabic ? 'التعزيز العسكري والتأثيرات' : 'Stat Bonuses',
                   style: textTheme.labelMedium?.copyWith(
-                    color: socketedLevel > 0
-                        ? color.color
-                        : AppColors.textSecondary,
+                    color: AppColors.textSecondary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              if (socketedLevel > 0)
-                TextButton(
-                  key: Key('unsocket_crystal_${color.key}'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+              for (int i = 0; i < statRows.length; i++)
+                Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
                   ),
-                  onPressed: gearState.isMutating
-                      ? null
-                      : () => ref
-                          .read(gearControllerProvider.notifier)
-                          .unsocketCrystal(slot: slot, color: color),
-                  child: Text(
-                    isArabic ? 'فك مجاني' : 'Unsocket',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: AppColors.goldBright,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  decoration: BoxDecoration(
+                    color: i.isEven
+                        ? Colors.white.withValues(alpha: 0.03)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          statRows[i].label,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        statRows[i].current,
+                        style: AppTypography.tabular(
+                          textTheme.labelMedium!.copyWith(
+                            color: AppColors.statusSuccess,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      if (statRows[i].next != null) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Text(
+                          '→ ${statRows[i].next}',
+                          style: AppTypography.tabular(
+                            textTheme.labelSmall!.copyWith(
+                              color: AppColors.goldBright,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+
+              if (!item.isMaxLevel) ...<Widget>[
+                const Divider(height: 18, color: AppColors.borderGoldDark),
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      LucideIcons.coins,
+                      size: 15,
+                      color: hasEnoughCash
+                          ? AppColors.goldBright
+                          : AppColors.statusDanger,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        isArabic ? 'تكلفة التطوير (كاش)' : 'Upgrade Cost',
+                        style: textTheme.labelMedium,
+                      ),
+                    ),
+                    Text(
+                      NumberFormatter.full(upgradeCost),
+                      style: AppTypography.tabular(
+                        textTheme.labelLarge!.copyWith(
+                          color: hasEnoughCash
+                              ? AppColors.goldBright
+                              : AppColors.statusDanger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              if (gearState.errorMessage != null) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(
+                  gearState.errorMessage!,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: AppColors.statusDanger,
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: KomPrimaryButton(
+                      key: const Key('upgrade_gear_button'),
+                      label: item.isMaxLevel
+                          ? (isArabic ? 'الحد الأقصى' : 'Max Level')
+                          : (isMutatingThis
+                              ? (isArabic ? 'جارٍ...' : 'Upgrading...')
+                              : (isArabic
+                                  ? 'تطور Lv.$nextLevel'
+                                  : 'Upgrade Lv.$nextLevel')),
+                      icon: item.isMaxLevel ? null : LucideIcons.arrowUpRight,
+                      isExpanded: true,
+                      onPressed: (!item.isMaxLevel &&
+                              hasEnoughCash &&
+                              !gearState.isMutating)
+                          ? () => ref
+                              .read(gearControllerProvider.notifier)
+                              .upgradeGear(_activeSlot)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: KomSecondaryButton(
+                      key: const Key('toggle_equip_gear_button'),
+                      label: item.isEquipped
+                          ? (isArabic ? 'تنزيل' : 'Unequip')
+                          : (isArabic ? 'تجهيز' : 'Equip'),
+                      icon: item.isEquipped
+                          ? LucideIcons.x
+                          : LucideIcons.circleCheck,
+                      isExpanded: true,
+                      onPressed: gearState.isMutating
+                          ? null
+                          : () => ref
+                              .read(gearControllerProvider.notifier)
+                              .toggleEquipped(_activeSlot, !item.isEquipped),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-          if (ownedLevels.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: ownedLevels.map((int lvl) {
-                final int qty = gearState.crystalCount(color, lvl);
-                return ActionChip(
-                  key: Key('socket_crystal_${color.key}_lv$lvl'),
-                  avatar: Builder(
-                    builder: (BuildContext _) {
-                      final String? path = CrystalCatalog.assetPath(color, lvl);
-                      if (path == null) {
-                        return Icon(color.icon, size: 13, color: color.color);
-                      }
-                      return Image.asset(
-                        path,
-                        width: 18,
-                        height: 18,
-                        fit: BoxFit.contain,
-                        errorBuilder:
-                            (BuildContext _, Object _, StackTrace? _) =>
-                                Icon(color.icon, size: 13, color: color.color),
-                      );
-                    },
-                  ),
-                  label: Text(
-                    isArabic ? 'تركيب Lv.$lvl (×$qty)' : 'Socket Lv.$lvl (x$qty)',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  backgroundColor: color.color.withValues(alpha: 0.14),
-                  side: BorderSide(color: color.color.withValues(alpha: 0.6)),
-                  onPressed: gearState.isMutating
-                      ? null
-                      : () => ref
-                          .read(gearControllerProvider.notifier)
-                          .socketCrystal(slot: slot, color: color, level: lvl),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
-}
 
-class _StatDeltaRow extends StatelessWidget {
-  const _StatDeltaRow({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.currentValue,
-    this.nextValue,
-  });
+  Widget _buildCrystalPickerView(
+    BuildContext context, {
+    required GearState gearState,
+    required bool isArabic,
+    required TextTheme textTheme,
+  }) {
+    final CrystalColor activeColor = _pickerColor ?? CrystalColor.red;
+    final List<({CrystalColor color, int level, int qty})> crystals =
+        <({CrystalColor color, int level, int qty})>[];
 
-  final IconData icon;
-  final Color color;
-  final String label;
-  final String currentValue;
-  final String? nextValue;
+    final List<CrystalColor> colorsToScan =
+        _pickerShowAll ? CrystalColor.values : <CrystalColor>[activeColor];
+    for (final CrystalColor c in colorsToScan) {
+      for (int lvl = CrystalCatalog.maxLevel; lvl >= 1; lvl--) {
+        final int qty = gearState.crystalCount(c, lvl);
+        if (qty > 0) {
+          crystals.add((color: c, level: lvl, qty: qty));
+        }
+      }
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(vertical: 4),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 15, color: color),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium,
-            ),
-          ),
-          Text(
-            currentValue,
-            style: AppTypography.tabular(
-              textTheme.labelMedium!.copyWith(
-                color: color,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          if (nextValue != null) ...<Widget>[
-            const SizedBox(width: 6),
-            const Icon(
-              LucideIcons.arrowLeftRight,
-              size: 12,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              nextValue!,
-              style: AppTypography.tabular(
-                textTheme.labelMedium!.copyWith(
-                  color: AppColors.goldBright,
-                  fontWeight: FontWeight.w800,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Top Color Filter Bar (matching Screenshot 2)
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: InkWell(
+                onTap: () => setState(() => _pickerShowAll = true),
+                borderRadius: AppRadii.chipRadius,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _pickerShowAll
+                        ? AppColors.goldPrimary.withValues(alpha: 0.22)
+                        : AppColors.hudPanelDark,
+                    borderRadius: AppRadii.chipRadius,
+                    border: Border.all(
+                      color: _pickerShowAll
+                          ? AppColors.goldBright
+                          : AppColors.borderGoldDark.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(
+                        LucideIcons.sparkles,
+                        size: 18,
+                        color: AppColors.goldBright,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isArabic ? 'الكل' : 'All',
+                        style: textTheme.labelSmall?.copyWith(fontSize: 10),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
+            const SizedBox(width: 4),
+            for (final CrystalColor c in CrystalColor.values) ...<Widget>[
+              Expanded(
+                child: InkWell(
+                  onTap: () => setState(() {
+                    _pickerShowAll = false;
+                    _pickerColor = c;
+                  }),
+                  borderRadius: AppRadii.chipRadius,
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: (!_pickerShowAll && activeColor == c)
+                          ? c.color.withValues(alpha: 0.22)
+                          : AppColors.hudPanelDark,
+                      borderRadius: AppRadii.chipRadius,
+                      border: Border.all(
+                        color: (!_pickerShowAll && activeColor == c)
+                            ? c.color
+                            : AppColors.borderGoldDark.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Builder(
+                          builder: (BuildContext _) {
+                            final String? p = CrystalCatalog.assetPath(c, 3);
+                            if (p == null) {
+                              return Icon(c.icon, size: 18, color: c.color);
+                            }
+                            return Image.asset(
+                              p,
+                              width: 20,
+                              height: 20,
+                              fit: BoxFit.contain,
+                              errorBuilder: (
+                                BuildContext _,
+                                Object _,
+                                StackTrace? _,
+                              ) =>
+                                  Icon(c.icon, size: 18, color: c.color),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          c.label(isArabic: isArabic),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(fontSize: 9),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (c != CrystalColor.values.last) const SizedBox(width: 4),
+            ],
           ],
-        ],
-      ),
+        ),
+        const SizedBox(height: 12),
+
+        if (crystals.isEmpty)
+          Container(
+            padding: const EdgeInsetsDirectional.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.bgNightSky,
+              borderRadius: AppRadii.cardRadius,
+              border: Border.all(color: AppColors.borderGoldDark),
+            ),
+            child: Column(
+              children: <Widget>[
+                Icon(
+                  LucideIcons.gem,
+                  size: 36,
+                  color: activeColor.color.withValues(alpha: 0.55),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isArabic
+                      ? 'لا توجد كريستالات متاحة في هذا التصنيف حالياً.'
+                      : 'No crystals available in this category.',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.86,
+            ),
+            itemCount: crystals.length,
+            itemBuilder: (BuildContext _, int index) {
+              final ({CrystalColor color, int level, int qty}) entry =
+                  crystals[index];
+              final String? img =
+                  CrystalCatalog.assetPath(entry.color, entry.level);
+              return InkWell(
+                key: Key(
+                  'socket_crystal_${entry.color.key}_lv${entry.level}',
+                ),
+                onTap: gearState.isMutating
+                    ? null
+                    : () async {
+                        final bool ok = await ref
+                            .read(gearControllerProvider.notifier)
+                            .socketCrystal(
+                              slot: _activeSlot,
+                              color: entry.color,
+                              level: entry.level,
+                            );
+                        if (ok && mounted) {
+                          setState(() => _pickerColor = null);
+                        }
+                      },
+                borderRadius: AppRadii.chipRadius,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.all(6),
+                  decoration: BoxDecoration(
+                    color: AppColors.bgNightSky,
+                    borderRadius: AppRadii.chipRadius,
+                    border: Border.all(
+                      color: entry.color.color.withValues(alpha: 0.85),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Stack(
+                    children: <Widget>[
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          if (img != null)
+                            Image.asset(
+                              img,
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.contain,
+                              errorBuilder: (
+                                BuildContext _,
+                                Object _,
+                                StackTrace? _,
+                              ) =>
+                                  Icon(
+                                entry.color.icon,
+                                size: 32,
+                                color: entry.color.color,
+                              ),
+                            )
+                          else
+                            Icon(
+                              entry.color.icon,
+                              size: 32,
+                              color: entry.color.color,
+                            ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Lv.${entry.level}',
+                            style: textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              color: entry.color.color,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            CrystalCatalog.formatPct(entry.color, entry.level),
+                            style: textTheme.labelSmall?.copyWith(
+                              fontSize: 9,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      PositionedDirectional(
+                        bottom: 0,
+                        end: 0,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.78),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '${entry.qty}',
+                            style: AppTypography.tabular(
+                              textTheme.labelSmall!.copyWith(
+                                fontSize: 10,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

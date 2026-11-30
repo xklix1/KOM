@@ -87,91 +87,81 @@ final class CityDistrictLayout {
 
   static const double worldWidth = 3100.0;
   static const double worldHeight = 2620.0;
-  static const Offset hqCenter = Offset(1550.0, 980.0);
+  static const Offset hqCenter = Offset(1612.0, 550.0);
+  static const Offset paradeGroundCenter = Offset(1271.0, 1860.0);
 
-  // Sector 1: Projects, Commerce, Industry & Parent HQ (20 buildings)
+  // Sector 1: Command, Bank & Support Facilities (7 core buildings)
   static const CityIslandSpec projectsCommerceIsland = CityIslandSpec(
     id: CityDistrictId.projectsCommerce,
-    nameAr: 'حي المشاريع والأعمال',
-    nameEn: 'Projects & Commerce',
-    shortLabelAr: 'المشاريع',
-    shortLabelEn: 'Projects',
-    center: Offset(1550.0, 980.0),
-    rx: 1000.0,
-    ry: 620.0,
+    nameAr: 'الحي السيادي والمالي',
+    nameEn: 'Command & Finance',
+    shortLabelAr: 'القيادة والمال',
+    shortLabelEn: 'Command',
+    center: Offset(1612.0, 740.0),
+    rx: 820.0,
+    ry: 460.0,
     stepX: 155.0,
     stepY: 96.0,
     accentColor: AppColors.goldBright,
     buildingKeys: <String>[
       'parent_hq',
-      'kiosk',
-      'coffee_cart',
-      'supermarket',
       'corporate_bank',
-      'farm',
-      'food_factory',
-      'production_studio',
-      'software_company',
-      'shipping_company',
-      'import_export',
-      'solar_power',
-      'car_factory',
-      'chip_factory',
-      'petrochemicals',
-      'oil_refinery',
+      'research_center',
+      'gear_workshop',
+      'alliance_hq',
+      'storage',
       'airport',
-      'rocket_factory',
-      'satellites',
-      'space_station',
     ],
   );
 
-  // Sector 2: Military Barracks, Research, Hospital & Support (10 buildings)
+  // Sector 2: Military Barracks & Hospital (5 core buildings)
   static const CityIslandSpec militaryUtilityIsland = CityIslandSpec(
     id: CityDistrictId.militaryUtility,
-    nameAr: 'الحي العسكري والمنشآت',
-    nameEn: 'Military & Utility',
+    nameAr: 'القطاع العسكري',
+    nameEn: 'Military Sector',
     shortLabelAr: 'العسكرية',
     shortLabelEn: 'Military',
-    center: Offset(1190.0, 1620.0),
-    rx: 960.0,
-    ry: 600.0,
+    center: Offset(1023.0, 1650.0),
+    rx: 780.0,
+    ry: 500.0,
     stepX: 150.0,
     stepY: 94.0,
     accentColor: AppColors.neonTechAccent,
     buildingKeys: <String>[
-      'research_center',
       'infantry_barracks',
       'snipers_barracks',
       'war_machines_barracks',
       'cargo_barracks',
       'hospital',
-      'alliance_hq',
-      'storage',
-      'hr_office',
-      'gear_workshop',
     ],
   );
 
-  // Sector 3: Raw Resource Extraction & Gathering (3 buildings)
+  // Sector 3: Outer Resource Facilities (4 core buildings outside walls)
   static const CityIslandSpec rawResourcesIsland = CityIslandSpec(
     id: CityDistrictId.rawResources,
-    nameAr: 'حي الموارد والطاقة',
-    nameEn: 'Raw Resources',
+    nameAr: 'قطاع الموارد والطاقة',
+    nameEn: 'Resource Outskirts',
     shortLabelAr: 'الموارد',
     shortLabelEn: 'Resources',
-    center: Offset(1980.0, 1560.0),
-    rx: 560.0,
-    ry: 350.0,
+    center: Offset(2340.0, 2040.0),
+    rx: 680.0,
+    ry: 420.0,
     stepX: 150.0,
     stepY: 94.0,
     accentColor: AppColors.statusSuccess,
     buildingKeys: <String>[
-      'grain_silo',
+      'farm',
       'iron_foundry',
-      'oil_extractor',
+      'oil_refinery',
+      'solar_power',
     ],
   );
+
+  static final Set<String> activeCityBuildingKeys = <String>{
+    ...projectsCommerceIsland.buildingKeys,
+    ...militaryUtilityIsland.buildingKeys,
+    ...rawResourcesIsland.buildingKeys,
+  };
 
   static const List<CityIslandSpec> islands = <CityIslandSpec>[
     projectsCommerceIsland,

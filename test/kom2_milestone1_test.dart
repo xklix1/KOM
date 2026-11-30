@@ -214,19 +214,19 @@ void main() {
         CityDistrictLayout.islandById(
           CityDistrictId.projectsCommerce,
         ).buildingKeys.length,
-        20,
+        7,
       );
       expect(
         CityDistrictLayout.islandById(
           CityDistrictId.militaryUtility,
         ).buildingKeys.length,
-        10,
+        5,
       );
       expect(
         CityDistrictLayout.islandById(
           CityDistrictId.rawResources,
         ).buildingKeys.length,
-        3,
+        4,
       );
 
       for (final BuildingDefinition def in BuildingCatalog.militaryBuildings) {

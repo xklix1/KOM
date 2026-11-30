@@ -115,7 +115,6 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
       WorldTileType.mineralMine,
       WorldTileType.farmland,
       WorldTileType.powerPlant,
-      WorldTileType.pveFirm,
     ];
 
     final bool showHomeIndicator =
@@ -292,9 +291,9 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
           ),
         ),
 
-        // 3. End-Edge Tactical Medallion Rail
+        // 3. End-Edge Tactical Medallion Rail (Clean Conquerors Style)
         PositionedDirectional(
-          top: 98,
+          top: 94,
           end: AppSpacing.xs,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -304,50 +303,91 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                   key: const Key('map_radar_search_button'),
                   icon: LucideIcons.radar,
                   assetPath: GameAssets.hudMapRadar,
-                  tooltip: isArabic ? 'رادار الموارد' : 'Radar Search',
+                  tooltip: isArabic ? 'البحث' : 'Radar',
                   accentColor: AppColors.neonTechAccent,
                   onTap: widget.onRadarSearchTap!,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
               ],
               if (widget.onMiniMapTap != null) ...<Widget>[
                 _HudCircleButton(
                   key: const Key('map_minimap_button'),
                   icon: LucideIcons.globe,
                   assetPath: GameAssets.hudWorldMapBtn,
-                  tooltip: isArabic ? 'خريطة القارة' : 'Continent Mini-Map',
+                  tooltip: isArabic ? 'خريطة العالم' : 'World Map',
                   onTap: widget.onMiniMapTap!,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
               ],
               _HudCircleButton(
-                key: const Key('map_bookmarks_button'),
-                icon: LucideIcons.bookmark,
-                assetPath: GameAssets.hudMapBookmark,
-                tooltip: isArabic ? 'المفضلة والانتقال' : 'Jump & Bookmarks',
-                onTap: widget.onBookmarksTap,
+                key: const Key('map_jump_exchange_button'),
+                icon: LucideIcons.crown,
+                tooltip: isArabic ? 'العاصمة الملكية' : 'Royal Capital',
+                accentColor: AppColors.goldBright,
+                onTap: widget.onJumpToExchangeTap,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               _HudCircleButton(
-                key: const Key('map_zoom_in_button'),
-                icon: LucideIcons.zoomIn,
-                tooltip: isArabic ? 'تكبير' : 'Zoom In',
-                onTap: widget.onZoomInTap,
+                key: const Key('map_filter_toggle_button'),
+                icon: LucideIcons.slidersHorizontal,
+                assetPath: GameAssets.hudMapFilter,
+                tooltip: isArabic ? 'فلترة' : 'Filter',
+                accentColor: _filtersExpanded || mapState.activeFilter != null
+                    ? AppColors.goldBright
+                    : AppColors.textSecondary,
+                onTap: () => setState(
+                  () => _filtersExpanded = !_filtersExpanded,
+                ),
               ),
-              const SizedBox(height: 4),
-              _HudCircleButton(
-                key: const Key('map_zoom_out_button'),
-                icon: LucideIcons.zoomOut,
-                tooltip: isArabic ? 'تصغير' : 'Zoom Out',
-                onTap: widget.onZoomOutTap,
-              ),
-              const SizedBox(height: 4),
-              _HudCircleButton(
-                key: const Key('map_refresh_button'),
-                icon: LucideIcons.refreshCw,
-                assetPath: GameAssets.hudSyncOrb,
-                tooltip: isArabic ? 'تحديث' : 'Refresh',
-                onTap: widget.onRefreshTap,
+              const SizedBox(height: 6),
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xCC0D1322),
+                  borderRadius: AppRadii.pillRadius,
+                  border: Border.all(
+                    color: AppColors.borderGoldDark.withValues(alpha: 0.65),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    InkWell(
+                      key: const Key('map_zoom_in_button'),
+                      onTap: widget.onZoomInTap,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(18),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(7),
+                        child: Icon(
+                          LucideIcons.plus,
+                          size: 14,
+                          color: AppColors.goldBright,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 18,
+                      height: 1,
+                      color: AppColors.borderGoldDark.withValues(alpha: 0.5),
+                    ),
+                    InkWell(
+                      key: const Key('map_zoom_out_button'),
+                      onTap: widget.onZoomOutTap,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(18),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(7),
+                        child: Icon(
+                          LucideIcons.minus,
+                          size: 14,
+                          color: AppColors.goldBright,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -430,90 +470,114 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                   ),
                 ),
 
-              // Compact World Quick-Jump & Coord Row
+              // Single Clean Conquerors Coordinate Pill: 🔍 K1:(x,y) ⭐
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 6),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: const Key('map_coord_pill'),
-                        onTap: widget.onCoordPillTap,
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: AppColors.hudPillGradient,
                         borderRadius: AppRadii.pillRadius,
-                        child: Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+                        border: Border.all(
+                          color: AppColors.goldPrimary.withValues(alpha: 0.85),
+                          width: 1.1,
+                        ),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.hudPillGradient,
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          InkWell(
+                            key: const Key('map_coord_pill'),
+                            onTap: widget.onCoordPillTap,
                             borderRadius: AppRadii.pillRadius,
-                            border: Border.all(
-                              color:
-                                  AppColors.goldPrimary.withValues(alpha: 0.85),
-                              width: 1.2,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              const Icon(
-                                LucideIcons.search,
-                                size: 13,
-                                color: AppColors.neonTechAccent,
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                12,
+                                5,
+                                8,
+                                5,
                               ),
-                              const SizedBox(width: 5),
-                              Text(
-                                'K1',
-                                style: AppTypography.coordinates.copyWith(
-                                  fontSize: 11,
-                                  color: AppColors.goldBright,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                mapState.cameraCenter.formatted,
-                                style: AppTypography.coordinates.copyWith(
-                                  fontSize: 12,
-                                ),
-                              ),
-                              if (mapState.isLoadingViewport) ...<Widget>[
-                                const SizedBox(width: 6),
-                                const SizedBox(
-                                  width: 10,
-                                  height: 10,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 1.6,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  const Icon(
+                                    LucideIcons.search,
+                                    size: 13,
                                     color: AppColors.goldBright,
                                   ),
-                                ),
-                              ],
-                            ],
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'K1:',
+                                    style: AppTypography.coordinates.copyWith(
+                                      fontSize: 11,
+                                      color: AppColors.goldBright,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    mapState.cameraCenter.formatted,
+                                    style: AppTypography.coordinates.copyWith(
+                                      fontSize: 12,
+                                      color: AppColors.textPrimary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (mapState.isLoadingViewport) ...<Widget>[
+                                    const SizedBox(width: 6),
+                                    const SizedBox(
+                                      width: 10,
+                                      height: 10,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 1.6,
+                                        color: AppColors.goldBright,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                          Container(
+                            width: 1,
+                            height: 16,
+                            color: AppColors.borderGoldDark
+                                .withValues(alpha: 0.6),
+                          ),
+                          InkWell(
+                            key: const Key('map_bookmarks_button'),
+                            onTap: widget.onBookmarksTap,
+                            borderRadius: AppRadii.pillRadius,
+                            child: const Padding(
+                              padding: EdgeInsetsDirectional.fromSTEB(
+                                8,
+                                5,
+                                12,
+                                5,
+                              ),
+                              child: Icon(
+                                LucideIcons.star,
+                                size: 14,
+                                color: AppColors.goldBright,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    _WorldMiniActionPill(
-                      key: const Key('map_jump_my_hq_button'),
-                      icon: LucideIcons.crosshair,
-                      label: isArabic ? 'مقري' : 'My HQ',
-                      accentColor: AppColors.neonTechAccent,
-                      onTap: widget.onJumpToMyHqTap,
-                    ),
-                    _WorldMiniActionPill(
-                      key: const Key('map_jump_exchange_button'),
-                      icon: LucideIcons.crown,
-                      label: isArabic ? 'البورصة' : 'Exchange',
-                      accentColor: AppColors.goldBright,
-                      onTap: widget.onJumpToExchangeTap,
-                    ),
-                    if (widget.onCombatHubTap != null)
+                    if (widget.onCombatHubTap != null) ...<Widget>[
+                      const SizedBox(width: 8),
                       _WorldMiniActionPill(
                         key: const Key('map_combat_hub_button'),
                         icon: LucideIcons.swords,
@@ -521,20 +585,9 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                         accentColor: AppColors.statusDanger,
                         onTap: widget.onCombatHubTap!,
                       ),
-                    _WorldMiniActionPill(
-                      key: const Key('map_filter_toggle_button'),
-                      icon: LucideIcons.slidersHorizontal,
-                      assetPath: GameAssets.hudMapFilter,
-                      label: isArabic ? 'فلترة' : 'Filter',
-                      accentColor: _filtersExpanded ||
-                              mapState.activeFilter != null
-                          ? AppColors.goldBright
-                          : AppColors.textSecondary,
-                      onTap: () => setState(
-                        () => _filtersExpanded = !_filtersExpanded,
-                      ),
-                    ),
+                    ],
                   ],
+                  ),
                 ),
               ),
 
@@ -565,12 +618,10 @@ class _WorldMiniActionPill extends StatelessWidget {
     required this.label,
     required this.accentColor,
     required this.onTap,
-    this.assetPath,
     super.key,
   });
 
   final IconData icon;
-  final String? assetPath;
   final String label;
   final Color accentColor;
   final VoidCallback onTap;
@@ -598,17 +649,7 @@ class _WorldMiniActionPill extends StatelessWidget {
             child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (assetPath != null)
-                Image.asset(
-                  assetPath!,
-                  width: 15,
-                  height: 15,
-                  fit: BoxFit.contain,
-                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                      Icon(icon, size: 13, color: accentColor),
-                )
-              else
-                Icon(icon, size: 13, color: accentColor),
+              Icon(icon, size: 13, color: accentColor),
               const SizedBox(width: 4),
               Text(
                 label,

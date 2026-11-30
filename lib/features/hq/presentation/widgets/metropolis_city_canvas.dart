@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:kom/core/constants/game_assets.dart';
@@ -62,7 +62,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       return;
     }
     if (oldWidget.recenterNonce != widget.recenterNonce) {
-      _centerOnPoint(viewport, const Offset(1550.0, 1120.0));
+      _centerOnPoint(viewport, const Offset(1580.0, 680.0));
     } else if (oldWidget.focusNonce != widget.focusNonce &&
         widget.focusIsland != null) {
       final CityIslandSpec island =
@@ -96,18 +96,22 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       for (final PlayerBuilding b in widget.buildings) b.buildingKey: b,
     };
 
-    final List<BuildingDefinition> depthSortedDefs =
-        List<BuildingDefinition>.from(BuildingCatalog.allBuildings)
-          ..sort((BuildingDefinition a, BuildingDefinition b) {
-            return a.mapPosition.dy.compareTo(b.mapPosition.dy);
-          });
+    final List<BuildingDefinition> depthSortedDefs = BuildingCatalog.allBuildings
+        .where(
+          (BuildingDefinition d) =>
+              CityDistrictLayout.activeCityBuildingKeys.contains(d.buildingKey),
+        )
+        .toList()
+      ..sort((BuildingDefinition a, BuildingDefinition b) {
+        return a.mapPosition.dy.compareTo(b.mapPosition.dy);
+      });
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final Size viewport = Size(constraints.maxWidth, constraints.maxHeight);
         if (_lastViewportSize == null) {
           _lastViewportSize = viewport;
-          _centerOnPoint(viewport, const Offset(1550.0, 1120.0));
+          _centerOnPoint(viewport, const Offset(1580.0, 680.0));
         } else {
           _lastViewportSize = viewport;
         }
@@ -138,25 +142,59 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                     child: Stack(
                       children: <Widget>[
                         Positioned.fill(
-                          child: Opacity(
-                            opacity: 0.16,
-                            child: Image.asset(
-                              GameAssets.nightMetropolisBg,
-                              fit: BoxFit.cover,
-                              filterQuality: FilterQuality.medium,
-                              errorBuilder: (
-                                BuildContext _,
-                                Object _,
-                                StackTrace? _,
-                              ) =>
-                                  const SizedBox.shrink(),
+                          child: Image.asset(
+                            GameAssets.modernCityBase,
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.high,
+                            errorBuilder: (
+                              BuildContext _,
+                              Object _,
+                              StackTrace? _,
+                            ) =>
+                                Container(
+                              color: const Color(0xFF1F2B1D),
                             ),
                           ),
                         ),
-                        const Positioned.fill(
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _UnifiedMetropolisPainter(),
+                        // Military Parade Ground Marker (Ù…Ù†ØµØ© Ø§Ù„Ø¬ÙŠÙˆØ´)
+                        Positioned.fromRect(
+                          rect: Rect.fromCenter(
+                            center: CityDistrictLayout.paradeGroundCenter,
+                            width: 170,
+                            height: 44,
+                          ),
+                          child: Directionality(
+                            textDirection: appTextDirection,
+                            child: IgnorePointer(
+                              child: Center(
+                                child: Container(
+                                  padding:
+                                      const EdgeInsetsDirectional.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.68),
+                                    borderRadius: AppRadii.pillRadius,
+                                    border: Border.all(
+                                      color: AppColors.goldBright
+                                          .withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    widget.isArabic
+                                        ? 'Ù…Ù†ØµØ© Ø§Ù„Ø¬ÙŠÙˆØ´'
+                                        : 'Parade Ground',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: AppColors.goldBright,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -439,230 +477,4 @@ class _EmptyPlotDiamondPainter extends CustomPainter {
   bool shouldRepaint(covariant _EmptyPlotDiamondPainter oldDelegate) {
     return oldDelegate.accentColor != accentColor;
   }
-}
-
-class _UnifiedMetropolisPainter extends CustomPainter {
-  const _UnifiedMetropolisPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Rect worldRect = Offset.zero & size;
-
-    // Bright, clean evening urban granite & stone plaza surface (no heavy pitch-black veil or weird bars)
-    final Paint cityBasePaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(0, -0.04),
-        radius: 0.88,
-        colors: <Color>[
-          const Color(0xFF283A56).withValues(alpha: 0.92),
-          const Color(0xFF1D2C43).withValues(alpha: 0.94),
-          const Color(0xFF131D2E).withValues(alpha: 0.96),
-        ],
-        stops: const <double>[0.0, 0.55, 1.0],
-      ).createShader(worldRect);
-    canvas.drawRect(worldRect, cityBasePaint);
-
-    // Subtle glowing unified urban plaza spanning all 3 sectors cleanly
-    for (final CityIslandSpec district in CityDistrictLayout.islands) {
-      _drawDistrictNeighborhood(canvas, district);
-    }
-
-    // Clean connecting avenue ribbons seamlessly bridging between adjacent urban districts
-    for (final CityBridgeSpec road in CityDistrictLayout.bridges) {
-      _drawMainBoulevard(canvas, road.from, road.to);
-    }
-
-    // Warm architectural plaza glow & cobblestone circle under each building slot
-    for (final BuildingDefinition def in BuildingCatalog.allBuildings) {
-      _drawPlotPad(canvas, def);
-    }
-  }
-
-  void _drawMainBoulevard(Canvas canvas, Offset from, Offset to) {
-    final Rect corridorBounds = Rect.fromPoints(from, to).inflate(60);
-    canvas.drawLine(
-      from,
-      to,
-      Paint()
-        ..color = const Color(0xFF2C3E5C).withValues(alpha: 0.48)
-        ..strokeWidth = 48.0
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      from,
-      to,
-      Paint()
-        ..color = const Color(0xFF1A263A).withValues(alpha: 0.72)
-        ..strokeWidth = 32.0
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      from,
-      to,
-      Paint()
-        ..color = AppColors.goldPrimary.withValues(alpha: 0.32)
-        ..strokeWidth = 1.4,
-    );
-    _drawStreetLampDots(canvas, from, to);
-    // Soft ambient illumination over avenue corridor
-    canvas.drawOval(
-      corridorBounds,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            AppColors.goldBright.withValues(alpha: 0.05),
-            Colors.transparent,
-          ],
-        ).createShader(corridorBounds),
-    );
-  }
-
-  void _drawStreetLampDots(Canvas canvas, Offset from, Offset to) {
-    final double dist = (to - from).distance;
-    if (dist < 60) return;
-    final int count = math.max(2, (dist / 110).floor());
-    final Offset dir = (to - from) / dist;
-    final Offset normal = Offset(-dir.dy, dir.dx) * 20.0;
-    final Paint glowPaint = Paint()
-      ..color = AppColors.goldBright.withValues(alpha: 0.24);
-    final Paint bulbPaint = Paint()
-      ..color = AppColors.goldBright.withValues(alpha: 0.85);
-
-    for (int i = 1; i < count; i++) {
-      final Offset p = Offset.lerp(from, to, i / count)!;
-      for (final Offset lamp in <Offset>[p + normal, p - normal]) {
-        canvas.drawCircle(lamp, 7.5, glowPaint);
-        canvas.drawCircle(lamp, 2.0, bulbPaint);
-      }
-    }
-  }
-
-  void _drawDistrictNeighborhood(Canvas canvas, CityIslandSpec district) {
-    // Soft illuminated slate town square right under each functional district (zero hard edges/lines)
-    final Rect plazaBounds = Rect.fromCenter(
-      center: district.center,
-      width: district.rx * 1.45,
-      height: district.ry * 1.45,
-    );
-    canvas.drawOval(
-      plazaBounds,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFF31476A).withValues(alpha: 0.72),
-            const Color(0xFF253754).withValues(alpha: 0.42),
-            Colors.transparent,
-          ],
-          stops: const <double>[0.0, 0.56, 1.0],
-        ).createShader(plazaBounds),
-    );
-
-    // Subtle paved avenues bounded tightly inside each district's occupied block grid
-    final double span = district.id == CityDistrictId.rawResources ? 1.15 : 2.35;
-    for (final double line in const <double>[-0.5, 0.5]) {
-      _drawAvenue(
-        canvas,
-        district.gridToWorld(line, -span),
-        district.gridToWorld(line, span),
-      );
-      _drawAvenue(
-        canvas,
-        district.gridToWorld(-span, line),
-        district.gridToWorld(span, line),
-      );
-    }
-
-    _drawDistrictSpecialtyGround(canvas, district);
-  }
-
-  void _drawAvenue(Canvas canvas, Offset start, Offset end) {
-    canvas.drawLine(
-      start,
-      end,
-      Paint()
-        ..color = const Color(0xFF1C293E).withValues(alpha: 0.78)
-        ..strokeWidth = 22.0
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      start,
-      end,
-      Paint()
-        ..color = AppColors.goldPrimary.withValues(alpha: 0.22)
-        ..strokeWidth = 1.0,
-    );
-  }
-
-  void _drawDistrictSpecialtyGround(Canvas canvas, CityIslandSpec district) {
-    switch (district.id) {
-      case CityDistrictId.projectsCommerce:
-        final Rect plaza =
-            Rect.fromCenter(center: district.center, width: 360, height: 220);
-        canvas.drawOval(
-          plaza,
-          Paint()
-            ..shader = RadialGradient(
-              colors: <Color>[
-                AppColors.goldBright.withValues(alpha: 0.16),
-                Colors.transparent,
-              ],
-            ).createShader(plaza),
-        );
-        canvas.drawOval(
-          Rect.fromCenter(center: district.center, width: 230, height: 140),
-          Paint()
-            ..color = AppColors.goldBright.withValues(alpha: 0.28)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4,
-        );
-      case CityDistrictId.militaryUtility:
-        final Rect plaza =
-            Rect.fromCenter(center: district.center, width: 290, height: 180);
-        canvas.drawOval(
-          plaza,
-          Paint()
-            ..shader = RadialGradient(
-              colors: <Color>[
-                AppColors.neonTechAccent.withValues(alpha: 0.12),
-                Colors.transparent,
-              ],
-            ).createShader(plaza),
-        );
-      case CityDistrictId.rawResources:
-        final Rect plaza =
-            Rect.fromCenter(center: district.center, width: 260, height: 160);
-        canvas.drawOval(
-          plaza,
-          Paint()
-            ..shader = RadialGradient(
-              colors: <Color>[
-                AppColors.statusSuccess.withValues(alpha: 0.12),
-                Colors.transparent,
-              ],
-            ).createShader(plaza),
-        );
-    }
-  }
-
-  void _drawPlotPad(Canvas canvas, BuildingDefinition def) {
-    final Offset center = Offset(def.mapPosition.dx, def.mapPosition.dy + 12);
-    final double rx = math.min(64.0, def.footprintSize.width * 0.40);
-    final double ry = math.min(36.0, def.footprintSize.height * 0.22);
-    final Rect plazaOval =
-        Rect.fromCenter(center: center, width: rx * 2, height: ry * 2);
-
-    canvas.drawOval(
-      plazaOval,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFF0A111C).withValues(alpha: 0.42),
-            const Color(0xFF0A111C).withValues(alpha: 0.0),
-          ],
-        ).createShader(plazaOval),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _UnifiedMetropolisPainter oldDelegate) => false;
 }

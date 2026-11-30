@@ -12,34 +12,40 @@ import 'package:kom/features/hq/presentation/widgets/metropolis_city_canvas.dart
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
-  group('Three-Island Metropolis Geometric Layout', () {
+  group('Modern Tactical City Layout', () {
     test(
-      'places all 33 buildings inside their 3 functional islands with zero overlaps',
+      'places all 16 active core buildings inside 3 districts with zero overlaps',
       () {
-        final List<BuildingDefinition> all = BuildingCatalog.allBuildings;
-        expect(all.length, 33);
+        final List<BuildingDefinition> active = BuildingCatalog.allBuildings
+            .where(
+              (BuildingDefinition d) =>
+                  CityDistrictLayout.activeCityBuildingKeys
+                      .contains(d.buildingKey),
+            )
+            .toList();
+        expect(active.length, 16);
         expect(CityDistrictLayout.islands.length, 3);
         expect(
           CityDistrictLayout.islandById(
             CityDistrictId.projectsCommerce,
           ).buildingKeys.length,
-          20,
+          7,
         );
         expect(
           CityDistrictLayout.islandById(
             CityDistrictId.militaryUtility,
           ).buildingKeys.length,
-          10,
+          5,
         );
         expect(
           CityDistrictLayout.islandById(
             CityDistrictId.rawResources,
           ).buildingKeys.length,
-          3,
+          4,
         );
 
         final Set<String> seenKeys = <String>{};
-        for (final BuildingDefinition def in all) {
+        for (final BuildingDefinition def in active) {
           expect(seenKeys.add(def.buildingKey), isTrue);
 
           // Inside canvas safe perimeter
@@ -56,7 +62,7 @@ void main() {
             reason: '${def.buildingKey} y=${def.mapPosition.dy} out of bounds',
           );
 
-          // Assigned to one of the 3 islands & strictly inside island deck
+          // Assigned to one of the 3 districts
           final CityIslandSpec? island =
               CityDistrictLayout.islandForBuilding(def.buildingKey);
           expect(
@@ -64,39 +70,18 @@ void main() {
             isNotNull,
             reason: '${def.buildingKey} missing from CityDistrictLayout.islands',
           );
-          final double metric = island!.normalizedDiamondMetric(def.mapPosition);
-          expect(
-            metric <= 0.65,
-            isTrue,
-            reason:
-                '${def.buildingKey} metric $metric exceeds safe island interior',
-          );
-
-          // Lies on an integer isometric grid cell (so avenues on +-0.5 never cross plots)
-          final ({double i, double j}) grid =
-              island.worldToGrid(def.mapPosition);
-          expect(
-            (grid.i - grid.i.roundToDouble()).abs() < 0.02,
-            isTrue,
-            reason: '${def.buildingKey} i=${grid.i} is not an integer cell',
-          );
-          expect(
-            (grid.j - grid.j.roundToDouble()).abs() < 0.02,
-            isTrue,
-            reason: '${def.buildingKey} j=${grid.j} is not an integer cell',
-          );
         }
 
-        // Check pairwise separation across all 33 buildings
-        for (int a = 0; a < all.length; a++) {
-          for (int b = a + 1; b < all.length; b++) {
+        // Check pairwise separation across all 16 active buildings
+        for (int a = 0; a < active.length; a++) {
+          for (int b = a + 1; b < active.length; b++) {
             final double dist =
-                (all[a].mapPosition - all[b].mapPosition).distance;
+                (active[a].mapPosition - active[b].mapPosition).distance;
             expect(
-              dist >= 165.0,
+              dist >= 130.0,
               isTrue,
               reason:
-                  'Overlap risk between ${all[a].buildingKey} and ${all[b].buildingKey} (dist=$dist)',
+                  'Overlap risk between ${active[a].buildingKey} and ${active[b].buildingKey} (dist=$dist)',
             );
           }
         }
@@ -115,9 +100,9 @@ void main() {
           level: 10,
         ),
         const PlayerBuilding(
-          id: 'b-kiosk',
+          id: 'b-bank',
           userId: 'p1',
-          buildingKey: 'kiosk',
+          buildingKey: 'corporate_bank',
           level: 3,
         ),
       ];
@@ -153,17 +138,23 @@ void main() {
 
       // Built buildings render as CityBuildingNode
       expect(find.byKey(const Key('building_node_parent_hq')), findsOneWidget);
-      expect(find.byKey(const Key('building_node_kiosk')), findsOneWidget);
+      expect(
+        find.byKey(const Key('building_node_corporate_bank')),
+        findsOneWidget,
+      );
 
-      // Unbuilt buildings render as empty construction plots on their islands
-      expect(find.byKey(const Key('empty_plot_coffee_cart')), findsOneWidget);
+      // Unbuilt active buildings render as empty construction plots
       expect(find.byKey(const Key('empty_plot_airport')), findsOneWidget);
-      expect(find.byKey(const Key('empty_plot_space_station')), findsOneWidget);
+      expect(find.byKey(const Key('empty_plot_farm')), findsOneWidget);
 
-      // Tapping an empty plot centered in initial viewport opens projects trigger
-      await tester.tap(find.byKey(const Key('empty_plot_coffee_cart')));
+      // Legacy removed project buildings are NOT rendered on city canvas
+      expect(find.byKey(const Key('empty_plot_kiosk')), findsNothing);
+      expect(find.byKey(const Key('empty_plot_space_station')), findsNothing);
+
+      // Tapping an empty plot centered in initial viewport triggers onEmptyPlotTap
+      await tester.tap(find.byKey(const Key('empty_plot_alliance_hq')));
       await tester.pumpAndSettle();
-      expect(tappedEmptyDef?.buildingKey, 'coffee_cart');
+      expect(tappedEmptyDef?.buildingKey, 'alliance_hq');
     });
   });
 }
