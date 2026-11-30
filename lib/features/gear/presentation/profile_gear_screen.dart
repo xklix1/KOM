@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -136,12 +136,12 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          isArabic ? 'Ù…Ù„Ù Ø§Ù„Ù‚Ø§Ø¦Ø¯ ÙˆØ§Ù„Ø¹ØªØ§Ø¯' : 'Commander Profile',
+          isArabic ? 'ملف القائد والعتاد' : 'Commander Profile',
         ),
         actions: <Widget>[
           IconButton(
             key: const Key('profile_rankings_appbar_button'),
-            tooltip: isArabic ? 'ØªØµÙ†ÙŠÙØ§Øª Ø§Ù„Ø³ÙŠØ±ÙØ±' : 'Server Rankings',
+            tooltip: isArabic ? 'تصنيفات السيرفر' : 'Server Rankings',
             onPressed: openRankingsScreen,
             icon: const Icon(
               LucideIcons.trophy,
@@ -150,7 +150,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
             ),
           ),
           IconButton(
-            tooltip: isArabic ? 'ØªØ­Ø¯ÙŠØ«' : 'Refresh',
+            tooltip: isArabic ? 'تحديث' : 'Refresh',
             onPressed: () => _retryGear(profile),
             icon: const Icon(LucideIcons.refreshCw, size: 20),
           ),
@@ -195,7 +195,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                             const SizedBox(width: AppSpacing.xs),
                             KomSecondaryButton(
                               key: const Key('gear_retry_button'),
-                              label: isArabic ? 'Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„Ù…Ø­Ø§ÙˆÙ„Ø©' : 'Retry',
+                              label: isArabic ? 'إعادة المحاولة' : 'Retry',
                               onPressed: () => _retryGear(profile),
                             ),
                           ],
@@ -526,19 +526,19 @@ class _FeaturedMedalsShowcaseRow extends StatelessWidget {
     final List<({String label, IconData icon, Color color, bool unlocked})>
         medals = <({String label, IconData icon, Color color, bool unlocked})>[
       (
-        label: isArabic ? 'ÙˆØ³Ø§Ù… Ø§Ù„Ø³ÙŠØ§Ø¯Ø©' : 'Sovereignty',
+        label: isArabic ? 'وسام السيادة' : 'Sovereignty',
         icon: LucideIcons.crown,
         color: AppColors.goldBright,
         unlocked: hqLevel >= 10,
       ),
       (
-        label: isArabic ? 'ÙˆØ³Ø§Ù… Ø§Ù„ÙØªØ­' : 'Conquest',
+        label: isArabic ? 'وسام الفتح' : 'Conquest',
         icon: LucideIcons.swords,
         color: AppColors.statusDanger,
         unlocked: profile.maxRebelLevelDefeated >= 5,
       ),
       (
-        label: isArabic ? 'ÙˆØ³Ø§Ù… Ø§Ù„Ù†Ø®Ø¨Ø©' : 'Elite VIP',
+        label: isArabic ? 'وسام النخبة' : 'Elite VIP',
         icon: LucideIcons.award,
         color: AppColors.neonTechAccent,
         unlocked: profile.vipLevel >= 5,
@@ -656,7 +656,7 @@ class _ConquerorsProfileBottomBar extends StatelessWidget {
             child: _BottomBarAction(
               key: const Key('profile_section_tab_0'),
               icon: LucideIcons.shield,
-              label: isArabic ? 'Ø§Ù„Ø¹ØªØ§Ø¯' : 'Gear',
+              label: isArabic ? 'العتاد' : 'Gear',
               selected: activeTab == 0,
               onTap: () => onSelectTab(0),
             ),
@@ -665,7 +665,7 @@ class _ConquerorsProfileBottomBar extends StatelessWidget {
             child: _BottomBarAction(
               key: const Key('profile_section_tab_1'),
               icon: LucideIcons.award,
-              label: isArabic ? 'Ø§Ù„Ø£ÙˆØ³Ù…Ø©' : 'Medals',
+              label: isArabic ? 'الأوسمة' : 'Medals',
               selected: activeTab == 1,
               onTap: () => onSelectTab(1),
             ),
@@ -674,7 +674,7 @@ class _ConquerorsProfileBottomBar extends StatelessWidget {
             child: _BottomBarAction(
               key: const Key('customize_profile_button'),
               icon: LucideIcons.sparkles,
-              label: isArabic ? 'Ø§Ù„ØªØ®ØµÙŠØµ' : 'Customize',
+              label: isArabic ? 'التخصيص' : 'Customize',
               selected: false,
               onTap: onCustomizeTap,
             ),
@@ -683,7 +683,7 @@ class _ConquerorsProfileBottomBar extends StatelessWidget {
             child: _BottomBarAction(
               key: const Key('profile_open_rankings_button'),
               icon: LucideIcons.trophy,
-              label: isArabic ? 'Ø§Ù„ØªØ±ØªÙŠØ¨' : 'Rankings',
+              label: isArabic ? 'الترتيب' : 'Rankings',
               selected: false,
               onTap: onRankingsTap,
             ),
@@ -692,7 +692,7 @@ class _ConquerorsProfileBottomBar extends StatelessWidget {
             child: _BottomBarAction(
               key: const Key('profile_section_tab_2'),
               icon: LucideIcons.settings,
-              label: isArabic ? 'Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª' : 'Settings',
+              label: isArabic ? 'الإعدادات' : 'Settings',
               selected: activeTab == 2,
               onTap: () => onSelectTab(2),
             ),

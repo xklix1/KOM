@@ -78,9 +78,20 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
   }
 
   void _centerOnPoint(Size viewport, Offset worldTarget) {
-    final double initialScale = (viewport.width / 680.0).clamp(0.64, 1.00);
-    final double tx = (viewport.width * 0.5) - (worldTarget.dx * initialScale);
-    final double ty = (viewport.height * 0.46) - (worldTarget.dy * initialScale);
+    final double coverScale = math.max(
+      viewport.width / CityDistrictLayout.worldWidth,
+      viewport.height / CityDistrictLayout.worldHeight,
+    );
+    final double initialScale = math.max(
+      coverScale * 1.12,
+      (viewport.width / 680.0).clamp(0.64, 1.00),
+    );
+    final double minX = viewport.width - CityDistrictLayout.worldWidth * initialScale;
+    final double minY = viewport.height - CityDistrictLayout.worldHeight * initialScale;
+    final double tx = ((viewport.width * 0.5) - (worldTarget.dx * initialScale))
+        .clamp(math.min(0.0, minX), 0.0);
+    final double ty = ((viewport.height * 0.46) - (worldTarget.dy * initialScale))
+        .clamp(math.min(0.0, minY), 0.0);
 
     _transformationController.value = Matrix4.identity()
       ..setEntry(0, 0, initialScale)
@@ -116,14 +127,20 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
           _lastViewportSize = viewport;
         }
 
+        final double coverScale = math.max(
+          viewport.width / CityDistrictLayout.worldWidth,
+          viewport.height / CityDistrictLayout.worldHeight,
+        );
+        final double minScale = coverScale.clamp(0.30, 1.40);
+
         return Stack(
           fit: StackFit.expand,
           children: <Widget>[
             InteractiveViewer(
               transformationController: _transformationController,
               constrained: false,
-              boundaryMargin: const EdgeInsets.all(280),
-              minScale: 0.28,
+              boundaryMargin: EdgeInsets.zero,
+              minScale: minScale,
               maxScale: 1.85,
               onInteractionUpdate: (ScaleUpdateDetails details) {
                 if (widget.selectedBuildingKey != null &&
@@ -156,7 +173,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                             ),
                           ),
                         ),
-                        // Military Parade Ground Marker (Ù…Ù†ØµØ© Ø§Ù„Ø¬ÙŠÙˆØ´)
+                        // Military Parade Ground Marker (منصة الجيوش)
                         Positioned.fromRect(
                           rect: Rect.fromCenter(
                             center: CityDistrictLayout.paradeGroundCenter,
@@ -183,7 +200,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                                   ),
                                   child: Text(
                                     widget.isArabic
-                                        ? 'Ù…Ù†ØµØ© Ø§Ù„Ø¬ÙŠÙˆØ´'
+                                        ? 'منصة الجيوش'
                                         : 'Parade Ground',
                                     style: Theme.of(context)
                                         .textTheme

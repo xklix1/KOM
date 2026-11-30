@@ -18,6 +18,12 @@ final class WorldMapConfig {
   static const double minZoom = 0.25;
   static const double maxZoom = 1.75;
   static const MapCoord exchangeCoord = MapCoord(x: centerX, y: centerY);
+  static const List<MapCoord> regionalCityCoords = <MapCoord>[
+    MapCoord(x: 50, y: 50),
+    MapCoord(x: 150, y: 50),
+    MapCoord(x: 50, y: 150),
+    MapCoord(x: 150, y: 150),
+  ];
 
   /// Expands fetched viewport radius smoothly as the player zooms out,
   /// matching the server's 25x25 viewport query cap (radius 12).
@@ -32,6 +38,7 @@ final class WorldMapConfig {
 
 enum WorldTileType {
   globalExchange('global_exchange', LucideIcons.crown, AppColors.goldBright),
+  regionalCity('regional_city', LucideIcons.landmark, AppColors.goldPrimary),
   playerHq('player_hq', LucideIcons.building2, AppColors.neonTechAccent),
   oilWell('oil_well', LucideIcons.fuel, AppColors.statusWarning),
   mineralMine('mineral_mine', LucideIcons.pickaxe, AppColors.statusInfo),
@@ -51,6 +58,7 @@ enum WorldTileType {
 
   String? get assetPath => switch (this) {
         WorldTileType.globalExchange => GameAssets.mapGlobalExchange,
+        WorldTileType.regionalCity => GameAssets.buildingAllianceHq,
         WorldTileType.playerHq => GameAssets.buildingParentHq,
         WorldTileType.oilWell => GameAssets.mapOilWell,
         WorldTileType.mineralMine => GameAssets.mapMineralMine,
@@ -73,6 +81,8 @@ enum WorldTileType {
     switch (this) {
       case WorldTileType.globalExchange:
         return isArabic ? 'العاصمة الملكية' : 'Royal Capital';
+      case WorldTileType.regionalCity:
+        return isArabic ? 'مدينة إقليمية' : 'Regional City';
       case WorldTileType.playerHq:
         return isArabic ? 'مقر شركة' : 'Corporate HQ';
       case WorldTileType.oilWell:
@@ -108,6 +118,8 @@ enum WorldTileType {
         return isArabic ? 'الطاقة الكهربائية' : 'Electric Power';
       case WorldTileType.globalExchange:
         return isArabic ? 'خزينة العاصمة' : 'Capital Treasury';
+      case WorldTileType.regionalCity:
+        return isArabic ? 'امتياز المدينة' : 'City Territory Buff';
       case WorldTileType.playerHq:
       case WorldTileType.pveFirm:
       case WorldTileType.rebelCamp:

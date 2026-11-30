@@ -24,7 +24,7 @@ class _BootTipsTickerState extends State<BootTipsTicker> {
     'نصيحة: اربط مشاريع سلسلة الإمداد لرفع العائد التشغيلي المستمر.',
     'نصيحة: اجمع العتاد التنفيذي الستة لزيادة القوة الاقتصادية والدفاعية.',
     'نصيحة: جميع الأرصدة ومؤقتات البناء محسوبة وموثقة من الخادم لحظياً.',
-    'نصيحة: التحالفات القوية تمنحك دعماً استراتيجياً عند البورصة العالمية.',
+    'نصيحة: التحالفات القوية تمنحك دعماً استراتيجياً عند العاصمة الملكية.',
     'نصيحة: فعّل درع الحماية لحماية خزنتك قبل الخروج لفترات طويلة.',
   ];
 
@@ -33,7 +33,7 @@ class _BootTipsTickerState extends State<BootTipsTicker> {
     'Tip: Link supply-chain projects together for steady cash cycles.',
     'Tip: Craft all 6 Executive Gear slots to boost power and defense.',
     'Tip: All balances and upgrade timers are server-authoritative in UTC.',
-    'Tip: Strong alliances unlock coordinated plays at the Global Exchange.',
+    'Tip: Strong alliances unlock coordinated plays at the Royal Capital.',
     'Tip: Activate your protection shield before stepping away.',
   ];
 

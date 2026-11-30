@@ -702,8 +702,8 @@ class _EmpireObjectivesSheet extends ConsumerWidget {
                           ? 'التوسع على خريطة العالم'
                           : 'World Map Operations',
                       subtitle: isArabic
-                          ? 'أرسل فرق الشحن للمناجم وتابع المنافسين والبورصة العالمية.'
-                          : 'Dispatch Cargo marches to mines and contest the Global Exchange.',
+                          ? 'أرسل فرق الشحن للمناجم وتابع المنافسين والعاصمة الملكية.'
+                          : 'Dispatch Cargo marches to mines and contest the Royal Capital.',
                       actionLabel: isArabic ? 'الخريطة' : 'Map',
                       onTap: () {
                         Navigator.of(context).pop();

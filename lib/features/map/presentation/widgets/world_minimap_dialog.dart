@@ -337,7 +337,7 @@ class _ContinentMiniMapPainter extends CustomPainter {
       );
     }
 
-    // Global Exchange sovereign crown dot (100,100)
+    // Royal Capital sovereign crown dot (100,100)
     canvas.drawCircle(
       Offset(100 * sx, 100 * sy),
       6.5,
@@ -348,6 +348,20 @@ class _ContinentMiniMapPainter extends CustomPainter {
       3.4,
       Paint()..color = AppColors.goldBright,
     );
+
+    // 4 Regional Cities in the 4 quadrants
+    for (final MapCoord city in WorldMapConfig.regionalCityCoords) {
+      canvas.drawCircle(
+        Offset(city.x * sx, city.y * sy),
+        5.0,
+        Paint()..color = AppColors.goldPrimary.withValues(alpha: 0.24),
+      );
+      canvas.drawCircle(
+        Offset(city.x * sx, city.y * sy),
+        2.6,
+        Paint()..color = AppColors.goldPrimary,
+      );
+    }
 
     // Player HQ beacon
     final MapCoord? hq = mapState.myHqCoord;

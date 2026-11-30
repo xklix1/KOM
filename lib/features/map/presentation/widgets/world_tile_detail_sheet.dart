@@ -259,7 +259,10 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        tile.ownerName ?? tile.tileType.label(isArabic: isArabic),
+                        tile.tileType == WorldTileType.globalExchange
+                            ? tile.tileType.label(isArabic: isArabic)
+                            : (tile.ownerName ??
+                                tile.tileType.label(isArabic: isArabic)),
                         style: textTheme.titleLarge,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -379,8 +382,26 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
                     const SizedBox(height: 4),
                     Text(
                       isArabic
-                          ? 'يمكنك إرسال استطلاع أو هجوم مباشر أو حشد للاستحواذ على البورصة العالمية.'
-                          : 'Dispatch recon, a direct attack, or an alliance rally to contest the Global Exchange.',
+                          ? 'يمكنك إرسال استطلاع أو هجوم مباشر أو حشد للاستحواذ على العاصمة الملكية.'
+                          : 'Dispatch recon, a direct attack, or an alliance rally to contest the Royal Capital.',
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
+                  if (tile.tileType == WorldTileType.regionalCity) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      isArabic
+                          ? 'ميزة السيطرة للتحالف: ${_regionalCityBuffLabel(tile.coord, isArabic: true)}'
+                          : 'Alliance Territory Buff: ${_regionalCityBuffLabel(tile.coord, isArabic: false)}',
+                      style: textTheme.titleSmall?.copyWith(
+                        color: AppColors.goldBright,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      isArabic
+                          ? 'مدينة إقليمية استراتيجية — يمكن للتحالفات الهجوم أو الحشد للسيطرة عليها والاستفادة من امتيازاتها.'
+                          : 'Strategic Regional City — alliances can attack or rally to capture and hold its territory buff.',
                       style: textTheme.bodySmall,
                     ),
                   ],
@@ -766,8 +787,8 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
                     Text(
                       isCapitalPlaza
                           ? (isArabic
-                              ? 'ساحة البورصة العالمية محمية ولا يمكن نقل المدينة أو التخييم عليها.'
-                              : 'Global Exchange plaza is protected against relocation and camping.')
+                              ? 'ساحة العاصمة الملكية محمية ولا يمكن نقل المدينة أو التخييم عليها.'
+                              : 'Royal Capital plaza is protected against relocation and camping.')
                           : (isArabic
                               ? 'موقع مفتوح على خريطة العالم — يمكنك نقل مقر مدينتك إليه أو إرسال فرقة للتخييم المؤقت.'
                               : 'Open sector on the World Map — relocate your City HQ here or deploy a temporary field camp.'),
@@ -920,6 +941,7 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
                 ],
               ),
             ] else if (tile.tileType == WorldTileType.globalExchange ||
+                tile.tileType == WorldTileType.regionalCity ||
                 tile.tileType == WorldTileType.pveFirm)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1241,6 +1263,21 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
       ),
       ),
     );
+  }
+
+  String _regionalCityBuffLabel(MapCoord coord, {required bool isArabic}) {
+    if (coord.x <= 100 && coord.y <= 100) {
+      return isArabic
+          ? '+15% إنتاج الموارد للتحالف'
+          : '+15% Alliance Resource Output';
+    }
+    if (coord.x > 100 && coord.y <= 100) {
+      return isArabic ? '+10% هجوم قوات التحالف' : '+10% Alliance Attack';
+    }
+    if (coord.x <= 100 && coord.y > 100) {
+      return isArabic ? '+10% دفاع قوات التحالف' : '+10% Alliance Defense';
+    }
+    return isArabic ? '+15% سرعة مسير التحالف' : '+15% Alliance March Speed';
   }
 
   Future<void> _openMarchDispatch(

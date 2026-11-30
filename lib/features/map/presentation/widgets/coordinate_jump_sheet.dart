@@ -140,8 +140,8 @@ class _CoordinateJumpSheetState extends ConsumerState<CoordinateJumpSheet> {
                 children: <Widget>[
                   KomSecondaryButton(
                     label: isArabic
-                        ? 'البورصة العالمية (100, 100)'
-                        : 'Global Exchange (100, 100)',
+                        ? 'العاصمة الملكية (100, 100)'
+                        : 'Royal Capital (100, 100)',
                     icon: LucideIcons.crown,
                     onPressed: () {
                       Navigator.of(context).pop(WorldMapConfig.exchangeCoord);

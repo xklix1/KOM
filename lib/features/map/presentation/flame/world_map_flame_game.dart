@@ -229,6 +229,7 @@ class WorldMapFlameGame extends FlameGame {
       final bool isPriority =
           tile.tileType == WorldTileType.globalExchange ||
           tile.tileType == WorldTileType.allianceBase ||
+          tile.tileType == WorldTileType.regionalCity ||
           tile.tileType == WorldTileType.playerHq ||
           tile.tileType == WorldTileType.camp ||
           (tile.ownerUserId != null && tile.ownerUserId!.isNotEmpty) ||
@@ -889,10 +890,52 @@ class WorldMapGridComponent extends Component
         canvas: canvas,
         anchor: Offset(center.dx, center.dy + tileH * 0.58),
         level: 30,
-        title: game._isArabic ? 'البورصة العالمية' : 'Global Exchange',
+        title: game._isArabic ? 'العاصمة الملكية' : 'Royal Capital',
         badgeColor: AppColors.goldBright,
         textColor: AppColors.goldBright,
         borderColor: AppColors.goldBright,
+        opacity: opacity,
+      );
+      return;
+    }
+
+    if (tile.tileType == WorldTileType.regionalCity) {
+      final Sprite? citySprite =
+          game._tileSprites[WorldTileType.regionalCity] ??
+              game._tileSprites[WorldTileType.allianceBase];
+      canvas.drawPath(
+        _diamondPath(center, hw * 1.18, hh * 1.18),
+        Paint()..color = AppColors.goldPrimary.withValues(alpha: 0.14 * opacity),
+      );
+      if (citySprite != null) {
+        _renderSpriteBottomAnchored(
+          canvas: canvas,
+          sprite: citySprite,
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.50),
+          extent: tileW * 1.65,
+          opacity: opacity,
+        );
+      } else {
+        _drawVectorFallbackNode(
+          canvas: canvas,
+          center: center,
+          tileW: tileW,
+          color: AppColors.goldPrimary,
+          opacity: opacity,
+        );
+      }
+      final String cityName = tile.ownerName?.isNotEmpty == true
+          ? tile.ownerName!
+          : (game._isArabic ? 'مدينة إقليمية' : 'Regional City');
+      final String? tag = tile.allianceTag;
+      _drawSovereignNameplate(
+        canvas: canvas,
+        anchor: Offset(center.dx, center.dy + tileH * 0.56),
+        level: tile.level,
+        title: tag != null && tag.isNotEmpty ? '[$tag] $cityName' : cityName,
+        badgeColor: AppColors.goldPrimary,
+        textColor: AppColors.textPrimary,
+        borderColor: AppColors.goldPrimary,
         opacity: opacity,
       );
       return;

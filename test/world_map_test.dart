@@ -571,8 +571,7 @@ void main() {
 
       expect(find.text('(100, 100)'), findsWidgets);
       expect(find.byType(WorldTileDetailSheet), findsOneWidget);
-      expect(find.text('العاصمة الملكية'), findsOneWidget);
-      expect(find.text('البورصة العالمية'), findsOneWidget);
+      expect(find.text('العاصمة الملكية'), findsNWidgets(2));
       expect(find.text('اللقب السيادي للمسيطر: ملك المال'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
