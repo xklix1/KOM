@@ -1,17 +1,6 @@
--- Step 6.19: Seed Conquerors-style Royal Positions & Enemy Punishments + Rapid Mobilization Strategy
+-- Step 6.19: Seed Conquerors-style Royal Positions & Enemy Punishments into public.server_royal_titles
 
-CREATE TABLE IF NOT EXISTS public.royal_titles (
-  title_key text PRIMARY KEY,
-  title_ar text NOT NULL,
-  title_en text NOT NULL,
-  buff_summary_ar text NOT NULL,
-  buff_summary_en text NOT NULL,
-  holder_user_id uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
-  holder_name text,
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-INSERT INTO public.royal_titles (title_key, title_ar, title_en, buff_summary_ar, buff_summary_en)
+INSERT INTO public.server_royal_titles (title_key, title_ar, title_en, buff_summary_ar, buff_summary_en)
 VALUES
   ('counselor', 'المستشار', 'Counselor', 'دفاع القوات +10% • سرعة البحث +8%', 'Troop Defense +10% • Research Speed +8%'),
   ('grand_vizier', 'الوزير', 'Grand Vizier', 'سرعة البناء +12% • سرعة البحث +10%', 'Build Speed +12% • Research Speed +10%'),
