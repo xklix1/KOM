@@ -144,11 +144,12 @@ void main() {
       );
 
       // Unbuilt active buildings render as empty construction plots
-      expect(find.byKey(const Key('empty_plot_airport')), findsOneWidget);
+      expect(find.byKey(const Key('empty_plot_hr_office')), findsOneWidget);
       expect(find.byKey(const Key('empty_plot_farm')), findsOneWidget);
 
       // Legacy removed project buildings are NOT rendered on city canvas
       expect(find.byKey(const Key('empty_plot_kiosk')), findsNothing);
+      expect(find.byKey(const Key('empty_plot_airport')), findsNothing);
       expect(find.byKey(const Key('empty_plot_space_station')), findsNothing);
 
       // Tapping an empty plot centered in initial viewport triggers onEmptyPlotTap

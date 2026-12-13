@@ -9,6 +9,7 @@ class PlayerHero {
     this.xp = 0,
     this.stars = 1,
     this.shards = 0,
+    this.skillLevels = const <String, int>{},
     this.garrisonSlot,
     this.serverXpToNext,
     this.serverNextStarShards,
@@ -20,9 +21,13 @@ class PlayerHero {
   final int xp;
   final int stars;
   final int shards;
+  final Map<String, int> skillLevels;
   final int? garrisonSlot;
   final int? serverXpToNext;
   final int? serverNextStarShards;
+
+  int skillLevelFor(String skillKey) =>
+      (skillLevels[skillKey] ?? 1).clamp(1, HeroCatalog.maxSkillLevel);
 
   HeroDefinition get definition => HeroCatalog.byKey(heroKey);
 
@@ -60,6 +65,7 @@ class PlayerHero {
         level: level,
         stars: stars,
         isUnlocked: isUnlocked,
+        skillLevel: skillLevelFor(skill.key),
       );
       if (val != 0) {
         out[skill.statKey] = (out[skill.statKey] ?? 0) + val;
@@ -74,6 +80,7 @@ class PlayerHero {
     int? xp,
     int? stars,
     int? shards,
+    Map<String, int>? skillLevels,
     int? garrisonSlot,
     bool clearGarrisonSlot = false,
   }) {
@@ -84,6 +91,7 @@ class PlayerHero {
       xp: xp ?? this.xp,
       stars: stars ?? this.stars,
       shards: shards ?? this.shards,
+      skillLevels: skillLevels ?? this.skillLevels,
       garrisonSlot: clearGarrisonSlot ? null : (garrisonSlot ?? this.garrisonSlot),
     );
   }
@@ -96,6 +104,19 @@ class PlayerHero {
         .clamp(1, HeroCatalog.maxLevel);
     final int st = (_readInt(raw, const <String>['stars']) ?? 1)
         .clamp(1, HeroCatalog.maxStars);
+    final Map<String, int> parsedSkillLevels = <String, int>{};
+    final Object? rawSkills = raw['skill_levels'];
+    if (rawSkills is Map<Object?, Object?>) {
+      for (final MapEntry<Object?, Object?> e in rawSkills.entries) {
+        final String sk = e.key?.toString().trim() ?? '';
+        final int? lv = e.value is num
+            ? (e.value! as num).toInt()
+            : int.tryParse(e.value?.toString() ?? '');
+        if (sk.isNotEmpty && lv != null) {
+          parsedSkillLevels[sk] = lv.clamp(1, HeroCatalog.maxSkillLevel);
+        }
+      }
+    }
     return PlayerHero(
       heroKey: key,
       isUnlocked: _readBool(raw, const <String>['is_unlocked']) ??
@@ -104,6 +125,7 @@ class PlayerHero {
       xp: (_readInt(raw, const <String>['xp']) ?? 0).clamp(0, 999999999),
       stars: st,
       shards: (_readInt(raw, const <String>['shards']) ?? 0).clamp(0, 999999),
+      skillLevels: parsedSkillLevels,
       garrisonSlot: _readInt(raw, const <String>['garrison_slot']),
       serverXpToNext: _readInt(raw, const <String>['xp_to_next']),
       serverNextStarShards: _readInt(raw, const <String>['next_star_shards']),
@@ -130,12 +152,19 @@ final class HeroBonusesCalculator {
 
   static Map<String, int> aggregateForHeroes(List<PlayerHero> heroes) {
     final Map<String, int> totals = <String, int>{};
+    final List<String> unlockedKeys = <String>[];
     for (final PlayerHero hero in heroes) {
       if (!hero.isUnlocked) {
         continue;
       }
+      unlockedKeys.add(hero.heroKey);
       final Map<String, int> map = hero.activeBonusesMap();
       for (final MapEntry<String, int> entry in map.entries) {
+        totals[entry.key] = (totals[entry.key] ?? 0) + entry.value;
+      }
+    }
+    for (final HeroSynergySpec syn in HeroCatalog.activeSynergiesFor(unlockedKeys)) {
+      for (final MapEntry<String, int> entry in syn.bonusesBps.entries) {
         totals[entry.key] = (totals[entry.key] ?? 0) + entry.value;
       }
     }
@@ -161,9 +190,8 @@ final class HeroBonusesCalculator {
   }
 }
 
-class HeroSummonResult {
-  const HeroSummonResult({
-    required this.mode,
+class HeroSummonEntry {
+  const HeroSummonEntry({
     required this.heroKey,
     required this.heroNameAr,
     required this.heroNameEn,
@@ -174,7 +202,6 @@ class HeroSummonResult {
     required this.xpBooksLargeGranted,
   });
 
-  final String mode;
   final String heroKey;
   final String heroNameAr;
   final String heroNameEn;
@@ -184,13 +211,12 @@ class HeroSummonResult {
   final int xpBooksSmallGranted;
   final int xpBooksLargeGranted;
 
-  factory HeroSummonResult.fromJson(Map<Object?, Object?> raw) {
+  factory HeroSummonEntry.fromJson(Map<Object?, Object?> raw) {
     final String key = HeroCatalog.normalizeHeroKey(
       _readString(raw, const <String>['hero_key']) ?? 'hero_infantry_tariq',
     );
     final HeroDefinition def = HeroCatalog.byKey(key);
-    return HeroSummonResult(
-      mode: _readString(raw, const <String>['mode']) ?? 'free_daily',
+    return HeroSummonEntry(
       heroKey: key,
       heroNameAr: _readString(raw, const <String>['hero_name_ar']) ?? def.nameAr,
       heroNameEn: _readString(raw, const <String>['hero_name_en']) ?? def.nameEn,
@@ -208,6 +234,87 @@ class HeroSummonResult {
   }
 }
 
+class HeroSummonResult {
+  const HeroSummonResult({
+    required this.mode,
+    required this.heroKey,
+    required this.heroNameAr,
+    required this.heroNameEn,
+    required this.unlockedNewHero,
+    required this.heroShardsGranted,
+    required this.genericShardsGranted,
+    required this.xpBooksSmallGranted,
+    required this.xpBooksLargeGranted,
+    this.drawCount = 1,
+    this.bullionSpent = 0,
+    this.draws = const <HeroSummonEntry>[],
+  });
+
+  final String mode;
+  final String heroKey;
+  final String heroNameAr;
+  final String heroNameEn;
+  final bool unlockedNewHero;
+  final int heroShardsGranted;
+  final int genericShardsGranted;
+  final int xpBooksSmallGranted;
+  final int xpBooksLargeGranted;
+  final int drawCount;
+  final int bullionSpent;
+  final List<HeroSummonEntry> draws;
+
+  List<HeroSummonEntry> get effectiveDraws => draws.isNotEmpty
+      ? draws
+      : <HeroSummonEntry>[
+          HeroSummonEntry(
+            heroKey: heroKey,
+            heroNameAr: heroNameAr,
+            heroNameEn: heroNameEn,
+            unlockedNewHero: unlockedNewHero,
+            heroShardsGranted: heroShardsGranted,
+            genericShardsGranted: genericShardsGranted,
+            xpBooksSmallGranted: xpBooksSmallGranted,
+            xpBooksLargeGranted: xpBooksLargeGranted,
+          ),
+        ];
+
+  factory HeroSummonResult.fromJson(Map<Object?, Object?> raw) {
+    final String key = HeroCatalog.normalizeHeroKey(
+      _readString(raw, const <String>['hero_key']) ?? 'hero_infantry_tariq',
+    );
+    final HeroDefinition def = HeroCatalog.byKey(key);
+    final List<HeroSummonEntry> parsedDraws = <HeroSummonEntry>[];
+    final Object? drawsObj = raw['draws'];
+    if (drawsObj is List<Object?>) {
+      for (final Object? item in drawsObj) {
+        if (item is Map<Object?, Object?>) {
+          parsedDraws.add(HeroSummonEntry.fromJson(item));
+        }
+      }
+    }
+    return HeroSummonResult(
+      mode: _readString(raw, const <String>['mode']) ?? 'free_daily',
+      heroKey: key,
+      heroNameAr: _readString(raw, const <String>['hero_name_ar']) ?? def.nameAr,
+      heroNameEn: _readString(raw, const <String>['hero_name_en']) ?? def.nameEn,
+      unlockedNewHero:
+          _readBool(raw, const <String>['unlocked_new_hero']) ?? false,
+      heroShardsGranted:
+          _readInt(raw, const <String>['hero_shards_granted']) ?? 0,
+      genericShardsGranted:
+          _readInt(raw, const <String>['generic_shards_granted']) ?? 0,
+      xpBooksSmallGranted:
+          _readInt(raw, const <String>['xp_books_small_granted']) ?? 0,
+      xpBooksLargeGranted:
+          _readInt(raw, const <String>['xp_books_large_granted']) ?? 0,
+      drawCount: _readInt(raw, const <String>['draw_count']) ??
+          (parsedDraws.isNotEmpty ? parsedDraws.length : 1),
+      bullionSpent: _readInt(raw, const <String>['bullion_spent']) ?? 0,
+      draws: parsedDraws,
+    );
+  }
+}
+
 class HeroesSnapshot {
   const HeroesSnapshot({
     required this.heroes,
@@ -215,6 +322,7 @@ class HeroesSnapshot {
     this.genericShards = 0,
     this.xpBooksSmall = 0,
     this.xpBooksLarge = 0,
+    this.skillBooks = 0,
     this.recruitTickets = 0,
     this.freeSummonReady = true,
     this.nextFreeHeroSummonAt,
@@ -227,6 +335,7 @@ class HeroesSnapshot {
   final int genericShards;
   final int xpBooksSmall;
   final int xpBooksLarge;
+  final int skillBooks;
   final int recruitTickets;
   final bool freeSummonReady;
   final DateTime? nextFreeHeroSummonAt;
@@ -279,6 +388,8 @@ class HeroesSnapshot {
           (_readInt(raw, const <String>['xp_books_small']) ?? 0).clamp(0, 999999),
       xpBooksLarge:
           (_readInt(raw, const <String>['xp_books_large']) ?? 0).clamp(0, 999999),
+      skillBooks:
+          (_readInt(raw, const <String>['skill_books']) ?? 0).clamp(0, 999999),
       recruitTickets:
           (_readInt(raw, const <String>['recruit_tickets']) ?? 0).clamp(0, 999999),
       freeSummonReady:
@@ -300,6 +411,7 @@ class HeroesState {
     this.genericShards = 0,
     this.xpBooksSmall = 0,
     this.xpBooksLarge = 0,
+    this.skillBooks = 0,
     this.recruitTickets = 0,
     this.freeSummonReady = true,
     this.nextFreeHeroSummonAt,
@@ -318,6 +430,7 @@ class HeroesState {
   final int genericShards;
   final int xpBooksSmall;
   final int xpBooksLarge;
+  final int skillBooks;
   final int recruitTickets;
   final bool freeSummonReady;
   final DateTime? nextFreeHeroSummonAt;
@@ -367,6 +480,7 @@ class HeroesState {
     int? genericShards,
     int? xpBooksSmall,
     int? xpBooksLarge,
+    int? skillBooks,
     int? recruitTickets,
     bool? freeSummonReady,
     DateTime? nextFreeHeroSummonAt,
@@ -388,6 +502,7 @@ class HeroesState {
       genericShards: genericShards ?? this.genericShards,
       xpBooksSmall: xpBooksSmall ?? this.xpBooksSmall,
       xpBooksLarge: xpBooksLarge ?? this.xpBooksLarge,
+      skillBooks: skillBooks ?? this.skillBooks,
       recruitTickets: recruitTickets ?? this.recruitTickets,
       freeSummonReady: freeSummonReady ?? this.freeSummonReady,
       nextFreeHeroSummonAt: nextFreeHeroSummonAt ?? this.nextFreeHeroSummonAt,

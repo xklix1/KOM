@@ -309,8 +309,8 @@ void main() {
           'dev_construction_speed': PlayerScienceProgress(techKey: 'dev_construction_speed', level: 4),
         },
       );
-      expect(summary.bps('mil_all_attack_bps'), 400);
-      expect(summary.bps('infantry_attack_bps'), 900);
+      expect(summary.bps('mil_all_attack_bps'), 1000);
+      expect(summary.bps('infantry_attack_bps'), 3000);
       expect(summary.bps('sup_hospital_cap_bps'), 1600);
       expect(summary.bps('dev_construction_speed_bps'), 1400);
       expect(summary.totalSciencePower > 0, isTrue);

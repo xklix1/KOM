@@ -150,13 +150,6 @@ class SupabaseHqRepository
           });
         }
       }
-      if (!presentKeys.contains('grain_silo')) {
-        missingRows.add(<String, Object?>{
-          'user_id': userId,
-          'building_key': 'grain_silo',
-          'level': 1,
-        });
-      }
 
       if (missingRows.isNotEmpty) {
         try {
@@ -1080,7 +1073,10 @@ class SupabaseHqRepository
     final List<PlayerBuilding> buildings = <PlayerBuilding>[];
     for (final Object? item in rows) {
       if (item is Map<Object?, Object?>) {
-        buildings.add(PlayerBuilding.fromJson(item));
+        final PlayerBuilding parsed = PlayerBuilding.fromJson(item);
+        if (BuildingCatalog.isActiveBuildingKey(parsed.buildingKey)) {
+          buildings.add(parsed);
+        }
       }
     }
     return buildings;

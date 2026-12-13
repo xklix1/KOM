@@ -300,10 +300,10 @@ class BuildingRadialActionRing extends ConsumerWidget {
         );
       case 'hr_office':
         return const _RadialActionSpec(
-          labelAr: 'الأبطال',
-          labelEn: 'Heroes',
-          icon: LucideIcons.users,
-          routePath: '/heroes',
+          labelAr: 'تجنيد الأبطال',
+          labelEn: 'Recruit Heroes',
+          icon: LucideIcons.sparkles,
+          routePath: '/heroes/recruit',
         );
       case 'corporate_bank':
         return const _RadialActionSpec(

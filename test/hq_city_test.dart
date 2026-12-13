@@ -581,19 +581,15 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  test('BuildingCatalog defines parent_hq and exact 6 starter projects up to Lv 30', () {
+  test('BuildingCatalog defines parent_hq, corporate_bank, and farm as 3 core starters up to Lv 30', () {
     expect(BuildingCatalog.maxBuildingLevel, 30);
-    expect(BuildingCatalog.starterBuildings.length, 7);
+    expect(BuildingCatalog.starterBuildings.length, 3);
     expect(
       BuildingCatalog.starterBuildings.map((BuildingDefinition d) => d.buildingKey),
       <String>[
         'parent_hq',
-        'kiosk',
-        'coffee_cart',
+        'corporate_bank',
         'farm',
-        'supermarket',
-        'software_company',
-        'shipping_company',
       ],
     );
 
@@ -797,7 +793,7 @@ void main() {
     final ServerTimeSync timeSync = ServerTimeSync();
     final DateTime nowUtc = timeSync.nowUtc;
     repo.buildings = repo.buildings.map((PlayerBuilding b) {
-      if (b.buildingKey == 'kiosk') {
+      if (b.buildingKey == 'corporate_bank') {
         return b.copyWith(
           isUpgradingFlag: true,
           targetLevel: 2,
@@ -817,12 +813,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(ProjectsQuickSheet), findsOneWidget);
-    await tester.tap(find.text('عربة القهوة').last);
+    await tester.tap(find.byKey(const Key('active_building_farm')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(BuildingUpgradeSheet), findsOneWidget);
-    expect(find.text('مشغول (الكشك)'), findsOneWidget);
+    expect(find.text('مشغول (البنك)'), findsOneWidget);
 
     final KomPrimaryButton button = tester.widget<KomPrimaryButton>(
       find.byKey(const Key('confirm_upgrade_button')),
@@ -939,58 +935,53 @@ void main() {
   );
 
   test(
-    'BuildingCatalog exposes all 33 playable buildings with strict HQ unlock gates',
+    'BuildingCatalog exposes all 16 kept playable buildings with strict HQ unlock gates',
     () {
-      expect(BuildingCatalog.starterBuildings.length, 7);
+      expect(BuildingCatalog.starterBuildings.length, 3);
       expect(BuildingCatalog.resourceBuildings.length, 3);
       expect(BuildingCatalog.supportPlayableBuildings.length, 5);
-      expect(BuildingCatalog.expansionBuildings.length, 14);
+      expect(BuildingCatalog.expansionBuildings.length, 1);
       expect(BuildingCatalog.militaryBuildings.length, 4);
-      expect(BuildingCatalog.allBuildings.length, 33);
+      expect(BuildingCatalog.allBuildings.length, 16);
 
       final Set<String> uniqueKeys = BuildingCatalog.allBuildings
           .map((BuildingDefinition def) => def.buildingKey)
           .toSet();
-      expect(uniqueKeys.length, 33);
+      expect(uniqueKeys.length, 16);
 
       for (final BuildingDefinition def in BuildingCatalog.resourceBuildings) {
         expect(def.archetype, BuildingArchetype.resource);
       }
       expect(
-        BuildingCatalog.byKey('grain_silo').requiredHqLevel,
-        1,
-      );
-      expect(
         BuildingCatalog.byKey('iron_foundry').requiredHqLevel,
         3,
       );
       expect(
-        BuildingCatalog.byKey('oil_extractor').requiredHqLevel,
+        BuildingCatalog.byKey('oil_refinery').requiredHqLevel,
         6,
+      );
+      expect(
+        BuildingCatalog.byKey('solar_power').requiredHqLevel,
+        8,
       );
 
       for (final BuildingDefinition def
           in BuildingCatalog.supportPlayableBuildings) {
         expect(def.isSupport, isTrue);
-        expect(def.requiredHqLevel, inInclusiveRange(4, 8));
+        expect(def.requiredHqLevel, inInclusiveRange(2, 8));
       }
 
       for (final BuildingDefinition def
           in BuildingCatalog.expansionBuildings) {
         expect(def.isExpansion, isTrue);
-        if (def.buildingKey == 'corporate_bank') {
-          expect(def.requiredHqLevel, 1);
-          expect(def.tier, 1);
-        } else {
-          expect(def.requiredHqLevel, inInclusiveRange(11, 30));
-          expect(def.tier, inInclusiveRange(3, 6));
-        }
+        expect(def.buildingKey, 'hospital');
+        expect(def.requiredHqLevel, 3);
       }
     },
   );
 
   testWidgets(
-    'ProjectsQuickSheet shows expansion stages and constructs unlocked expansion buildings with idempotency_key',
+    'ProjectsQuickSheet constructs unlocked Hero Recruitment Base (hr_office) with idempotency_key',
     (WidgetTester tester) async {
       const PlayerProfile hq11Profile = PlayerProfile(
         id: 'player-1',
@@ -1033,25 +1024,24 @@ void main() {
       );
 
       await tester.dragUntilVisible(
-        find.byKey(const Key('construct_import_export')),
+        find.byKey(const Key('construct_hr_office')),
         sheetScrollable,
         const Offset(0, -300),
       );
       await tester.pump();
 
-      expect(find.text('المشاريع التوسعية: مرحلة 11–15'), findsOneWidget);
       expect(
-        find.byKey(const Key('expansion_building_import_export')),
+        find.byKey(const Key('support_building_hr_office')),
         findsOneWidget,
       );
 
       await tester.ensureVisible(
-        find.byKey(const Key('construct_import_export')),
+        find.byKey(const Key('construct_hr_office')),
       );
-      await tester.tap(find.byKey(const Key('construct_import_export')));
+      await tester.tap(find.byKey(const Key('construct_hr_office')));
       await tester.pump();
 
-      expect(repo.lastConstructedBuildingKey, 'import_export');
+      expect(repo.lastConstructedBuildingKey, 'hr_office');
       expect(repo.lastConstructIdempotencyKey, isNotNull);
       expect(
         RegExp(
@@ -1061,14 +1051,6 @@ void main() {
       );
       // Zero optimistic cash deduction before server response.
       expect(find.text('100K'), findsOneWidget);
-
-      await tester.dragUntilVisible(
-        find.text('المشاريع التوسعية: مرحلة 26–30'),
-        sheetScrollable,
-        const Offset(0, -350),
-      );
-      await tester.pump();
-      expect(find.text('المشاريع التوسعية: مرحلة 26–30'), findsOneWidget);
 
       repo.currentProfile = const PlayerProfile(
         id: 'player-1',
@@ -1084,9 +1066,9 @@ void main() {
       );
       repo.buildings.add(
         const PlayerBuilding(
-          id: 'id-import_export',
+          id: 'id-hr_office',
           userId: 'player-1',
-          buildingKey: 'import_export',
+          buildingKey: 'hr_office',
           level: 1,
         ),
       );
@@ -1104,7 +1086,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('82K'), findsOneWidget);
-      expect(find.byKey(const Key('construct_import_export')), findsNothing);
+      expect(find.byKey(const Key('construct_hr_office')), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
@@ -1322,17 +1304,6 @@ void main() {
           level: 2,
         ),
       );
-      repo.buildings.add(
-        PlayerBuilding(
-          id: 'id-corporate_bank',
-          userId: 'player-1',
-          buildingKey: 'corporate_bank',
-          level: 1,
-          workersCount: 2,
-          supplySecondsRemaining: 21600,
-          lastCollectedAt: fakeDeviceUtc.subtract(const Duration(hours: 2)),
-        ),
-      );
 
       await tester.pumpWidget(
         _buildHqHarness(repo: repo, serverTimeSync: timeSync),
@@ -1466,7 +1437,7 @@ void main() {
       );
       final _FakeHqRepository repo = _FakeHqRepository(initialParentHqLevel: 3);
       repo.buildings = repo.buildings.map((PlayerBuilding b) {
-        if (b.buildingKey == 'kiosk' || b.buildingKey == 'coffee_cart') {
+        if (b.buildingKey == 'corporate_bank' || b.buildingKey == 'farm') {
           return b.copyWith(
             supplySecondsRemaining: 21600,
             lastCollectedAt: fakeDeviceUtc.subtract(const Duration(hours: 2)),
@@ -1517,7 +1488,7 @@ void main() {
         powerScore: 1450,
       );
       repo.buildings = repo.buildings.map((PlayerBuilding b) {
-        if (b.buildingKey == 'kiosk' || b.buildingKey == 'coffee_cart') {
+        if (b.buildingKey == 'corporate_bank' || b.buildingKey == 'farm') {
           return b.copyWith(
             supplySecondsRemaining: 14400,
             lastCollectedAt: fakeDeviceUtc,
@@ -1714,21 +1685,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Open food_factory via ProjectsQuickSheet to avoid viewport dependency.
-      await tester.tap(find.byKey(const Key('dock_projects_button')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      final Finder sheetScrollable = find.descendant(
-        of: find.byType(ProjectsQuickSheet),
-        matching: find.byType(Scrollable),
+      // Legacy food_factory is hidden from ProjectsQuickSheet; open sheet directly to verify backward-compat Export tab.
+      unawaited(
+        BuildingUpgradeSheet.show(
+          tester.element(find.byType(Scaffold).first),
+          buildingKey: 'food_factory',
+        ),
       );
-      await tester.drag(sheetScrollable, const Offset(0, -420));
-      await tester.pump();
-      await tester.ensureVisible(
-        find.byKey(const Key('active_building_food_factory')),
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('active_building_food_factory')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -2085,21 +2048,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Open space_station via ProjectsQuickSheet.
-      await tester.tap(find.byKey(const Key('dock_projects_button')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      final Finder sheetScrollable = find.descendant(
-        of: find.byType(ProjectsQuickSheet),
-        matching: find.byType(Scrollable),
+      // Legacy space_station is hidden from ProjectsQuickSheet; open sheet directly to verify backward-compat Mega Hub tab.
+      unawaited(
+        BuildingUpgradeSheet.show(
+          tester.element(find.byType(Scaffold).first),
+          buildingKey: 'space_station',
+        ),
       );
-      await tester.drag(sheetScrollable, const Offset(0, -450));
-      await tester.pump();
-      await tester.ensureVisible(
-        find.byKey(const Key('active_building_space_station')),
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('active_building_space_station')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

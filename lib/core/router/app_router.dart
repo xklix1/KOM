@@ -20,6 +20,7 @@ import 'package:kom/features/commander/presentation/commander_power_screen.dart'
 import 'package:kom/features/design_preview/presentation/design_system_preview_screen.dart';
 import 'package:kom/features/farm/presentation/farm_hub_screen.dart';
 import 'package:kom/features/gear/presentation/profile_gear_screen.dart';
+import 'package:kom/features/heroes/presentation/hero_recruitment_screen.dart';
 import 'package:kom/features/heroes/presentation/heroes_hall_screen.dart';
 import 'package:kom/features/hq/presentation/hq_city_screen.dart';
 import 'package:kom/features/map/presentation/world_map_screen.dart';
@@ -169,6 +170,13 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           name: 'heroes',
           builder: (BuildContext context, GoRouterState state) {
             return const HeroesHallScreen();
+          },
+        ),
+        GoRoute(
+          path: '/heroes/recruit',
+          name: 'heroes-recruit',
+          builder: (BuildContext context, GoRouterState state) {
+            return const HeroRecruitmentScreen();
           },
         ),
         GoRoute(

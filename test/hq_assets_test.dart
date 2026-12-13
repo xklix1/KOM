@@ -29,21 +29,17 @@ void main() {
   );
 
   test(
-    'BuildingCatalog maps all 7 starter buildings to Batch 1 sprites without changing DB keys',
+    'BuildingCatalog maps all 3 core starter buildings (HQ, Bank, Farm) to sprites',
     () {
-      expect(BuildingCatalog.starterBuildings.length, 7);
+      expect(BuildingCatalog.starterBuildings.length, 3);
       final Map<String, String> byKey = <String, String>{
         for (final BuildingDefinition def in BuildingCatalog.starterBuildings)
           def.buildingKey: def.assetPath,
       };
 
       expect(byKey['parent_hq'], GameAssets.buildingParentHq);
-      expect(byKey['kiosk'], GameAssets.buildingKiosk);
-      expect(byKey['coffee_cart'], GameAssets.buildingCoffeeCart);
+      expect(byKey['corporate_bank'], GameAssets.buildingCorporateBank);
       expect(byKey['farm'], GameAssets.buildingFarm);
-      expect(byKey['supermarket'], GameAssets.buildingSupermarket);
-      expect(byKey['software_company'], GameAssets.buildingSoftwareCo);
-      expect(byKey['shipping_company'], GameAssets.buildingShippingCo);
     },
   );
 
@@ -88,7 +84,7 @@ void main() {
   test(
     'BuildingCatalog exposes all 5 support buildings mapped to Batch 2 sprites without altering starterBuildings',
     () {
-      expect(BuildingCatalog.starterBuildings.length, 7);
+      expect(BuildingCatalog.starterBuildings.length, 3);
       expect(BuildingCatalog.supportBuildings.length, 5);
 
       final Map<String, String> byKey = <String, String>{
@@ -138,12 +134,12 @@ void main() {
   );
 
   test(
-    'BuildingCatalog maps all 14 expansion projects (HQ 11-30) to Batch 3 sprites',
+    'BuildingCatalog maps all 16 kept city buildings across starter, support, expansion, resource, and military',
     () async {
-      expect(BuildingCatalog.expansionBuildings.length, 14);
+      expect(BuildingCatalog.expansionBuildings.length, 1);
       expect(BuildingCatalog.resourceBuildings.length, 3);
       expect(BuildingCatalog.militaryBuildings.length, 4);
-      expect(BuildingCatalog.allBuildings.length, 33);
+      expect(BuildingCatalog.allBuildings.length, 16);
 
       expect(GameAssets.batch4ResourceBuildings.length, 3);
       for (final String assetPath in GameAssets.batch4ResourceBuildings) {
@@ -191,24 +187,22 @@ void main() {
       );
 
       final Map<String, String> byKey = <String, String>{
-        for (final BuildingDefinition def in BuildingCatalog.expansionBuildings)
+        for (final BuildingDefinition def in BuildingCatalog.allBuildings)
           def.buildingKey: def.assetPath,
       };
 
-      expect(byKey['import_export'], GameAssets.buildingImportExport);
-      expect(byKey['food_factory'], GameAssets.buildingFoodFactory);
-      expect(byKey['production_studio'], GameAssets.buildingProductionStudio);
-      expect(byKey['solar_power'], GameAssets.buildingSolarPower);
-      expect(byKey['hospital'], GameAssets.buildingHospital);
+      expect(byKey['parent_hq'], GameAssets.buildingParentHq);
       expect(byKey['corporate_bank'], GameAssets.buildingCorporateBank);
-      expect(byKey['car_factory'], GameAssets.buildingCarFactory);
-      expect(byKey['chip_factory'], GameAssets.buildingChipFactory);
-      expect(byKey['petrochemicals'], GameAssets.buildingPetrochemicals);
+      expect(byKey['hr_office'], GameAssets.buildingHrOffice);
+      expect(byKey['research_center'], GameAssets.buildingResearchCenter);
+      expect(byKey['gear_workshop'], GameAssets.buildingGearWorkshop);
+      expect(byKey['alliance_hq'], GameAssets.buildingAllianceHq);
+      expect(byKey['storage'], GameAssets.buildingStorage);
+      expect(byKey['hospital'], GameAssets.buildingHospital);
+      expect(byKey['farm'], GameAssets.buildingFarm);
+      expect(byKey['iron_foundry'], GameAssets.buildingIronFoundry);
       expect(byKey['oil_refinery'], GameAssets.buildingOilRefinery);
-      expect(byKey['airport'], GameAssets.buildingAirport);
-      expect(byKey['rocket_factory'], GameAssets.buildingRocketFactory);
-      expect(byKey['satellites'], GameAssets.buildingSatellites);
-      expect(byKey['space_station'], GameAssets.buildingSpaceStation);
+      expect(byKey['solar_power'], GameAssets.buildingSolarPower);
     },
   );
 

@@ -337,16 +337,31 @@ final class BagCatalog {
     BagItemDefinition(
       itemKey: 'hero_recruit_ticket',
       category: BagItemCategory.hero,
-      nameAr: 'تذكرة استدعاء أبطال',
-      nameEn: 'Hero Recruit Ticket',
+      nameAr: 'مفتاح تجنيد الأبطال',
+      nameEn: 'Hero Recruitment Key',
       descriptionAr:
-          'تُستخدم في بوابة استدعاء الأبطال للحصول على بطل أو شظايا أبطال وكتب خبرة.',
+          'يُستخدم في قاعدة تجنيد الأبطال لسحب أبطال كاملين أو شظايا أبطال (يُمنح في الفعاليات والمكافآت).',
       descriptionEn:
-          'Use in the Hero Summon Portal to obtain heroes, hero shards, and XP books.',
+          'Used in the Hero Recruitment Base to draw full heroes or hero shards (earned from events and rewards).',
       effectType: 'hero_summon_ticket',
       effectValue: 1,
       rarity: BagItemRarity.epic,
       sortOrder: 53,
+      isUsable: false,
+    ),
+    BagItemDefinition(
+      itemKey: 'hero_skill_book',
+      category: BagItemCategory.hero,
+      nameAr: 'كتاب مهارات الأبطال',
+      nameEn: 'Hero Skill Manual',
+      descriptionAr:
+          'يُستخدم في قاعة الأبطال لترقية مستوى مهارات الأبطال (من Lv.1 حتى Lv.10).',
+      descriptionEn:
+          'Used in Heroes Hall to upgrade hero skill levels from Lv.1 up to Lv.10.',
+      effectType: 'hero_skill_book',
+      effectValue: 1,
+      rarity: BagItemRarity.rare,
+      sortOrder: 54,
       isUsable: false,
     ),
     BagItemDefinition(

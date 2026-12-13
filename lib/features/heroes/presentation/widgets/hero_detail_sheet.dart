@@ -562,13 +562,41 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Text(
-                            isArabic
-                                ? 'مهارات البطل (3 مهارات)'
-                                : 'Hero Skills (3)',
-                            style: textTheme.titleSmall?.copyWith(
-                              color: AppColors.goldBright,
-                            ),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  isArabic
+                                      ? 'مهارات البطل (${def.skills.length} مهارات)'
+                                      : 'Hero Skills (${def.skills.length})',
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: AppColors.goldBright,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.neonTechAccent
+                                      .withValues(alpha: 0.14),
+                                  borderRadius: AppRadii.chipRadius,
+                                ),
+                                child: Text(
+                                  isArabic
+                                      ? 'كتب المهارة: ${heroState.skillBooks}'
+                                      : 'Skill Books: ${heroState.skillBooks}',
+                                  style: AppTypography.tabular(
+                                    textTheme.labelSmall!.copyWith(
+                                      color: AppColors.neonTechAccent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                           for (int i = 0; i < def.skills.length; i++) ...<Widget>[
@@ -576,8 +604,65 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                               key: Key('hero_skill_node_$i'),
                               skill: def.skills[i],
                               hero: hero,
+                              skillBooks: heroState.skillBooks,
+                              isMutating: heroState.isMutating,
                               isArabic: isArabic,
                               accent: accent,
+                              onUpgradeSkill: () {
+                                ref
+                                    .read(heroControllerProvider.notifier)
+                                    .upgradeHeroSkill(
+                                      heroKey: hero.heroKey,
+                                      skillKey: def.skills[i].key,
+                                    );
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          for (final HeroSynergySpec syn in HeroCatalog.synergies
+                              .where(
+                                (HeroSynergySpec s) =>
+                                    s.heroKeyA == def.heroKey ||
+                                    s.heroKeyB == def.heroKey,
+                              )) ...<Widget>[
+                            KomPanelCard(
+                              key: Key('hero_synergy_${syn.key}'),
+                              padding: AppSpacing.compactPadding,
+                              borderColor: AppColors.goldPrimary,
+                              startAccentColor: AppColors.goldBright,
+                              child: Row(
+                                children: <Widget>[
+                                  const Icon(
+                                    LucideIcons.sparkles,
+                                    color: AppColors.goldBright,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Text(
+                                          isArabic
+                                              ? 'تناغم الأبطال: ${syn.nameAr}'
+                                              : 'Hero Synergy: ${syn.nameEn}',
+                                          style: textTheme.labelLarge?.copyWith(
+                                            color: AppColors.goldBright,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Text(
+                                          isArabic ? syn.descAr : syn.descEn,
+                                          style: textTheme.bodySmall?.copyWith(
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 8),
                           ],
@@ -1502,6 +1587,9 @@ class _HeroSkillCard extends StatelessWidget {
     required this.hero,
     required this.isArabic,
     required this.accent,
+    this.skillBooks = 0,
+    this.isMutating = false,
+    this.onUpgradeSkill,
     super.key,
   });
 
@@ -1509,15 +1597,27 @@ class _HeroSkillCard extends StatelessWidget {
   final PlayerHero hero;
   final bool isArabic;
   final Color accent;
+  final int skillBooks;
+  final bool isMutating;
+  final VoidCallback? onUpgradeSkill;
 
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final bool active = hero.isUnlocked && hero.stars >= skill.unlockStar;
+    final int skillLv = hero.skillLevelFor(skill.key);
+    final bool isMaxSkill = skillLv >= HeroCatalog.maxSkillLevel;
+    final int bookCost = HeroCatalog.skillUpgradeBookCost(skillLv);
+    final bool canUpgrade = active &&
+        !isMaxSkill &&
+        !isMutating &&
+        onUpgradeSkill != null &&
+        (skillBooks >= bookCost || hero.shards >= bookCost);
     final int currentBps = skill.bpsAt(
       level: hero.level,
       stars: hero.stars,
       isUnlocked: true,
+      skillLevel: skillLv,
     );
 
     return Container(
@@ -1626,6 +1726,89 @@ class _HeroSkillCard extends StatelessWidget {
                     color: AppColors.textSecondary,
                     fontSize: 11.5,
                   ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.goldPrimary.withValues(alpha: 0.16),
+                        borderRadius: AppRadii.chipRadius,
+                      ),
+                      child: Text(
+                        'Lv.$skillLv/${HeroCatalog.maxSkillLevel}',
+                        style: AppTypography.tabular(
+                          textTheme.labelSmall!.copyWith(
+                            color: AppColors.goldBright,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (skill.isTactical)
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.neonTechAccent.withValues(alpha: 0.16),
+                          borderRadius: AppRadii.chipRadius,
+                        ),
+                        child: Text(
+                          isArabic ? 'تكتيكية' : 'Tactical',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.neonTechAccent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    if (active && !isMaxSkill)
+                      InkWell(
+                        key: Key('upgrade_skill_${skill.key}'),
+                        onTap: canUpgrade ? onUpgradeSkill : null,
+                        borderRadius: AppRadii.chipRadius,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: canUpgrade
+                                ? AppColors.goldPrimary.withValues(alpha: 0.25)
+                                : AppColors.bgNightSky,
+                            borderRadius: AppRadii.chipRadius,
+                            border: Border.all(
+                              color: canUpgrade
+                                  ? AppColors.goldBright
+                                  : AppColors.borderGoldDark
+                                      .withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Text(
+                            isArabic
+                                ? 'ترقية ($bookCost كتاب)'
+                                : 'Upgrade ($bookCost)',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: canUpgrade
+                                  ? AppColors.goldBright
+                                  : AppColors.textSecondary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

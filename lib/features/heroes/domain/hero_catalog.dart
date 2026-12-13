@@ -27,6 +27,7 @@ class HeroSkillSpec {
     required this.baseBps,
     required this.stepBps,
     required this.unlockStar,
+    this.isTactical = false,
   });
 
   final String key;
@@ -38,6 +39,7 @@ class HeroSkillSpec {
   final int baseBps;
   final int stepBps;
   final int unlockStar;
+  final bool isTactical;
 
   bool get isDebuff => statKey.startsWith('debuff_');
 
@@ -45,17 +47,19 @@ class HeroSkillSpec {
     required int level,
     required int stars,
     required bool isUnlocked,
+    int skillLevel = 1,
   }) {
     if (!isUnlocked || stars < unlockStar) {
       return 0;
     }
     final int lvlBonus = unlockStar == 1 ? ((level - 1).clamp(0, 59) * 25) : 0;
     final int starSteps = (stars - unlockStar).clamp(0, 4);
-    return baseBps + (starSteps * stepBps) + lvlBonus;
+    final int skillSteps = (skillLevel - 1).clamp(0, 9);
+    return baseBps + (starSteps * stepBps) + lvlBonus + (skillSteps * 120);
   }
 
   int maxPotentialBps() =>
-      baseBps + ((5 - unlockStar) * stepBps) + (unlockStar == 1 ? 59 * 25 : 0);
+      baseBps + ((5 - unlockStar) * stepBps) + (unlockStar == 1 ? 59 * 25 : 0) + (9 * 120);
 
   static String formatBpsPct(int bps, {bool debuff = false}) {
     final String sign = debuff ? '-' : '+';
@@ -69,6 +73,31 @@ class HeroSkillSpec {
     }
     return '$sign$fixed%';
   }
+}
+
+class HeroSynergySpec {
+  const HeroSynergySpec({
+    required this.key,
+    required this.heroKeyA,
+    required this.heroKeyB,
+    required this.nameAr,
+    required this.nameEn,
+    required this.descAr,
+    required this.descEn,
+    required this.bonusesBps,
+  });
+
+  final String key;
+  final String heroKeyA;
+  final String heroKeyB;
+  final String nameAr;
+  final String nameEn;
+  final String descAr;
+  final String descEn;
+  final Map<String, int> bonusesBps;
+
+  bool matches(Set<String> selectedKeys) =>
+      selectedKeys.contains(heroKeyA) && selectedKeys.contains(heroKeyB);
 }
 
 class HeroDefinition {
@@ -200,6 +229,18 @@ final class HeroCatalog {
           unlockStar: 2,
         ),
         HeroSkillSpec(
+          key: 'tariq_fortress_oath',
+          nameAr: 'تكتيك خط النار',
+          nameEn: 'Ironline Command',
+          descAr: 'مهارة قيادة تكتيكية ترفع هجوم المشاة في الحامية والمسيرة.',
+          descEn: 'Tactical command skill boosting Infantry attack in marches & garrison.',
+          statKey: 'infantry_attack_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
           key: 'tariq_unyielding_core',
           nameAr: 'صمود الكتيبة الأولى',
           nameEn: 'Unyielding Vitality',
@@ -261,6 +302,18 @@ final class HeroCatalog {
           baseBps: 550,
           stepBps: 160,
           unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'layla_breakthrough',
+          nameAr: 'قيادة الاختراق الفولاذي',
+          nameEn: 'Steel Breakthrough',
+          descAr: 'مهارة قيادة تكتيكية توسّع سعة المسيرة وتعزز الاختراق.',
+          descEn: 'Tactical command skill expanding march capacity in vanguard assaults.',
+          statKey: 'march_capacity_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 3,
+          isTactical: true,
         ),
         HeroSkillSpec(
           key: 'layla_supreme_guard',
@@ -326,6 +379,18 @@ final class HeroCatalog {
           unlockStar: 2,
         ),
         HeroSkillSpec(
+          key: 'zaid_killshot',
+          nameAr: 'توقيت الطلقة القاضية',
+          nameEn: 'Precision Killshot',
+          descAr: 'مهارة قيادة تكتيكية ترفع سرعة ضرب القناصة في الجولة الأولى.',
+          descEn: 'Tactical command skill accelerating Snipers strike speed.',
+          statKey: 'snipers_speed_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
           key: 'zaid_armor_breach',
           nameAr: 'ذخيرة خارقة للدروع',
           nameEn: 'Armor-Piercing Breach',
@@ -387,6 +452,18 @@ final class HeroCatalog {
           baseBps: 500,
           stepBps: 150,
           unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'noor_shadow_veil',
+          nameAr: 'ستار الظل التكتيكي',
+          nameEn: 'Shadow Veil Protocol',
+          descAr: 'مهارة قيادة تكتيكية ترفع تفادي القناصة أمام النيران المضادة.',
+          descEn: 'Tactical command skill boosting Snipers evasion under fire.',
+          statKey: 'snipers_evasion_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 3,
+          isTactical: true,
         ),
         HeroSkillSpec(
           key: 'noor_signal_mirage',
@@ -452,6 +529,18 @@ final class HeroCatalog {
           unlockStar: 2,
         ),
         HeroSkillSpec(
+          key: 'karim_armored_surge',
+          nameAr: 'زحف المدرعات الصاعق',
+          nameEn: 'Armored Surge Order',
+          descAr: 'مهارة قيادة تكتيكية تعزز قوة هجوم آلات الحرب عند الالتحام.',
+          descEn: 'Tactical command skill boosting War Machines attack on impact.',
+          statKey: 'war_machines_attack_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
           key: 'karim_swift_column',
           nameAr: 'رتل الاقتحام السريع',
           nameEn: 'Armored Blitz Column',
@@ -513,6 +602,18 @@ final class HeroCatalog {
           baseBps: 500,
           stepBps: 150,
           unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'salma_emp_storm',
+          nameAr: 'عاصفة النبض الكهرومغناطيسي',
+          nameEn: 'EMP Pulse Storm',
+          descAr: 'مهارة قيادة تكتيكية تضعف دفاعات الخصم في المعركة (ديبف).',
+          descEn: 'Tactical command skill reducing enemy defense across the battlefield.',
+          statKey: 'debuff_enemy_all_defense_bps',
+          baseBps: 500,
+          stepBps: 150,
+          unlockStar: 3,
+          isTactical: true,
         ),
         HeroSkillSpec(
           key: 'salma_demoralize',
@@ -578,6 +679,18 @@ final class HeroCatalog {
           unlockStar: 2,
         ),
         HeroSkillSpec(
+          key: 'omar_fort_breaker',
+          nameAr: 'مدكّ الأسوار الثقيل',
+          nameEn: 'Wall Breaker Volley',
+          descAr: 'مهارة قيادة تكتيكية تضعف دفاع أسوار الخصم أثناء الحصار (ديبف).',
+          descEn: 'Tactical command skill weakening enemy perimeter walls during sieges.',
+          statKey: 'debuff_enemy_wall_hp_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
           key: 'omar_hull_plate',
           nameAr: 'تدريع القاطرات',
           nameEn: 'Reinforced Chassis',
@@ -641,6 +754,18 @@ final class HeroCatalog {
           unlockStar: 2,
         ),
         HeroSkillSpec(
+          key: 'hana_golden_route',
+          nameAr: 'مسار القافلة الذهبي',
+          nameEn: 'Golden Supply Route',
+          descAr: 'مهارة قيادة تكتيكية تسرّع حركة قوافل الجمع والعودة للمدينة.',
+          descEn: 'Tactical command skill boosting convoy travel & return speed.',
+          statKey: 'march_speed_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
           key: 'hana_convoy_guard',
           nameAr: 'حراسة القافلة',
           nameEn: 'Convoy Escort Def',
@@ -653,7 +778,720 @@ final class HeroCatalog {
         ),
       ],
     ),
+
+    // =========================================================================
+    // NEW 8 HEROES (Step 6.21 — Total 16 Heroes, 4 per Military Class)
+    // =========================================================================
+    HeroDefinition(
+      heroKey: 'hero_infantry_khalid',
+      unitClass: UnitType.infantry,
+      rarity: HeroRarity.legendary,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'اللواء خالد الصاعقة',
+      nameEn: 'Gen. Khalid Thunderbolt',
+      titleAr: 'سيد الاقتحام الخاطف',
+      titleEn: 'Master of Rapid Assault',
+      loreAr:
+          'قائد قوات الصاعقة المحمولة؛ يشتهر بمناوراته السريعة التي تربك خطوط القناصة وتقود الحشود الهجومية.',
+      loreEn:
+          'Commander of airborne shock infantry who overwhelms sniper lines with blazing strike tempo.',
+      icon: LucideIcons.zap,
+      sortOrder: 9,
+      assetPath: GameAssets.heroInfantryTariq,
+      quoteAr: 'السرعة في الاقتحام تحسم المعركة قبل أن يطلق الخصم رصاصته الثانية.',
+      quoteEn: 'Shock speed decides the battle before the enemy fires twice.',
+      combatRoleAr: 'قائد صاعقة وسرعة مشاة؛ يرفع سرعة وتفادي المشاة ويقود الحشود.',
+      combatRoleEn: 'High-tempo Infantry shock commander boosting speed, evasion, and rally attack.',
+      recommendedPartnerKeys: <String>[
+        'hero_infantry_amira',
+        'hero_infantry_layla',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'khalid_shock_tempo',
+          nameAr: 'إيقاع الصاعقة',
+          nameEn: 'Thunderbolt Tempo',
+          descAr: 'يرفع سرعة الضرب لدى المشاة في المعركة.',
+          descEn: 'Boosts Infantry combat strike speed.',
+          statKey: 'infantry_speed_bps',
+          baseBps: 750,
+          stepBps: 200,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'khalid_evasive_flank',
+          nameAr: 'التفاف المناورة',
+          nameEn: 'Evasive Flank',
+          descAr: 'يرفع معدل تفادي المشاة أمام نيران الخصم.',
+          descEn: 'Boosts Infantry combat evasion.',
+          statKey: 'infantry_evasion_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'khalid_rally_charge',
+          nameAr: 'قيادة حشد الاقتحام',
+          nameEn: 'Shock Rally Charge',
+          descAr: 'مهارة قيادة تكتيكية تضاعف هجوم الحشود المشتركة.',
+          descEn: 'Tactical command skill boosting coalition rally attack power.',
+          statKey: 'rally_attack_bps',
+          baseBps: 700,
+          stepBps: 200,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'khalid_suppress_snipers',
+          nameAr: 'كبح نيران القناصة',
+          nameEn: 'Sniper Suppression',
+          descAr: 'يخفض قوة هجوم قناصة الخصم (ديبف).',
+          descEn: 'Reduces enemy Snipers attack power in battle.',
+          statKey: 'debuff_enemy_snipers_attack_bps',
+          baseBps: 500,
+          stepBps: 160,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_infantry_amira',
+      unitClass: UnitType.infantry,
+      rarity: HeroRarity.epic,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'العقيدة أميرة الحصن',
+      nameEn: 'Col. Amira Bastion',
+      titleAr: 'حارسة المستشفى والحامية',
+      titleEn: 'Warden of Garrison & Triage',
+      loreAr:
+          'خبيرة الدفاع الطبي والميداني؛ ترفع صمود الحامية وتوسّع سعة المستشفى وتسرّع تعافي الجرحى بعد المعارك.',
+      loreEn:
+          'Combat triage strategist who fortifies city garrisons while expanding hospital capacity and healing.',
+      icon: LucideIcons.heartPulse,
+      sortOrder: 10,
+      assetPath: GameAssets.heroInfantryLayla,
+      quoteAr: 'كل جندي نعيده من المستشفى هو نصر جديد في الجولة القادمة.',
+      quoteEn: 'Every soldier recovered is a victory forged for the next clash.',
+      combatRoleAr: 'قائدة دفاع وحامية وعلاج؛ ترفع دفاع المشاة وسعة المستشفى وسرعة العلاج.',
+      combatRoleEn: 'Garrison & medical commander enhancing Infantry defense, hospital capacity, and heal speed.',
+      recommendedPartnerKeys: <String>[
+        'hero_infantry_khalid',
+        'hero_infantry_tariq',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'amira_bastion_wall',
+          nameAr: 'تشكيل الحصن المنيع',
+          nameEn: 'Bastion Formation',
+          descAr: 'يرفع دفاع المشاة في الحامية والدفاع الميداني.',
+          descEn: 'Boosts Infantry defense across garrison and field battles.',
+          statKey: 'infantry_defense_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'amira_field_hospital',
+          nameAr: 'توسعة المستشفى الميداني',
+          nameEn: 'Field Triage Expansion',
+          descAr: 'يزيد سعة المستشفى لاستيعاب الجرحى وتقليل القتلى.',
+          descEn: 'Expands city Hospital wounded capacity.',
+          statKey: 'hospital_capacity_bps',
+          baseBps: 800,
+          stepBps: 220,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'amira_rapid_recovery',
+          nameAr: 'بروتوكول التعافي السريع',
+          nameEn: 'Rapid Recovery Protocol',
+          descAr: 'مهارة قيادة تكتيكية تسرّع علاج الجرحى في المستشفى.',
+          descEn: 'Tactical command skill accelerating Hospital troop healing speed.',
+          statKey: 'heal_speed_bps',
+          baseBps: 750,
+          stepBps: 200,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'amira_garrison_vitality',
+          nameAr: 'صمود حامية العاصمة',
+          nameEn: 'Capital Garrison Vitality',
+          descAr: 'يرفع حيوية كافة قوات حامية المدينة.',
+          descEn: 'Increases vitality of all city garrison troops.',
+          statKey: 'garrison_vitality_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_snipers_rami',
+      unitClass: UnitType.snipers,
+      rarity: HeroRarity.legendary,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'النقيب رامي الصقر',
+      nameEn: 'Capt. Rami Falcon',
+      titleAr: 'قناص المدى البعيد',
+      titleEn: 'Long-Range Falcon Marksman',
+      loreAr:
+          'أدق قناص تكتيكي في القطاع؛ يخترق تشكيلات المشاة المدرعة ويقود مسيرات قنص خاطفة عالية السرعة.',
+      loreEn:
+          'Supreme long-range marksman specialized in dismantling enemy Infantry armor with rapid strike marches.',
+      icon: LucideIcons.crosshair,
+      sortOrder: 11,
+      assetPath: GameAssets.heroSnipersZaid,
+      quoteAr: 'لا يوجد درع يصمد أمام رصاصة صقر من كيلومترين.',
+      quoteEn: 'No armor holds against a Falcon shot from two kilometers out.',
+      combatRoleAr: 'قناص هجومي مضاد للمشاة؛ يرفع هجوم وسرعة القناصة ويخفض دفاع مشاة الخصم.',
+      combatRoleEn: 'Anti-Infantry Sniper specialist boosting attack, strike speed, and shredding enemy Infantry defense.',
+      recommendedPartnerKeys: <String>[
+        'hero_snipers_dina',
+        'hero_snipers_zaid',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'rami_falcon_round',
+          nameAr: 'طلقة الصقر الخارقة',
+          nameEn: 'Falcon Piercing Round',
+          descAr: 'يرفع القوة الهجومية للقناصة بشكل كبير.',
+          descEn: 'Greatly boosts Snipers attack power.',
+          statKey: 'snipers_attack_bps',
+          baseBps: 800,
+          stepBps: 220,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'rami_shred_infantry',
+          nameAr: 'تفتيت دروع المشاة',
+          nameEn: 'Infantry Armor Shred',
+          descAr: 'يخفض دفاع مشاة الخصم في المعركة (ديبف).',
+          descEn: 'Reduces enemy Infantry defense in battle.',
+          statKey: 'debuff_enemy_infantry_defense_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'rami_swift_redeploy',
+          nameAr: 'انتشار القنص الخاطف',
+          nameEn: 'Rapid Overwatch',
+          descAr: 'مهارة قيادة تكتيكية تسرّع حركة المسيرة على خريطة العالم.',
+          descEn: 'Tactical command skill boosting march travel speed.',
+          statKey: 'march_speed_bps',
+          baseBps: 700,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'rami_overwatch_tempo',
+          nameAr: 'تلقيم فائق السرعة',
+          nameEn: 'Hyper Bolt Cycle',
+          descAr: 'يرفع سرعة الضرب لدى القناصة.',
+          descEn: 'Increases Snipers combat strike speed.',
+          statKey: 'snipers_speed_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_snipers_dina',
+      unitClass: UnitType.snipers,
+      rarity: HeroRarity.epic,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'الخبيرة دينا الرصد',
+      nameEn: 'Specialist Dina Recon',
+      titleAr: 'سيدة الرصد الحراري',
+      titleEn: 'Thermal Recon Director',
+      loreAr:
+          'متخصصة الاستطلاع الحراري وكشف الكمائن؛ تلغي تفادي قوات الخصم وتحمي القناصة أثناء الانتشار الميداني.',
+      loreEn:
+          'Thermal optics expert who strips enemy evasion and fortifies sniper squads on extended deployments.',
+      icon: LucideIcons.eye,
+      sortOrder: 12,
+      assetPath: GameAssets.heroSnipersNoor,
+      quoteAr: 'في شاشة الرصد الحراري، لا أحد يستطيع الاختباء أو التفادي.',
+      quoteEn: 'Under thermal optics, no enemy can hide or evade.',
+      combatRoleAr: 'خبيرة رصد ودفاع قناصة؛ ترفع دفاع وحيوية القناصة وتخفض تفادي الخصم.',
+      combatRoleEn: 'Recon & defense Sniper officer boosting survivability and stripping enemy evasion.',
+      recommendedPartnerKeys: <String>[
+        'hero_snipers_rami',
+        'hero_snipers_noor',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'dina_thermal_cover',
+          nameAr: 'ساتر الرصد الحراري',
+          nameEn: 'Thermal Cover',
+          descAr: 'يرفع دفاع القناصة في المعارك الميدانية.',
+          descEn: 'Increases Snipers defense in field combat.',
+          statKey: 'snipers_defense_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'dina_anti_evasion',
+          nameAr: 'تعطيل تفادي الخصم',
+          nameEn: 'Target Lock Override',
+          descAr: 'يخفض معدل تفادي قوات الخصم (ديبف).',
+          descEn: 'Reduces enemy troop combat evasion.',
+          statKey: 'debuff_enemy_evasion_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'dina_field_optics',
+          nameAr: 'تكتيك المسح الميداني',
+          nameEn: 'Field Survey Optics',
+          descAr: 'مهارة قيادة تكتيكية تسرّع جمع الموارد وكشف المواقع.',
+          descEn: 'Tactical command skill boosting World Map gathering speed.',
+          statKey: 'gather_speed_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'dina_sniper_endurance',
+          nameAr: 'ثبات فرق القنص',
+          nameEn: 'Sniper Endurance',
+          descAr: 'يرفع حيوية القناصة ويقلل الخسائر.',
+          descEn: 'Increases Snipers combat vitality.',
+          statKey: 'snipers_vitality_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_war_machines_faisal',
+      unitClass: UnitType.warMachines,
+      rarity: HeroRarity.legendary,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'المشير فيصل الجبار',
+      nameEn: 'Marshal Faisal Titan',
+      titleAr: 'سيد الدبابات الثقيلة',
+      titleEn: 'Lord of Heavy Armor',
+      loreAr:
+          'قائد ألوية الدبابات والمدفعية الثقيلة؛ يقود أكبر الحشود المدرعة لتحطيم الحصون وإسقاط العواصم.',
+      loreEn:
+          'Supreme armored marshal leading colossal tank rallies capable of shattering fortified capitals.',
+      icon: LucideIcons.flame,
+      sortOrder: 13,
+      assetPath: GameAssets.heroWarMachinesKarim,
+      quoteAr: 'عندما تتقدم ألوية الدبابات، تتهاوى كل الأسوار.',
+      quoteEn: 'When heavy armor advances, every wall crumbles.',
+      combatRoleAr: 'قائد حشود وآلات حرب ثقيلة؛ يرفع هجوم وحيوية آلات الحرب وسعة الحشد.',
+      combatRoleEn: 'Heavy siege & rally War Machines commander maximizing armor attack, vitality, and rally cap.',
+      recommendedPartnerKeys: <String>[
+        'hero_war_machines_reem',
+        'hero_war_machines_karim',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'faisal_titan_cannon',
+          nameAr: 'مدفعية الجبار الثقيلة',
+          nameEn: 'Titan Heavy Cannon',
+          descAr: 'يرفع القوة الهجومية لآلات الحرب.',
+          descEn: 'Increases War Machines attack power.',
+          statKey: 'war_machines_attack_bps',
+          baseBps: 850,
+          stepBps: 220,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'faisal_composite_hull',
+          nameAr: 'هياكل التيتانيوم الثقيلة',
+          nameEn: 'Titan Chassis',
+          descAr: 'يرفع حيوية آلات الحرب بشكل كبير.',
+          descEn: 'Greatly boosts War Machines combat vitality.',
+          statKey: 'war_machines_vitality_bps',
+          baseBps: 700,
+          stepBps: 200,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'faisal_grand_rally',
+          nameAr: 'قيادة الحشد المدرع',
+          nameEn: 'Grand Armored Rally',
+          descAr: 'مهارة قيادة تكتيكية توسّع سعة الحشد العسكري.',
+          descEn: 'Tactical command skill expanding coalition rally capacity.',
+          statKey: 'rally_capacity_bps',
+          baseBps: 800,
+          stepBps: 220,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'faisal_siege_barrage',
+          nameAr: 'قصف الحصار الساحق',
+          nameEn: 'Crushing Siege Barrage',
+          descAr: 'يرفع ضرر الحصار ضد المدن والحصون.',
+          descEn: 'Increases siege damage against cities and forts.',
+          statKey: 'siege_attack_bps',
+          baseBps: 700,
+          stepBps: 200,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_war_machines_reem',
+      unitClass: UnitType.warMachines,
+      rarity: HeroRarity.epic,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'المهندسة ريم الدرع',
+      nameEn: 'Engineer Reem Aegis',
+      titleAr: 'مهندسة التدريع والصيانة',
+      titleEn: 'Chief Armor Engineer',
+      loreAr:
+          'عبقرية التصفيح الميداني؛ تسرّع تصنيع المدرعات وتزود آلات الحرب بدروع نشطة وتفادي تكتيكي.',
+      loreEn:
+          'Master armor engineer accelerating War Machines production while reinforcing active plating and evasion.',
+      icon: LucideIcons.wrench,
+      sortOrder: 14,
+      assetPath: GameAssets.heroWarMachinesSalma,
+      quoteAr: 'المدرعة التي تصمد وتعود للخدمة بسرعة تساوي عشر مدرعات.',
+      quoteEn: 'An armored unit that endures and repairs swiftly is worth ten.',
+      combatRoleAr: 'مهندسة تدريع وإنتاج آلات حرب؛ ترفع الدفاع والتفادي وسرعة تصنيع آلات الحرب.',
+      combatRoleEn: 'Armor defense & engineering officer boosting War Machines defense, evasion, and assembly speed.',
+      recommendedPartnerKeys: <String>[
+        'hero_war_machines_faisal',
+        'hero_war_machines_salma',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'reem_aegis_plate',
+          nameAr: 'تصفيح الدرع النشط',
+          nameEn: 'Active Aegis Plating',
+          descAr: 'يرفع دفاع آلات الحرب في القتال.',
+          descEn: 'Increases War Machines combat defense.',
+          statKey: 'war_machines_defense_bps',
+          baseBps: 700,
+          stepBps: 180,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'reem_reactive_dodge',
+          nameAr: 'منظومة التفادي التفاعلي',
+          nameEn: 'Reactive Counter-Dodge',
+          descAr: 'يرفع معدل التفادي لدى آلات الحرب.',
+          descEn: 'Increases War Machines combat evasion.',
+          statKey: 'war_machines_evasion_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'reem_rapid_assembly',
+          nameAr: 'تكتيك خط الإنتاج السريع',
+          nameEn: 'Rapid Hangar Assembly',
+          descAr: 'مهارة قيادة تكتيكية تسرّع تصنيع آلات الحرب في القاعدة.',
+          descEn: 'Tactical command skill accelerating War Machines training speed.',
+          statKey: 'war_machines_train_speed_bps',
+          baseBps: 750,
+          stepBps: 200,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'reem_field_repair',
+          nameAr: 'صيانة الميدان السريعة',
+          nameEn: 'Battlefield Repair',
+          descAr: 'تسرّع علاج وإصلاح الوحدات الجريحة في المستشفى.',
+          descEn: 'Accelerates recovery & healing speed in Hospital.',
+          statKey: 'heal_speed_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_cargo_sami',
+      unitClass: UnitType.cargo,
+      rarity: HeroRarity.legendary,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'الرائد سامي الممول',
+      nameEn: 'Maj. Sami Financier',
+      titleAr: 'مهندس الثروة والغنائم',
+      titleEn: 'Architect of Wealth & Spoils',
+      loreAr:
+          'خبير التمويل الاستراتيجي والغنائم؛ يضاعف حمولة القوافل ويزيد عوائد البنك وجمع الموارد من الخريطة.',
+      loreEn:
+          'Strategic financier maximizing convoy haul capacity, World Map gathering, and city treasury revenue.',
+      icon: LucideIcons.coins,
+      sortOrder: 15,
+      assetPath: GameAssets.heroCargoOmar,
+      quoteAr: 'المعارك تُكسب بالحديد، لكن الإمبراطوريات تُبنى بالسيولة والإمداد.',
+      quoteEn: 'Battles are won with steel, but empires are built on liquidity.',
+      combatRoleAr: 'قائد اقتصاد وجمع موارد؛ يضاعف حمولة الغنائم وسرعة الجمع ودخل المدينة.',
+      combatRoleEn: 'Economy & logistics legend maximizing cargo load, gathering speed, and city cash revenue.',
+      recommendedPartnerKeys: <String>[
+        'hero_cargo_yara',
+        'hero_cargo_hana',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'sami_imperial_haul',
+          nameAr: 'قوافل الخزينة الملكية',
+          nameEn: 'Imperial Treasury Haul',
+          descAr: 'يضاعف سعة حمولة الموارد والغنائم للقوافل.',
+          descEn: 'Greatly expands march cargo & loot capacity.',
+          statKey: 'cargo_load_bps',
+          baseBps: 900,
+          stepBps: 240,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'sami_harvest_yield',
+          nameAr: 'استخلاص الحقول الأقصى',
+          nameEn: 'Peak Field Extraction',
+          descAr: 'يرفع سرعة جمع الموارد من خريطة العالم.',
+          descEn: 'Boosts World Map resource gathering speed.',
+          statKey: 'gather_speed_bps',
+          baseBps: 800,
+          stepBps: 220,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'sami_bank_dividend',
+          nameAr: 'تكتيك عوائد البنك',
+          nameEn: 'Sovereign Dividend Order',
+          descAr: 'مهارة قيادة تكتيكية ترفع صافي عوائد البنك والمدينة.',
+          descEn: 'Tactical command skill boosting city bank cash revenue.',
+          statKey: 'city_revenue_bps',
+          baseBps: 750,
+          stepBps: 200,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'sami_armed_escort',
+          nameAr: 'حراسة الغنائم المسلحة',
+          nameEn: 'Armed Spoils Escort',
+          descAr: 'يرفع القوة الهجومية لفرق الشحن.',
+          descEn: 'Increases Cargo Teams combat attack.',
+          statKey: 'cargo_attack_bps',
+          baseBps: 650,
+          stepBps: 180,
+          unlockStar: 4,
+        ),
+      ],
+    ),
+    HeroDefinition(
+      heroKey: 'hero_cargo_yara',
+      unitClass: UnitType.cargo,
+      rarity: HeroRarity.epic,
+      isStarter: false,
+      recruitShards: 10,
+      nameAr: 'القائدة يارا السريعة',
+      nameEn: 'Cmdr. Yara Swift',
+      titleAr: 'سيدة القوافل الخاطفة',
+      titleEn: 'Mistress of Swift Convoys',
+      loreAr:
+          'قائدة القوافل السريعة؛ تتفادى الكمائن بمهارة وتصل لحقول الموارد وتعود منها في زمن قياسي.',
+      loreEn:
+          'High-speed convoy commander evading ambushes and completing resource runs in record time.',
+      icon: LucideIcons.truck,
+      sortOrder: 16,
+      assetPath: GameAssets.heroCargoHana,
+      quoteAr: 'القافلة الأسرع لا يلحق بها أحد وتصل للمنجم قبل الجميع.',
+      quoteEn: 'The swiftest convoy outruns every ambush and claims the node first.',
+      combatRoleAr: 'قائدة سرعة وتفادي قوافل؛ ترفع سرعة المسير وتفادي وحيوية فرق الشحن.',
+      combatRoleEn: 'High-mobility Cargo commander boosting convoy evasion, march speed, and vitality.',
+      recommendedPartnerKeys: <String>[
+        'hero_cargo_sami',
+        'hero_cargo_omar',
+      ],
+      skills: <HeroSkillSpec>[
+        HeroSkillSpec(
+          key: 'yara_evasive_route',
+          nameAr: 'مناورة الإفلات السريع',
+          nameEn: 'Evasive Convoy Maneuver',
+          descAr: 'يرفع معدل التفادي لدى فرق الشحن.',
+          descEn: 'Increases Cargo Teams combat evasion.',
+          statKey: 'cargo_evasion_bps',
+          baseBps: 700,
+          stepBps: 180,
+          unlockStar: 1,
+        ),
+        HeroSkillSpec(
+          key: 'yara_turbo_convoy',
+          nameAr: 'محركات القافلة الفائقة',
+          nameEn: 'Turbo Convoy Drive',
+          descAr: 'يسرّع حركة المسيرة على خريطة العالم.',
+          descEn: 'Boosts World Map march travel speed.',
+          statKey: 'march_speed_bps',
+          baseBps: 750,
+          stepBps: 200,
+          unlockStar: 2,
+        ),
+        HeroSkillSpec(
+          key: 'yara_express_gather',
+          nameAr: 'تكتيك التعبئة الفورية',
+          nameEn: 'Express Field Loading',
+          descAr: 'مهارة قيادة تكتيكية تسرّع جمع الموارد في الحقول.',
+          descEn: 'Tactical command skill boosting resource gathering speed.',
+          statKey: 'gather_speed_bps',
+          baseBps: 700,
+          stepBps: 180,
+          unlockStar: 3,
+          isTactical: true,
+        ),
+        HeroSkillSpec(
+          key: 'yara_reinforced_fleet',
+          nameAr: 'تدريع الأسطول السريع',
+          nameEn: 'Swift Fleet Vitality',
+          descAr: 'يرفع حيوية فرق الشحن ضد الهجمات.',
+          descEn: 'Increases Cargo Teams combat vitality.',
+          statKey: 'cargo_vitality_bps',
+          baseBps: 600,
+          stepBps: 160,
+          unlockStar: 4,
+        ),
+      ],
+    ),
   ];
+
+  static const int maxSkillLevel = 10;
+
+  static int skillUpgradeBookCost(int currentSkillLevel) {
+    if (currentSkillLevel >= maxSkillLevel) {
+      return 0;
+    }
+    return currentSkillLevel.clamp(1, maxSkillLevel - 1) * 2;
+  }
+
+  static const List<HeroSynergySpec> synergies = <HeroSynergySpec>[
+    HeroSynergySpec(
+      key: 'syn_infantry_vanguard',
+      heroKeyA: 'hero_infantry_tariq',
+      heroKeyB: 'hero_infantry_layla',
+      nameAr: 'درع وسيف الطليعة',
+      nameEn: 'Vanguard Shield & Sword',
+      descAr: '+8% هجوم ودفاع المشاة عند قيادتهما معاً',
+      descEn: '+8% Infantry Attack & Defense when paired together',
+      bonusesBps: <String, int>{
+        'infantry_attack_bps': 800,
+        'infantry_defense_bps': 800,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_infantry_bastion',
+      heroKeyA: 'hero_infantry_khalid',
+      heroKeyB: 'hero_infantry_amira',
+      nameAr: 'حصن الصاعقة',
+      nameEn: 'Thunderbolt Bastion',
+      descAr: '+10% سرعة وحيوية المشاة عند قيادتهما معاً',
+      descEn: '+10% Infantry Speed & Vitality when paired together',
+      bonusesBps: <String, int>{
+        'infantry_speed_bps': 1000,
+        'infantry_vitality_bps': 1000,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_snipers_phantom',
+      heroKeyA: 'hero_snipers_zaid',
+      heroKeyB: 'hero_snipers_noor',
+      nameAr: 'عين الشبح',
+      nameEn: 'Phantom Optics',
+      descAr: '+8% هجوم وتفادي القناصة عند قيادتهما معاً',
+      descEn: '+8% Snipers Attack & Evasion when paired together',
+      bonusesBps: <String, int>{
+        'snipers_attack_bps': 800,
+        'snipers_evasion_bps': 800,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_snipers_falcon',
+      heroKeyA: 'hero_snipers_rami',
+      heroKeyB: 'hero_snipers_dina',
+      nameAr: 'رصد الصقر',
+      nameEn: 'Falcon Recon Lock',
+      descAr: '+10% سرعة ودفاع القناصة عند قيادتهما معاً',
+      descEn: '+10% Snipers Speed & Defense when paired together',
+      bonusesBps: <String, int>{
+        'snipers_speed_bps': 1000,
+        'snipers_defense_bps': 1000,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_armor_storm',
+      heroKeyA: 'hero_war_machines_karim',
+      heroKeyB: 'hero_war_machines_salma',
+      nameAr: 'عاصفة المدرعات',
+      nameEn: 'Armored Blitz Storm',
+      descAr: '+8% سرعة وتفادي آلات الحرب عند قيادتهما معاً',
+      descEn: '+8% War Machines Speed & Evasion when paired together',
+      bonusesBps: <String, int>{
+        'war_machines_speed_bps': 800,
+        'war_machines_evasion_bps': 800,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_armor_titan',
+      heroKeyA: 'hero_war_machines_faisal',
+      heroKeyB: 'hero_war_machines_reem',
+      nameAr: 'درع الجبابرة',
+      nameEn: 'Titan Aegis',
+      descAr: '+10% هجوم وحيوية آلات الحرب عند قيادتهما معاً',
+      descEn: '+10% War Machines Attack & Vitality when paired together',
+      bonusesBps: <String, int>{
+        'war_machines_attack_bps': 1000,
+        'war_machines_vitality_bps': 1000,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_cargo_spoils',
+      heroKeyA: 'hero_cargo_omar',
+      heroKeyB: 'hero_cargo_hana',
+      nameAr: 'قافلة الغنائم',
+      nameEn: 'Spoils Convoy',
+      descAr: '+12% سعة الحمولة وسرعة الجمع عند قيادتهما معاً',
+      descEn: '+12% Cargo Load & Gathering Speed when paired together',
+      bonusesBps: <String, int>{
+        'cargo_load_bps': 1200,
+        'gather_speed_bps': 1200,
+      },
+    ),
+    HeroSynergySpec(
+      key: 'syn_cargo_wealth',
+      heroKeyA: 'hero_cargo_sami',
+      heroKeyB: 'hero_cargo_yara',
+      nameAr: 'شريان الثروة',
+      nameEn: 'Artery of Wealth',
+      descAr: '+12% سرعة المسير وجمع الموارد عند قيادتهما معاً',
+      descEn: '+12% March Speed & Gathering Speed when paired together',
+      bonusesBps: <String, int>{
+        'march_speed_bps': 1200,
+        'gather_speed_bps': 1200,
+      },
+    ),
+  ];
+
+  static List<HeroSynergySpec> activeSynergiesFor(Iterable<String> heroKeys) {
+    final Set<String> normalized = heroKeys
+        .map((String k) => normalizeHeroKey(k))
+        .toSet();
+    return synergies
+        .where((HeroSynergySpec s) => s.matches(normalized))
+        .toList();
+  }
 
   static HeroDefinition byKey(String heroKey) {
     final String clean = normalizeHeroKey(heroKey);

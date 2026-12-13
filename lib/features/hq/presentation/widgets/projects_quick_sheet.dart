@@ -111,26 +111,15 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
     final CityOperatingTotals cityTotals =
         hqState.cityOperatingTotalsAt(serverNowUtc);
 
-    final List<BuildingDefinition> stage1to10 = BuildingCatalog
-        .expansionBuildings
-        .where((BuildingDefinition b) => b.requiredHqLevel <= 10)
+    final List<PlayerBuilding> activeBuildings = hqState.buildings
+        .where(
+          (PlayerBuilding b) => BuildingCatalog.isActiveBuildingKey(b.buildingKey),
+        )
         .toList();
-    final List<BuildingDefinition> stage11to15 = BuildingCatalog
-        .expansionBuildings
-        .where((BuildingDefinition b) => b.tier == 3)
-        .toList();
-    final List<BuildingDefinition> stage16to20 = BuildingCatalog
-        .expansionBuildings
-        .where((BuildingDefinition b) => b.tier == 4)
-        .toList();
-    final List<BuildingDefinition> stage21to25 = BuildingCatalog
-        .expansionBuildings
-        .where((BuildingDefinition b) => b.tier == 5)
-        .toList();
-    final List<BuildingDefinition> stage26to30 = BuildingCatalog
-        .expansionBuildings
-        .where((BuildingDefinition b) => b.tier == 6)
-        .toList();
+    final List<BuildingDefinition> militaryAndMedical = <BuildingDefinition>[
+      ...BuildingCatalog.militaryBuildings,
+      ...BuildingCatalog.expansionBuildings,
+    ];
 
     return KomResponsiveSheetContainer(
       maxHeightFactor: 0.86,
@@ -346,11 +335,11 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                     _SectionHeader(
                       icon: LucideIcons.crown,
                       title: isArabic
-                          ? 'المباني القائمة (${hqState.buildings.length})'
-                          : 'Active City Buildings (${hqState.buildings.length})',
+                          ? 'المباني القائمة (${activeBuildings.length})'
+                          : 'Active City Buildings (${activeBuildings.length})',
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    for (final PlayerBuilding b in hqState.buildings) ...<Widget>[
+                    for (final PlayerBuilding b in activeBuildings) ...<Widget>[
                       _ActiveBuildingTile(
                         building: b,
                         parentHqLevel: parentHqLevel,
@@ -383,52 +372,16 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                     ],
                     const SizedBox(height: AppSpacing.md),
                     _SectionHeader(
-                      icon: LucideIcons.swords,
+                      icon: LucideIcons.landmark,
                       title: isArabic
-                          ? 'المنشآت العسكرية والتجنيد (4 ثكنات)'
-                          : 'Military Barracks & Recruitment (4)',
+                          ? 'القيادة والبنك والأساسيات (${BuildingCatalog.starterBuildings.length})'
+                          : 'Command, Bank & Core (${BuildingCatalog.starterBuildings.length})',
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     for (final BuildingDefinition def
-                        in BuildingCatalog.militaryBuildings) ...<Widget>[
+                        in BuildingCatalog.starterBuildings) ...<Widget>[
                       _CatalogFacilityTile(
-                        cardKey: Key('military_building_${def.buildingKey}'),
-                        def: def,
-                        builtInstance: hqState.buildingByKey(def.buildingKey),
-                        currentHqLevel: parentHqLevel,
-                        playerCash: playerCash,
-                        playerResources: playerResources,
-                        bonuses: bonuses,
-                        isSubmitting: hqState.isSubmittingUpgrade &&
-                            hqState.upgradingBuildingKey == def.buildingKey,
-                        isBusy: hqState.isSubmittingUpgrade,
-                        isArabic: isArabic,
-                        onConstructTap: () {
-                          unawaited(
-                            ref
-                                .read(hqControllerProvider.notifier)
-                                .constructBuilding(def),
-                          );
-                        },
-                        onSelectBuilt: (PlayerBuilding built) {
-                          Navigator.of(context).pop();
-                          widget.onSelectBuilding(built);
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    _SectionHeader(
-                      icon: LucideIcons.wheat,
-                      title: isArabic
-                          ? 'منشآت الموارد الاستراتيجية (3 منشآت)'
-                          : 'Strategic Resource Buildings (3)',
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    for (final BuildingDefinition def
-                        in BuildingCatalog.resourceBuildings) ...<Widget>[
-                      _CatalogFacilityTile(
-                        cardKey: Key('resource_building_${def.buildingKey}'),
+                        cardKey: Key('starter_building_${def.buildingKey}'),
                         def: def,
                         builtInstance: hqState.buildingByKey(def.buildingKey),
                         currentHqLevel: parentHqLevel,
@@ -457,8 +410,8 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                     _SectionHeader(
                       icon: LucideIcons.layers,
                       title: isArabic
-                          ? 'مباني الدعم والتوسع (5 منشآت)'
-                          : 'Support Facilities (5)',
+                          ? 'الأبطال والدعم والتطوير (${BuildingCatalog.supportPlayableBuildings.length})'
+                          : 'Heroes & Support Facilities (${BuildingCatalog.supportPlayableBuildings.length})',
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     for (final BuildingDefinition def
@@ -490,18 +443,28 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                       const SizedBox(height: AppSpacing.xs),
                     ],
                     const SizedBox(height: AppSpacing.md),
-                    if (stage1to10.isNotEmpty)
-                      _StageGroupSection(
-                        stageTitle: isArabic
-                            ? 'البنك ومنشآت البداية (HQ 1–10)'
-                            : 'Bank & Starter Facilities (HQ 1–10)',
-                        items: stage1to10,
-                        hqState: hqState,
+                    _SectionHeader(
+                      icon: LucideIcons.swords,
+                      title: isArabic
+                          ? 'القطاع العسكري والمستشفى (${militaryAndMedical.length})'
+                          : 'Military & Medical Sector (${militaryAndMedical.length})',
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    for (final BuildingDefinition def
+                        in militaryAndMedical) ...<Widget>[
+                      _CatalogFacilityTile(
+                        cardKey: Key('military_building_${def.buildingKey}'),
+                        def: def,
+                        builtInstance: hqState.buildingByKey(def.buildingKey),
+                        currentHqLevel: parentHqLevel,
                         playerCash: playerCash,
                         playerResources: playerResources,
                         bonuses: bonuses,
+                        isSubmitting: hqState.isSubmittingUpgrade &&
+                            hqState.upgradingBuildingKey == def.buildingKey,
+                        isBusy: hqState.isSubmittingUpgrade,
                         isArabic: isArabic,
-                        onConstructTap: (BuildingDefinition def) {
+                        onConstructTap: () {
                           unawaited(
                             ref
                                 .read(hqControllerProvider.notifier)
@@ -513,94 +476,44 @@ class _ProjectsQuickSheetState extends ConsumerState<ProjectsQuickSheet> {
                           widget.onSelectBuilding(built);
                         },
                       ),
-                    _StageGroupSection(
-                      stageTitle: isArabic
-                          ? 'المشاريع التوسعية: مرحلة 11–15'
-                          : 'Expansion Stage: HQ 11–15',
-                      items: stage11to15,
-                      hqState: hqState,
-                      playerCash: playerCash,
-                      playerResources: playerResources,
-                      bonuses: bonuses,
-                      isArabic: isArabic,
-                      onConstructTap: (BuildingDefinition def) {
-                        unawaited(
-                          ref
-                              .read(hqControllerProvider.notifier)
-                              .constructBuilding(def),
-                        );
-                      },
-                      onSelectBuilt: (PlayerBuilding built) {
-                        Navigator.of(context).pop();
-                        widget.onSelectBuilding(built);
-                      },
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    _SectionHeader(
+                      icon: LucideIcons.wheat,
+                      title: isArabic
+                          ? 'منشآت الموارد والطاقة (${BuildingCatalog.resourceBuildings.length})'
+                          : 'Resource & Energy Outskirts (${BuildingCatalog.resourceBuildings.length})',
                     ),
-                    _StageGroupSection(
-                      stageTitle: isArabic
-                          ? 'المشاريع التوسعية: مرحلة 16–20'
-                          : 'Expansion Stage: HQ 16–20',
-                      items: stage16to20,
-                      hqState: hqState,
-                      playerCash: playerCash,
-                      playerResources: playerResources,
-                      bonuses: bonuses,
-                      isArabic: isArabic,
-                      onConstructTap: (BuildingDefinition def) {
-                        unawaited(
-                          ref
-                              .read(hqControllerProvider.notifier)
-                              .constructBuilding(def),
-                        );
-                      },
-                      onSelectBuilt: (PlayerBuilding built) {
-                        Navigator.of(context).pop();
-                        widget.onSelectBuilding(built);
-                      },
-                    ),
-                    _StageGroupSection(
-                      stageTitle: isArabic
-                          ? 'المشاريع التوسعية: مرحلة 21–25'
-                          : 'Expansion Stage: HQ 21–25',
-                      items: stage21to25,
-                      hqState: hqState,
-                      playerCash: playerCash,
-                      playerResources: playerResources,
-                      bonuses: bonuses,
-                      isArabic: isArabic,
-                      onConstructTap: (BuildingDefinition def) {
-                        unawaited(
-                          ref
-                              .read(hqControllerProvider.notifier)
-                              .constructBuilding(def),
-                        );
-                      },
-                      onSelectBuilt: (PlayerBuilding built) {
-                        Navigator.of(context).pop();
-                        widget.onSelectBuilding(built);
-                      },
-                    ),
-                    _StageGroupSection(
-                      stageTitle: isArabic
-                          ? 'المشاريع التوسعية: مرحلة 26–30'
-                          : 'Expansion Stage: HQ 26–30',
-                      items: stage26to30,
-                      hqState: hqState,
-                      playerCash: playerCash,
-                      playerResources: playerResources,
-                      bonuses: bonuses,
-                      isArabic: isArabic,
-                      onConstructTap: (BuildingDefinition def) {
-                        unawaited(
-                          ref
-                              .read(hqControllerProvider.notifier)
-                              .constructBuilding(def),
-                        );
-                      },
-                      onSelectBuilt: (PlayerBuilding built) {
-                        Navigator.of(context).pop();
-                        widget.onSelectBuilding(built);
-                      },
-                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    for (final BuildingDefinition def
+                        in BuildingCatalog.resourceBuildings) ...<Widget>[
+                      _CatalogFacilityTile(
+                        cardKey: Key('resource_building_${def.buildingKey}'),
+                        def: def,
+                        builtInstance: hqState.buildingByKey(def.buildingKey),
+                        currentHqLevel: parentHqLevel,
+                        playerCash: playerCash,
+                        playerResources: playerResources,
+                        bonuses: bonuses,
+                        isSubmitting: hqState.isSubmittingUpgrade &&
+                            hqState.upgradingBuildingKey == def.buildingKey,
+                        isBusy: hqState.isSubmittingUpgrade,
+                        isArabic: isArabic,
+                        onConstructTap: () {
+                          unawaited(
+                            ref
+                                .read(hqControllerProvider.notifier)
+                                .constructBuilding(def),
+                          );
+                        },
+                        onSelectBuilt: (PlayerBuilding built) {
+                          Navigator.of(context).pop();
+                          widget.onSelectBuilding(built);
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
                   ],
                 ),
               ),
@@ -636,60 +549,6 @@ class _SectionHeader extends StatelessWidget {
                 ?.copyWith(color: AppColors.goldBright),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _StageGroupSection extends StatelessWidget {
-  const _StageGroupSection({
-    required this.stageTitle,
-    required this.items,
-    required this.hqState,
-    required this.playerCash,
-    required this.bonuses,
-    required this.isArabic,
-    required this.onConstructTap,
-    required this.onSelectBuilt,
-    this.playerResources,
-  });
-
-  final String stageTitle;
-  final List<BuildingDefinition> items;
-  final HqState hqState;
-  final int playerCash;
-  final ResourceBundle? playerResources;
-  final GearBonusSummary bonuses;
-  final bool isArabic;
-  final ValueChanged<BuildingDefinition> onConstructTap;
-  final ValueChanged<PlayerBuilding> onSelectBuilt;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const SizedBox(height: AppSpacing.xs),
-        _SectionHeader(icon: LucideIcons.building2, title: stageTitle),
-        const SizedBox(height: AppSpacing.xs),
-        for (final BuildingDefinition def in items) ...<Widget>[
-          _CatalogFacilityTile(
-            cardKey: Key('expansion_building_${def.buildingKey}'),
-            def: def,
-            builtInstance: hqState.buildingByKey(def.buildingKey),
-            currentHqLevel: hqState.parentHqLevel,
-            playerCash: playerCash,
-            playerResources: playerResources,
-            bonuses: bonuses,
-            isSubmitting: hqState.isSubmittingUpgrade &&
-                hqState.upgradingBuildingKey == def.buildingKey,
-            isBusy: hqState.isSubmittingUpgrade,
-            isArabic: isArabic,
-            onConstructTap: () => onConstructTap(def),
-            onSelectBuilt: onSelectBuilt,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
       ],
     );
   }

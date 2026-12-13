@@ -41,6 +41,11 @@ abstract class Phase2HeroRepository {
     required String mode,
     required String idempotencyKey,
   });
+  Future<HeroesSnapshot> upgradeHeroSkill({
+    required String heroKey,
+    required String skillKey,
+    required String idempotencyKey,
+  });
 }
 
 class SupabaseHeroRepository implements HeroRepository, Phase2HeroRepository {
@@ -126,6 +131,25 @@ class SupabaseHeroRepository implements HeroRepository, Phase2HeroRepository {
     });
   }
 
+  @override
+  Future<HeroesSnapshot> upgradeHeroSkill({
+    required String heroKey,
+    required String skillKey,
+    required String idempotencyKey,
+  }) async {
+    return _guard(() async {
+      final Object? raw = await _client.rpc<Object?>(
+        'upgrade_hero_skill',
+        params: <String, Object?>{
+          'p_hero_key': heroKey,
+          'p_skill_key': skillKey,
+          'p_idempotency_key': idempotencyKey,
+        },
+      );
+      return _parseSnapshot(raw);
+    });
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -180,10 +204,10 @@ class SupabaseHeroRepository implements HeroRepository, Phase2HeroRepository {
       return 'الاستدعاء المجاني اليومي قيد التهدئة حالياً.';
     }
     if (raw.contains('INSUFFICIENT_TICKETS')) {
-      return 'لا تملك تذاكر استدعاء أبطال كافية حالياً.';
+      return 'لا تملك مفاتيح تجنيد أبطال كافية حالياً.';
     }
     if (raw.contains('INSUFFICIENT_BULLION')) {
-      return 'رصيد السبائك غير كافٍ (مطلوب 300 سبيكة).';
+      return 'رصيد السبائك غير كافٍ (1,000 سبيكة للسحب الفردي أو 9,000 سبيكة لـ 10 سحبات).';
     }
     return raw;
   }

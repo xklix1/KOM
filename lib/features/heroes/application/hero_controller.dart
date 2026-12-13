@@ -261,10 +261,12 @@ class HeroController extends StateNotifier<HeroesState> {
       _applySnapshot(
         snapshot,
         feedback: res == null
-            ? 'تم استدعاء صندوق الأبطال بنجاح.'
-            : res.unlockedNewHero
-                ? 'تم فتح بطل جديد: ${res.heroNameAr} (+${res.heroShardsGranted} شظايا)!'
-                : 'حصلت على +${res.heroShardsGranted} شظايا ${res.heroNameAr} و+${res.genericShardsGranted} شظايا عامة.',
+            ? 'تم سحب قاعدة تجنيد الأبطال بنجاح.'
+            : res.drawCount > 1
+                ? 'تم تنفيذ ${res.drawCount} سحبات بنجاح! (+${res.heroShardsGranted} شظايا أبطال)'
+                : res.unlockedNewHero
+                    ? 'تم فتح بطل كامل: ${res.heroNameAr}!'
+                    : 'حصلت على +${res.heroShardsGranted} شظايا ${res.heroNameAr} و+${res.genericShardsGranted} شظايا عامة.',
       );
       state = state.copyWith(isMutating: false);
       if (_onMutationSynced != null) {
@@ -284,6 +286,56 @@ class HeroController extends StateNotifier<HeroesState> {
     }
   }
 
+  Future<bool> upgradeHeroSkill({
+    required String heroKey,
+    required String skillKey,
+  }) async {
+    final HeroRepository? repo = _repository;
+    if (repo is! Phase2HeroRepository || state.isMutating) {
+      return false;
+    }
+
+    state = state.copyWith(
+      isMutating: true,
+      mutatingHeroKey: heroKey,
+      clearErrorMessage: true,
+      clearFeedbackMessage: true,
+    );
+
+    try {
+      final HeroesSnapshot snapshot =
+          await (repo as Phase2HeroRepository).upgradeHeroSkill(
+        heroKey: heroKey,
+        skillKey: skillKey,
+        idempotencyKey: UuidGenerator.v4(),
+      );
+      if (!mounted) {
+        return false;
+      }
+      unawaited(SoundService.play(KomSfx.click));
+      _applySnapshot(
+        snapshot,
+        feedback: 'تمت ترقية مستوى مهارة البطل بنجاح.',
+      );
+      state = state.copyWith(isMutating: false, clearMutatingHeroKey: true);
+      if (_onMutationSynced != null) {
+        unawaited(_onMutationSynced());
+      }
+      return true;
+    } on HeroActionException catch (error) {
+      if (!mounted) {
+        return false;
+      }
+      state = state.copyWith(
+        isMutating: false,
+        clearMutatingHeroKey: true,
+        isOffline: error.isOffline,
+        errorMessage: error.message,
+      );
+      return false;
+    }
+  }
+
   void clearMessages() {
     state = state.copyWith(
       clearErrorMessage: true,
@@ -298,6 +350,7 @@ class HeroController extends StateNotifier<HeroesState> {
       genericShards: snapshot.genericShards,
       xpBooksSmall: snapshot.xpBooksSmall,
       xpBooksLarge: snapshot.xpBooksLarge,
+      skillBooks: snapshot.skillBooks,
       recruitTickets: snapshot.recruitTickets,
       freeSummonReady: snapshot.freeSummonReady,
       nextFreeHeroSummonAt: snapshot.nextFreeHeroSummonAt,

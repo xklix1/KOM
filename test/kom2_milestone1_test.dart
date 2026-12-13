@@ -206,8 +206,8 @@ void main() {
   });
 
   group('KOM 2.0 Milestone 1 - 3-Island City & Barracks Economy', () {
-    test('catalog has 33 buildings split 20/10/3 and multi-resource barracks costs', () {
-      expect(BuildingCatalog.allBuildings.length, 33);
+    test('catalog has 16 kept city buildings split 7/5/4 and multi-resource barracks costs', () {
+      expect(BuildingCatalog.allBuildings.length, 16);
       expect(BuildingCatalog.militaryBuildings.length, 4);
       expect(CityDistrictLayout.islands.length, 3);
       expect(

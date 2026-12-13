@@ -531,7 +531,15 @@ final class GameAssets {
 
   static String heroSkillAsset(String skillKey) {
     final String clean = skillKey.trim().toLowerCase();
-    return 'assets/images/hero_skills/$clean.png';
+    final String direct = 'assets/images/hero_skills/$clean.png';
+    if (heroSkillAssets.contains(direct)) {
+      return direct;
+    }
+    final int hash = clean.codeUnits.fold<int>(
+      0,
+      (int acc, int unit) => ((acc * 31) + unit) & 0x7fffffff,
+    );
+    return heroSkillAssets[hash % heroSkillAssets.length];
   }
 
   static String medalAsset(String medalKey) {

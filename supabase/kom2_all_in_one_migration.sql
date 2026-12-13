@@ -20016,3 +20016,719 @@ REVOKE ALL ON FUNCTION public.train_units_instant(text, int, int, text, int) FRO
 GRANT EXECUTE ON FUNCTION public.train_units_instant(text, int, int, text, int) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- BEGIN SECTION: 20261213_step6_20_hero_tavern_100pct_science_cleanup.sql
+-- ============================================================================
+-- ============================================================================
+-- Step 6.20: Hero Recruitment Base (1x/10x Keys & 1000/9000 Bullion) +
+--            +100% Max Military Research Scaling + Building Cleanup Metadata
+-- ============================================================================
+
+-- 1. Update Hero Recruitment Key metadata in bag_item_catalog
+UPDATE public.bag_item_catalog
+SET
+  name_ar = 'مفتاح تجنيد الأبطال',
+  name_en = 'Hero Recruitment Key',
+  description_ar = 'يُستخدم في قاعدة تجنيد الأبطال لسحب أبطال كاملين أو شظايا أبطال (يُمنح في الفعاليات والمكافآت).',
+  description_en = 'Used in the Hero Recruitment Base to draw full heroes or hero shards (earned from events and rewards).'
+WHERE item_key = 'hero_recruit_ticket';
+
+-- 2. Upgrade summon_hero_box to support 1x & 10x draws (Free Daily 24h, Keys, 1000/9000 Bullion)
+CREATE OR REPLACE FUNCTION public.summon_hero_box(
+  p_mode text DEFAULT 'free_daily',
+  p_idempotency_key uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_now timestamptz := timezone('utc', now());
+  v_mode text := lower(trim(COALESCE(p_mode, 'free_daily')));
+  v_existing jsonb;
+  v_profile public.player_profiles%ROWTYPE;
+  v_ticket_qty int := 0;
+  v_draw_count int := 1;
+  v_bullion_cost int := 0;
+  v_ticket_cost int := 0;
+  v_hero_count int := 0;
+  v_unlocked_count int := 0;
+  v_i int := 0;
+  v_roll int := 0;
+  v_picked_hero public.hero_configs%ROWTYPE;
+  v_player_hero public.player_heroes%ROWTYPE;
+  v_unlock_chance int := 25;
+  v_unlocked_this boolean := false;
+  v_any_unlocked boolean := false;
+  v_shards_this int := 0;
+  v_generic_this int := 0;
+  v_small_this int := 0;
+  v_large_this int := 0;
+  v_total_hero_shards int := 0;
+  v_total_generic_shards int := 0;
+  v_total_small_books int := 0;
+  v_total_large_books int := 0;
+  v_featured_hero_key text := 'hero_infantry_tariq';
+  v_featured_name_ar text := '';
+  v_featured_name_en text := '';
+  v_draws jsonb := '[]'::jsonb;
+  v_result jsonb;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Unauthenticated request';
+  END IF;
+
+  IF p_idempotency_key IS NOT NULL THEN
+    SELECT m.response INTO v_existing
+    FROM public.mutation_idempotency_keys m
+    WHERE m.idempotency_key = p_idempotency_key AND m.user_id = v_user_id;
+    IF FOUND THEN
+      RETURN v_existing;
+    END IF;
+  END IF;
+
+  IF v_mode NOT IN ('free_daily', 'ticket', 'bullion', 'ticket_10', 'bullion_10') THEN
+    RAISE EXCEPTION 'INVALID_SUMMON_MODE:Unsupported summon mode %', v_mode;
+  END IF;
+
+  IF v_mode IN ('ticket_10', 'bullion_10') THEN
+    v_draw_count := 10;
+  ELSE
+    v_draw_count := 1;
+  END IF;
+
+  IF v_mode = 'bullion' THEN
+    v_bullion_cost := 1000;
+  ELSIF v_mode = 'bullion_10' THEN
+    v_bullion_cost := 9000;
+  ELSIF v_mode = 'ticket' THEN
+    v_ticket_cost := 1;
+  ELSIF v_mode = 'ticket_10' THEN
+    v_ticket_cost := 10;
+  END IF;
+
+  PERFORM public.ensure_player_heroes_locked(v_user_id);
+
+  SELECT * INTO v_profile
+  FROM public.player_profiles
+  WHERE id = v_user_id OR user_id = v_user_id
+  LIMIT 1
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'PLAYER_NOT_FOUND:Player profile missing';
+  END IF;
+
+  IF v_mode = 'free_daily' THEN
+    IF v_profile.last_free_hero_summon_at IS NOT NULL
+       AND v_now < (v_profile.last_free_hero_summon_at + interval '24 hours') THEN
+      RAISE EXCEPTION 'FREE_SUMMON_COOLDOWN:Free daily summon is on cooldown';
+    END IF;
+    UPDATE public.player_profiles
+    SET last_free_hero_summon_at = v_now,
+        updated_at = v_now
+    WHERE id = v_profile.id;
+  ELSIF v_ticket_cost > 0 THEN
+    SELECT COALESCE(b.quantity, 0)::int INTO v_ticket_qty
+    FROM public.player_bag_items b
+    WHERE b.user_id = v_user_id AND b.item_key = 'hero_recruit_ticket'
+    FOR UPDATE;
+    IF COALESCE(v_ticket_qty, 0) < v_ticket_cost THEN
+      RAISE EXCEPTION 'INSUFFICIENT_TICKETS:You need at least % Hero Recruitment Keys', v_ticket_cost;
+    END IF;
+    UPDATE public.player_bag_items
+    SET quantity = quantity - v_ticket_cost,
+        updated_at = v_now
+    WHERE user_id = v_user_id AND item_key = 'hero_recruit_ticket';
+  ELSIF v_bullion_cost > 0 THEN
+    IF COALESCE(v_profile.bullion, 0) < v_bullion_cost THEN
+      RAISE EXCEPTION 'INSUFFICIENT_BULLION:Need % Bullion for Hero Recruitment', v_bullion_cost;
+    END IF;
+    UPDATE public.player_profiles
+    SET bullion = bullion - v_bullion_cost,
+        updated_at = v_now
+    WHERE id = v_profile.id;
+  END IF;
+
+  SELECT COUNT(*)::int INTO v_hero_count FROM public.hero_configs;
+
+  FOR v_i IN 1..v_draw_count LOOP
+    v_unlocked_this := false;
+    v_shards_this := 0;
+    v_generic_this := 0;
+    v_small_this := 0;
+    v_large_this := 0;
+    v_picked_hero := NULL;
+
+    v_roll := abs(hashtext(
+      v_user_id::text || '|' || clock_timestamp()::text || '|' ||
+      COALESCE(p_idempotency_key::text, '') || '|' || v_i::text
+    )) % 10000;
+
+    SELECT COUNT(*)::int INTO v_unlocked_count
+    FROM public.player_heroes
+    WHERE user_id = v_user_id AND is_unlocked = true;
+
+    -- Prefer locked heroes on paid/key rolls or guaranteed 10th slot
+    IF v_unlocked_count < v_hero_count AND (
+      (v_roll % 100) < 65
+      OR v_mode IN ('bullion', 'bullion_10')
+      OR (v_draw_count = 10 AND v_i = 10 AND NOT v_any_unlocked)
+    ) THEN
+      SELECT c.* INTO v_picked_hero
+      FROM public.hero_configs c
+      JOIN public.player_heroes h ON h.hero_key = c.hero_key AND h.user_id = v_user_id
+      WHERE h.is_unlocked = false
+      ORDER BY ((abs(hashtext(c.hero_key || clock_timestamp()::text || v_i::text)) % 1000)) ASC
+      LIMIT 1;
+    END IF;
+
+    IF v_picked_hero.hero_key IS NULL THEN
+      SELECT c.* INTO v_picked_hero
+      FROM public.hero_configs c
+      ORDER BY c.sort_order ASC
+      OFFSET (v_roll % GREATEST(1, v_hero_count))
+      LIMIT 1;
+    END IF;
+
+    SELECT * INTO v_player_hero
+    FROM public.player_heroes
+    WHERE user_id = v_user_id AND hero_key = v_picked_hero.hero_key
+    FOR UPDATE;
+
+    v_unlock_chance := CASE v_mode
+      WHEN 'bullion_10' THEN 35
+      WHEN 'bullion' THEN 35
+      WHEN 'ticket_10' THEN 25
+      WHEN 'ticket' THEN 25
+      ELSE 15
+    END;
+    IF v_unlocked_count <= 2 THEN
+      v_unlock_chance := v_unlock_chance + 20;
+    END IF;
+
+    -- 10x guarantee: if no hero unlocked yet by the 10th pull, guarantee unlock (if any locked) or +10 shards
+    IF v_draw_count = 10 AND v_i = 10 AND NOT v_any_unlocked THEN
+      IF NOT v_player_hero.is_unlocked THEN
+        v_unlocked_this := true;
+        v_shards_this := 3;
+        UPDATE public.player_heroes
+        SET is_unlocked = true,
+            shards = shards + v_shards_this,
+            updated_at = v_now
+        WHERE user_id = v_user_id AND hero_key = v_picked_hero.hero_key;
+      ELSE
+        v_shards_this := 10;
+        UPDATE public.player_heroes
+        SET shards = shards + v_shards_this,
+            updated_at = v_now
+        WHERE user_id = v_user_id AND hero_key = v_picked_hero.hero_key;
+      END IF;
+    ELSIF NOT v_player_hero.is_unlocked AND ((v_roll % 100) < v_unlock_chance) THEN
+      v_unlocked_this := true;
+      v_shards_this := 3;
+      UPDATE public.player_heroes
+      SET is_unlocked = true,
+          shards = shards + v_shards_this,
+          updated_at = v_now
+      WHERE user_id = v_user_id AND hero_key = v_picked_hero.hero_key;
+    ELSE
+      v_shards_this := CASE
+        WHEN v_mode IN ('bullion', 'bullion_10') THEN 3 + (v_roll % 4)
+        WHEN v_mode IN ('ticket', 'ticket_10') THEN 2 + (v_roll % 4)
+        ELSE 1 + (v_roll % 3)
+      END;
+      UPDATE public.player_heroes
+      SET shards = shards + v_shards_this,
+          updated_at = v_now
+      WHERE user_id = v_user_id AND hero_key = v_picked_hero.hero_key;
+    END IF;
+
+    IF v_unlocked_this THEN
+      v_any_unlocked := true;
+    END IF;
+
+    v_generic_this := CASE
+      WHEN v_mode IN ('bullion', 'bullion_10') THEN 2
+      WHEN v_mode IN ('ticket', 'ticket_10') THEN 1
+      ELSE 1
+    END;
+    v_small_this := CASE
+      WHEN v_mode IN ('bullion', 'bullion_10') THEN 2
+      ELSE 1
+    END;
+    v_large_this := CASE
+      WHEN v_mode IN ('bullion', 'bullion_10') AND (v_roll % 3 = 0) THEN 1
+      ELSE 0
+    END;
+
+    v_total_hero_shards := v_total_hero_shards + v_shards_this;
+    v_total_generic_shards := v_total_generic_shards + v_generic_this;
+    v_total_small_books := v_total_small_books + v_small_this;
+    v_total_large_books := v_total_large_books + v_large_this;
+
+    IF v_i = 1 OR v_unlocked_this THEN
+      v_featured_hero_key := v_picked_hero.hero_key;
+      v_featured_name_ar := v_picked_hero.name_ar;
+      v_featured_name_en := v_picked_hero.name_en;
+    END IF;
+
+    v_draws := v_draws || jsonb_build_array(
+      jsonb_build_object(
+        'hero_key', v_picked_hero.hero_key,
+        'hero_name_ar', v_picked_hero.name_ar,
+        'hero_name_en', v_picked_hero.name_en,
+        'unlocked_new_hero', v_unlocked_this,
+        'hero_shards_granted', v_shards_this,
+        'generic_shards_granted', v_generic_this,
+        'xp_books_small_granted', v_small_this,
+        'xp_books_large_granted', v_large_this
+      )
+    );
+  END LOOP;
+
+  INSERT INTO public.player_bag_items (user_id, item_key, quantity, updated_at)
+  VALUES
+    (v_user_id, 'hero_shard_generic', v_total_generic_shards, v_now),
+    (v_user_id, 'hero_xp_book_small', v_total_small_books, v_now)
+  ON CONFLICT (user_id, item_key) DO UPDATE SET
+    quantity = public.player_bag_items.quantity + EXCLUDED.quantity,
+    updated_at = v_now;
+
+  IF v_total_large_books > 0 THEN
+    INSERT INTO public.player_bag_items (user_id, item_key, quantity, updated_at)
+    VALUES (v_user_id, 'hero_xp_book_large', v_total_large_books, v_now)
+    ON CONFLICT (user_id, item_key) DO UPDATE SET
+      quantity = public.player_bag_items.quantity + EXCLUDED.quantity,
+      updated_at = v_now;
+  END IF;
+
+  PERFORM public.recalculate_player_power_score(v_user_id);
+
+  v_result := public._build_heroes_payload_locked(v_user_id) || jsonb_build_object(
+    'success', true,
+    'summon_result', jsonb_build_object(
+      'mode', v_mode,
+      'draw_count', v_draw_count,
+      'bullion_spent', v_bullion_cost,
+      'hero_key', v_featured_hero_key,
+      'hero_name_ar', v_featured_name_ar,
+      'hero_name_en', v_featured_name_en,
+      'unlocked_new_hero', v_any_unlocked,
+      'hero_shards_granted', v_total_hero_shards,
+      'generic_shards_granted', v_total_generic_shards,
+      'xp_books_small_granted', v_total_small_books,
+      'xp_books_large_granted', v_total_large_books,
+      'draws', v_draws
+    )
+  );
+
+  IF p_idempotency_key IS NOT NULL THEN
+    INSERT INTO public.mutation_idempotency_keys (idempotency_key, user_id, action, response)
+    VALUES (p_idempotency_key, v_user_id, 'summon_hero_box', v_result)
+    ON CONFLICT (idempotency_key) DO NOTHING;
+  END IF;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.summon_hero_box(text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.summon_hero_box(text, uuid) TO authenticated;
+
+-- 3. Boost Military Research Tree to +100% Max Stats (10 levels x 1,000 bps = 10,000 bps)
+UPDATE public.science_tech_configs
+SET
+  max_level = 10,
+  bonus_bps_per_level = 500,
+  power_per_level = 420
+WHERE tech_key = 'mil_combat_doctrine';
+
+UPDATE public.science_tech_configs
+SET
+  max_level = 10,
+  bonus_bps_per_level = 1000,
+  power_per_level = GREATEST(power_per_level, 450)
+WHERE tech_key IN (
+  'mil_infantry_attack', 'mil_guards_attack',
+  'mil_snipers_attack', 'mil_hackers_attack',
+  'mil_war_machines_attack', 'mil_media_attack',
+  'mil_cargo_attack',
+  'mil_infantry_defense', 'mil_guards_defense',
+  'mil_snipers_defense', 'mil_hackers_defense',
+  'mil_war_machines_defense', 'mil_media_defense',
+  'mil_cargo_defense',
+  'mil_infantry_hp', 'mil_guards_hp',
+  'mil_snipers_hp', 'mil_hackers_hp',
+  'mil_war_machines_hp', 'mil_media_hp',
+  'mil_cargo_hp',
+  'mil_infantry_speed', 'mil_guards_speed',
+  'mil_snipers_speed', 'mil_hackers_speed',
+  'mil_war_machines_evasion', 'mil_media_evasion',
+  'mil_cargo_evasion',
+  'mil_infantry_train_speed', 'mil_guards_train_speed',
+  'mil_snipers_train_speed', 'mil_hackers_train_speed',
+  'mil_war_machines_train_speed', 'mil_media_train_speed',
+  'mil_cargo_train_speed',
+  'mil_march_capacity'
+);
+
+NOTIFY pgrst, 'reload schema';
+
+
+-- ============================================================================
+-- BEGIN SECTION: 20261213_step6_21_16_heroes_skills_synergy.sql
+-- ============================================================================
+-- ============================================================================
+-- Step 6.21: Expand Hero System to 16 Heroes + 4th Tactical Skill (3*) +
+--            Independent Skill Level Upgrades (Lv.1-10) + Hero Synergy
+-- ============================================================================
+
+-- 1. Ensure hero_configs accepts both modern and legacy unit_class keys
+ALTER TABLE public.hero_configs
+  DROP CONSTRAINT IF EXISTS hero_configs_unit_class_check;
+
+ALTER TABLE public.hero_configs
+  ADD CONSTRAINT hero_configs_unit_class_check
+  CHECK (unit_class IN ('guards', 'hackers', 'media', 'infantry', 'snipers', 'war_machines', 'cargo'));
+
+-- 2. Add skill_levels JSONB column on player_heroes (Lv.1..10 per skill)
+ALTER TABLE public.player_heroes
+  ADD COLUMN IF NOT EXISTS skill_levels jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+-- 3. Seed Hero Skill Manual into bag_item_catalog
+INSERT INTO public.bag_item_catalog (
+  item_key, category, name_ar, name_en, description_ar, description_en,
+  effect_type, effect_value, rarity, sort_order, is_usable
+)
+VALUES (
+  'hero_skill_book',
+  'hero',
+  'كتاب مهارات الأبطال',
+  'Hero Skill Manual',
+  'يُستخدم في قاعة الأبطال لترقية مستوى مهارات الأبطال (من Lv.1 حتى Lv.10).',
+  'Used in Heroes Hall to upgrade hero skill levels from Lv.1 up to Lv.10.',
+  'hero_skill_book',
+  1,
+  'rare',
+  54,
+  false
+)
+ON CONFLICT (item_key) DO UPDATE SET
+  name_ar = EXCLUDED.name_ar,
+  name_en = EXCLUDED.name_en,
+  description_ar = EXCLUDED.description_ar,
+  description_en = EXCLUDED.description_en,
+  rarity = EXCLUDED.rarity,
+  sort_order = EXCLUDED.sort_order;
+
+-- 4. Seed the 8 New Heroes (Total 16 Heroes — 4 per Military Class)
+INSERT INTO public.hero_configs (
+  hero_key, unit_class, rarity, is_starter, recruit_shards,
+  name_ar, name_en, title_ar, title_en, lore_ar, lore_en,
+  skill1_key, skill1_name_ar, skill1_name_en, skill1_stat, skill1_base_bps, skill1_step_bps,
+  skill2_key, skill2_name_ar, skill2_name_en, skill2_stat, skill2_base_bps, skill2_step_bps,
+  skill3_key, skill3_name_ar, skill3_name_en, skill3_stat, skill3_base_bps, skill3_step_bps,
+  sort_order
+)
+VALUES
+  (
+    'hero_infantry_khalid', 'infantry', 'legendary', false, 10,
+    'اللواء خالد الصاعقة', 'Gen. Khalid Thunderbolt',
+    'سيد الاقتحام الخاطف', 'Master of Rapid Assault',
+    'قائد قوات الصاعقة المحمولة؛ يشتهر بمناوراته السريعة التي تربك خطوط القناصة وتقود الحشود الهجومية.',
+    'Commander of airborne shock infantry who overwhelms sniper lines with blazing strike tempo.',
+    'khalid_shock_tempo', 'إيقاع الصاعقة', 'Thunderbolt Tempo', 'infantry_speed_bps', 750, 200,
+    'khalid_evasive_flank', 'التفاف المناورة', 'Evasive Flank', 'infantry_evasion_bps', 650, 180,
+    'khalid_suppress_snipers', 'كبح نيران القناصة', 'Sniper Suppression', 'debuff_enemy_snipers_attack_bps', 500, 160,
+    9
+  ),
+  (
+    'hero_infantry_amira', 'infantry', 'epic', false, 10,
+    'العقيدة أميرة الحصن', 'Col. Amira Bastion',
+    'حارسة المستشفى والحامية', 'Warden of Garrison & Triage',
+    'خبيرة الدفاع الطبي والميداني؛ ترفع صمود الحامية وتوسّع سعة المستشفى وتسرّع تعافي الجرحى بعد المعارك.',
+    'Combat triage strategist who fortifies city garrisons while expanding hospital capacity and healing.',
+    'amira_bastion_wall', 'تشكيل الحصن المنيع', 'Bastion Formation', 'infantry_defense_bps', 650, 180,
+    'amira_field_hospital', 'توسعة المستشفى الميداني', 'Field Triage Expansion', 'hospital_capacity_bps', 800, 220,
+    'amira_garrison_vitality', 'صمود حامية العاصمة', 'Capital Garrison Vitality', 'garrison_vitality_bps', 600, 160,
+    10
+  ),
+  (
+    'hero_snipers_rami', 'snipers', 'legendary', false, 10,
+    'النقيب رامي الصقر', 'Capt. Rami Falcon',
+    'قناص المدى البعيد', 'Long-Range Falcon Marksman',
+    'أدق قناص تكتيكي في القطاع؛ يخترق تشكيلات المشاة المدرعة ويقود مسيرات قنص خاطفة عالية السرعة.',
+    'Supreme long-range marksman specialized in dismantling enemy Infantry armor with rapid strike marches.',
+    'rami_falcon_round', 'طلقة الصقر الخارقة', 'Falcon Piercing Round', 'snipers_attack_bps', 800, 220,
+    'rami_shred_infantry', 'تفتيت دروع المشاة', 'Infantry Armor Shred', 'debuff_enemy_infantry_defense_bps', 650, 180,
+    'rami_overwatch_tempo', 'تلقيم فائق السرعة', 'Hyper Bolt Cycle', 'snipers_speed_bps', 650, 180,
+    11
+  ),
+  (
+    'hero_snipers_dina', 'snipers', 'epic', false, 10,
+    'الخبيرة دينا الرصد', 'Specialist Dina Recon',
+    'سيدة الرصد الحراري', 'Thermal Recon Director',
+    'متخصصة الاستطلاع الحراري وكشف الكمائن؛ تلغي تفادي قوات الخصم وتحمي القناصة أثناء الانتشار الميداني.',
+    'Thermal optics expert who strips enemy evasion and fortifies sniper squads on extended deployments.',
+    'dina_thermal_cover', 'ساتر الرصد الحراري', 'Thermal Cover', 'snipers_defense_bps', 650, 180,
+    'dina_anti_evasion', 'تعطيل تفادي الخصم', 'Target Lock Override', 'debuff_enemy_evasion_bps', 600, 160,
+    'dina_sniper_endurance', 'ثبات فرق القنص', 'Sniper Endurance', 'snipers_vitality_bps', 600, 160,
+    12
+  ),
+  (
+    'hero_war_machines_faisal', 'war_machines', 'legendary', false, 10,
+    'المشير فيصل الجبار', 'Marshal Faisal Titan',
+    'سيد الدبابات الثقيلة', 'Lord of Heavy Armor',
+    'قائد ألوية الدبابات والمدفعية الثقيلة؛ يقود أكبر الحشود المدرعة لتحطيم الحصون وإسقاط العواصم.',
+    'Supreme armored marshal leading colossal tank rallies capable of shattering fortified capitals.',
+    'faisal_titan_cannon', 'مدفعية الجبار الثقيلة', 'Titan Heavy Cannon', 'war_machines_attack_bps', 850, 220,
+    'faisal_composite_hull', 'هياكل التيتانيوم الثقيلة', 'Titan Chassis', 'war_machines_vitality_bps', 700, 200,
+    'faisal_siege_barrage', 'قصف الحصار الساحق', 'Crushing Siege Barrage', 'siege_attack_bps', 700, 200,
+    13
+  ),
+  (
+    'hero_war_machines_reem', 'war_machines', 'epic', false, 10,
+    'المهندسة ريم الدرع', 'Engineer Reem Aegis',
+    'مهندسة التدريع والصيانة', 'Chief Armor Engineer',
+    'عبقرية التصفيح الميداني؛ تسرّع تصنيع المدرعات وتزود آلات الحرب بدروع نشطة وتفادي تكتيكي.',
+    'Master armor engineer accelerating War Machines production while reinforcing active plating and evasion.',
+    'reem_aegis_plate', 'تصفيح الدرع النشط', 'Active Aegis Plating', 'war_machines_defense_bps', 700, 180,
+    'reem_reactive_dodge', 'منظومة التفادي التفاعلي', 'Reactive Counter-Dodge', 'war_machines_evasion_bps', 600, 160,
+    'reem_field_repair', 'صيانة الميدان السريعة', 'Battlefield Repair', 'heal_speed_bps', 600, 160,
+    14
+  ),
+  (
+    'hero_cargo_sami', 'cargo', 'legendary', false, 10,
+    'الرائد سامي الممول', 'Maj. Sami Financier',
+    'مهندس الثروة والغنائم', 'Architect of Wealth & Spoils',
+    'خبير التمويل الاستراتيجي والغنائم؛ يضاعف حمولة القوافل ويزيد عوائد البنك وجمع الموارد من الخريطة.',
+    'Strategic financier maximizing convoy haul capacity, World Map gathering, and city treasury revenue.',
+    'sami_imperial_haul', 'قوافل الخزينة الملكية', 'Imperial Treasury Haul', 'cargo_load_bps', 900, 240,
+    'sami_harvest_yield', 'استخلاص الحقول الأقصى', 'Peak Field Extraction', 'gather_speed_bps', 800, 220,
+    'sami_armed_escort', 'حراسة الغنائم المسلحة', 'Armed Spoils Escort', 'cargo_attack_bps', 650, 180,
+    15
+  ),
+  (
+    'hero_cargo_yara', 'cargo', 'epic', false, 10,
+    'القائدة يارا السريعة', 'Cmdr. Yara Swift',
+    'سيدة القوافل الخاطفة', 'Mistress of Swift Convoys',
+    'قائدة القوافل السريعة؛ تتفادى الكمائن بمهارة وتصل لحقول الموارد وتعود منها في زمن قياسي.',
+    'High-speed convoy commander evading ambushes and completing resource runs in record time.',
+    'yara_evasive_route', 'مناورة الإفلات السريع', 'Evasive Convoy Maneuver', 'cargo_evasion_bps', 700, 180,
+    'yara_turbo_convoy', 'محركات القافلة الفائقة', 'Turbo Convoy Drive', 'march_speed_bps', 750, 200,
+    'yara_reinforced_fleet', 'تدريع الأسطول السريع', 'Swift Fleet Vitality', 'cargo_vitality_bps', 600, 160,
+    16
+  )
+ON CONFLICT (hero_key) DO UPDATE SET
+  unit_class = EXCLUDED.unit_class,
+  rarity = EXCLUDED.rarity,
+  name_ar = EXCLUDED.name_ar,
+  name_en = EXCLUDED.name_en,
+  title_ar = EXCLUDED.title_ar,
+  title_en = EXCLUDED.title_en,
+  lore_ar = EXCLUDED.lore_ar,
+  lore_en = EXCLUDED.lore_en,
+  sort_order = EXCLUDED.sort_order;
+
+-- 5. Extend _build_heroes_payload_locked to return skill_books count & 24h free cooldown
+CREATE OR REPLACE FUNCTION public._build_heroes_payload_locked(p_user_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now timestamptz := timezone('utc', now());
+  v_max_march_heroes int := 2;
+  v_generic_shards int := 0;
+  v_small_books int := 0;
+  v_large_books int := 0;
+  v_skill_books int := 0;
+  v_recruit_tickets int := 0;
+  v_last_free_summon timestamptz := NULL;
+  v_next_free_summon timestamptz := NULL;
+  v_free_ready boolean := true;
+  v_busy jsonb := '[]'::jsonb;
+  v_catalog jsonb := '[]'::jsonb;
+  v_heroes jsonb := '[]'::jsonb;
+BEGIN
+  v_max_march_heroes := public.compute_player_max_march_heroes(p_user_id);
+
+  SELECT p.last_free_hero_summon_at
+  INTO v_last_free_summon
+  FROM public.player_profiles p
+  WHERE p.id = p_user_id OR p.user_id = p_user_id
+  LIMIT 1;
+
+  IF v_last_free_summon IS NOT NULL THEN
+    v_next_free_summon := v_last_free_summon + interval '24 hours';
+    v_free_ready := (v_now >= v_next_free_summon);
+  END IF;
+
+  IF to_regclass('public.player_bag_items') IS NOT NULL THEN
+    SELECT
+      COALESCE(MAX(CASE WHEN item_key = 'hero_shard_generic' THEN quantity END), 0)::int,
+      COALESCE(MAX(CASE WHEN item_key = 'hero_xp_book_small' THEN quantity END), 0)::int,
+      COALESCE(MAX(CASE WHEN item_key = 'hero_xp_book_large' THEN quantity END), 0)::int,
+      COALESCE(MAX(CASE WHEN item_key = 'hero_skill_book' THEN quantity END), 0)::int,
+      COALESCE(MAX(CASE WHEN item_key = 'hero_recruit_ticket' THEN quantity END), 0)::int
+    INTO v_generic_shards, v_small_books, v_large_books, v_skill_books, v_recruit_tickets
+    FROM public.player_bag_items
+    WHERE user_id = p_user_id
+      AND item_key IN (
+        'hero_shard_generic',
+        'hero_xp_book_small',
+        'hero_xp_book_large',
+        'hero_skill_book',
+        'hero_recruit_ticket'
+      );
+  END IF;
+
+  IF to_regclass('public.world_marches') IS NOT NULL THEN
+    SELECT COALESCE(jsonb_agg(DISTINCT hk), '[]'::jsonb)
+    INTO v_busy
+    FROM public.world_marches m,
+         LATERAL jsonb_array_elements_text(COALESCE(m.hero_keys, '[]'::jsonb)) hk
+    WHERE m.owner_user_id = p_user_id
+      AND m.status IN ('marching', 'gathering', 'returning');
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(c) ORDER BY c.sort_order ASC), '[]'::jsonb)
+  INTO v_catalog
+  FROM public.hero_configs c;
+
+  SELECT COALESCE(jsonb_agg(
+    to_jsonb(h) || jsonb_build_object(
+      'xp_to_next', public.compute_hero_xp_to_next(h.level),
+      'next_star_shards', public.compute_hero_star_cost(h.stars),
+      'sort_order', c.sort_order
+    ) ORDER BY c.sort_order ASC
+  ), '[]'::jsonb)
+  INTO v_heroes
+  FROM public.player_heroes h
+  JOIN public.hero_configs c ON c.hero_key = h.hero_key
+  WHERE h.user_id = p_user_id;
+
+  RETURN jsonb_build_object(
+    'server_now_utc', v_now,
+    'max_march_heroes', v_max_march_heroes,
+    'generic_shards', v_generic_shards,
+    'xp_books_small', v_small_books,
+    'xp_books_large', v_large_books,
+    'skill_books', v_skill_books,
+    'recruit_tickets', v_recruit_tickets,
+    'last_free_hero_summon_at', v_last_free_summon,
+    'next_free_hero_summon_at', v_next_free_summon,
+    'free_summon_ready', v_free_ready,
+    'busy_hero_keys', v_busy,
+    'catalog', v_catalog,
+    'heroes', v_heroes
+  );
+END;
+$$;
+
+-- 6. Server-Authoritative Hero Skill Level Upgrade RPC (Lv.1 -> Lv.10)
+CREATE OR REPLACE FUNCTION public.upgrade_hero_skill(
+  p_hero_key text,
+  p_skill_key text,
+  p_idempotency_key uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_now timestamptz := timezone('utc', now());
+  v_hero_key text := lower(trim(COALESCE(p_hero_key, '')));
+  v_skill_key text := lower(trim(COALESCE(p_skill_key, '')));
+  v_existing jsonb;
+  v_hero public.player_heroes%ROWTYPE;
+  v_current_lv int := 1;
+  v_cost int := 2;
+  v_books int := 0;
+  v_result jsonb;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Unauthenticated request';
+  END IF;
+
+  IF p_idempotency_key IS NOT NULL THEN
+    SELECT m.response INTO v_existing
+    FROM public.mutation_idempotency_keys m
+    WHERE m.idempotency_key = p_idempotency_key AND m.user_id = v_user_id;
+    IF FOUND THEN
+      RETURN v_existing;
+    END IF;
+  END IF;
+
+  PERFORM public.ensure_player_heroes_locked(v_user_id);
+
+  SELECT * INTO v_hero
+  FROM public.player_heroes
+  WHERE user_id = v_user_id AND hero_key = v_hero_key
+  FOR UPDATE;
+
+  IF NOT FOUND OR NOT v_hero.is_unlocked THEN
+    RAISE EXCEPTION 'HERO_LOCKED:Hero must be unlocked before upgrading skills';
+  END IF;
+
+  v_current_lv := GREATEST(1, COALESCE((v_hero.skill_levels ->> v_skill_key)::int, 1));
+  IF v_current_lv >= 10 THEN
+    RAISE EXCEPTION 'MAX_SKILL_LEVEL:Skill already at maximum level 10';
+  END IF;
+
+  v_cost := v_current_lv * 2;
+
+  SELECT COALESCE(quantity, 0)::int INTO v_books
+  FROM public.player_bag_items
+  WHERE user_id = v_user_id AND item_key = 'hero_skill_book'
+  FOR UPDATE;
+
+  IF COALESCE(v_books, 0) >= v_cost THEN
+    UPDATE public.player_bag_items
+    SET quantity = quantity - v_cost,
+        updated_at = v_now
+    WHERE user_id = v_user_id AND item_key = 'hero_skill_book';
+  ELSIF v_hero.shards >= v_cost THEN
+    UPDATE public.player_heroes
+    SET shards = shards - v_cost,
+        updated_at = v_now
+    WHERE user_id = v_user_id AND hero_key = v_hero_key;
+  ELSE
+    RAISE EXCEPTION 'INSUFFICIENT_SKILL_BOOKS:Need % Hero Skill Manuals or Hero Shards', v_cost;
+  END IF;
+
+  UPDATE public.player_heroes
+  SET skill_levels = COALESCE(skill_levels, '{}'::jsonb) || jsonb_build_object(v_skill_key, v_current_lv + 1),
+      updated_at = v_now
+  WHERE user_id = v_user_id AND hero_key = v_hero_key;
+
+  PERFORM public.recalculate_player_power_score(v_user_id);
+
+  v_result := public._build_heroes_payload_locked(v_user_id) || jsonb_build_object(
+    'success', true,
+    'upgraded_skill_key', v_skill_key,
+    'new_skill_level', v_current_lv + 1
+  );
+
+  IF p_idempotency_key IS NOT NULL THEN
+    INSERT INTO public.mutation_idempotency_keys (idempotency_key, user_id, action, response)
+    VALUES (p_idempotency_key, v_user_id, 'upgrade_hero_skill', v_result)
+    ON CONFLICT (idempotency_key) DO NOTHING;
+  END IF;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.upgrade_hero_skill(text, text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.upgrade_hero_skill(text, text, uuid) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+

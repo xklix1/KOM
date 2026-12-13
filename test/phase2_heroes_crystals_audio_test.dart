@@ -78,6 +78,14 @@ class _FakePhase2HeroRepo implements HeroRepository, Phase2HeroRepository {
       loadHeroes();
 
   @override
+  Future<HeroesSnapshot> upgradeHeroSkill({
+    required String heroKey,
+    required String skillKey,
+    required String idempotencyKey,
+  }) =>
+      loadHeroes();
+
+  @override
   Future<HeroesSnapshot> grantHeroXp({
     required String heroKey,
     required String bookItemKey,

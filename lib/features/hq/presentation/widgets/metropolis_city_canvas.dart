@@ -76,7 +76,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       viewport.height / CityDistrictLayout.worldHeight,
     );
     final Matrix4 m = _transformationController.value;
-    final double rawScale = m.getMaxScaleOnAxis();
+    final double rawScale = m.storage[0];
     final double clampedScale = rawScale.clamp(coverScale, 1.85);
 
     double tx = m.storage[12];
@@ -102,6 +102,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
       _transformationController.value = Matrix4.identity()
         ..setEntry(0, 0, clampedScale)
         ..setEntry(1, 1, clampedScale)
+        ..setEntry(2, 2, clampedScale)
         ..setEntry(0, 3, clampedTx)
         ..setEntry(1, 3, clampedTy);
       _isClamping = false;
@@ -148,11 +149,14 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
     final double ty = ((viewport.height * 0.44) - (worldTarget.dy * initialScale))
         .clamp(math.min(0.0, minY), 0.0);
 
+    _isClamping = true;
     _transformationController.value = Matrix4.identity()
       ..setEntry(0, 0, initialScale)
       ..setEntry(1, 1, initialScale)
+      ..setEntry(2, 2, initialScale)
       ..setEntry(0, 3, tx)
       ..setEntry(1, 3, ty);
+    _isClamping = false;
   }
 
   @override
@@ -196,8 +200,8 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                 behavior: HitTestBehavior.opaque,
                 onScaleStart: (ScaleStartDetails details) {
                   final Matrix4 m = _transformationController.value;
-                  final double s = m.getMaxScaleOnAxis();
-                  _gestureStartScale = s > 0 ? s : 1.0;
+                  final double s = m.storage[0];
+                  _gestureStartScale = s > 0 ? s : coverScale;
                   _gestureStartFocalWorld = Offset(
                     (details.localFocalPoint.dx - m.storage[12]) /
                         _gestureStartScale,
@@ -230,6 +234,7 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                   _transformationController.value = Matrix4.identity()
                     ..setEntry(0, 0, nextScale)
                     ..setEntry(1, 1, nextScale)
+                    ..setEntry(2, 2, nextScale)
                     ..setEntry(0, 3, clampedTx)
                     ..setEntry(1, 3, clampedTy);
                   _isClamping = false;

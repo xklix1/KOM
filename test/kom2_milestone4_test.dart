@@ -766,14 +766,14 @@ void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
   group('KOM 2.0 Milestone 4 — 8 Heroes Domain & Controller', () {
-    test('catalog defines 8 heroes (2 per class), 3 skills each, and exact scaling', () {
-      expect(HeroCatalog.heroes.length, 8);
+    test('catalog defines 16 heroes (4 per class), 4 skills each, and exact scaling', () {
+      expect(HeroCatalog.heroes.length, 16);
       for (final UnitType cls in UnitType.values) {
-        expect(HeroCatalog.byClass(cls).length, 2);
+        expect(HeroCatalog.byClass(cls).length, 4);
       }
       for (final HeroDefinition def in HeroCatalog.heroes) {
-        expect(def.skills.length, 3);
-        expect(def.skills.map((HeroSkillSpec s) => s.unlockStar).toList(), <int>[1, 2, 4]);
+        expect(def.skills.length, 4);
+        expect(def.skills.map((HeroSkillSpec s) => s.unlockStar).toList(), <int>[1, 2, 3, 4]);
       }
 
       expect(HeroCatalog.xpToNextLevel(1), 250);
