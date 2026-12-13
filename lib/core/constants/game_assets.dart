@@ -356,6 +356,22 @@ final class GameAssets {
       'assets/images/heroes/hero_cargo_omar.png';
   static const String heroCargoHana =
       'assets/images/heroes/hero_cargo_hana.png';
+  static const String heroInfantryKhalid =
+      'assets/images/heroes/hero_infantry_khalid.png';
+  static const String heroInfantryAmira =
+      'assets/images/heroes/hero_infantry_amira.png';
+  static const String heroSnipersRami =
+      'assets/images/heroes/hero_snipers_rami.png';
+  static const String heroSnipersDina =
+      'assets/images/heroes/hero_snipers_dina.png';
+  static const String heroWarMachinesFaisal =
+      'assets/images/heroes/hero_war_machines_faisal.png';
+  static const String heroWarMachinesReem =
+      'assets/images/heroes/hero_war_machines_reem.png';
+  static const String heroCargoSami =
+      'assets/images/heroes/hero_cargo_sami.png';
+  static const String heroCargoYara =
+      'assets/images/heroes/hero_cargo_yara.png';
 
   static const List<String> batch6Heroes = <String>[
     heroInfantryTariq,
@@ -366,6 +382,17 @@ final class GameAssets {
     heroWarMachinesSalma,
     heroCargoOmar,
     heroCargoHana,
+  ];
+
+  static const List<String> batch6HeroesExtended = <String>[
+    heroInfantryKhalid,
+    heroInfantryAmira,
+    heroSnipersRami,
+    heroSnipersDina,
+    heroWarMachinesFaisal,
+    heroWarMachinesReem,
+    heroCargoSami,
+    heroCargoYara,
   ];
 
   static const String unitInfantryT1 = 'assets/images/units/infantry_t1.png';
