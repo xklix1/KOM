@@ -8,6 +8,7 @@ import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/heroes/application/hero_controller.dart';
 import 'package:kom/features/heroes/domain/hero_catalog.dart';
 import 'package:kom/features/heroes/domain/hero_models.dart';
+import 'package:kom/features/heroes/presentation/widgets/hero_living_stage.dart';
 import 'package:kom/features/heroes/presentation/widgets/hero_portrait_avatar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -819,27 +820,13 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                 ),
               ),
 
-              // Full-body hero artwork (head to boots on pedestal, never covered by XP bar)
-              Positioned(
-                top: 8,
-                left: 52,
-                right: 52,
-                bottom: 4,
-                child: Opacity(
-                  opacity: hero.isUnlocked ? 1.0 : 0.48,
-                  child: Image.asset(
-                    def.assetPath,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomCenter,
-                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                        Center(
-                      child: HeroPortraitAvatar(
-                        heroKey: hero.heroKey,
-                        size: 140,
-                        isLocked: !hero.isUnlocked,
-                      ),
-                    ),
-                  ),
+              // Living 60fps Hero Showcase (Idle Breathing, Rotating Pedestal Aura, Particles & Switch Transition)
+              Positioned.fill(
+                child: HeroLivingStage(
+                  heroKey: hero.heroKey,
+                  definition: def,
+                  isUnlocked: hero.isUnlocked,
+                  celebrationNonce: hero.level + (hero.stars * 100),
                 ),
               ),
 

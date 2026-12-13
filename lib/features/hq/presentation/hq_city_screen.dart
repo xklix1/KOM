@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +56,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
   CityDistrictId _activeIsland = CityDistrictId.projectsCommerce;
   String? _selectedBuildingKey;
   bool _initialNameDialogOpen = false;
+  int _coinBurstNonce = 0;
 
   @override
   void initState() {
@@ -304,6 +306,19 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
             focusIsland: _activeIsland,
             focusNonce: _focusNonce,
             selectedBuildingKey: _selectedBuildingKey,
+            collectibleBuildingKeys: <String>{
+              for (final PlayerBuilding b in hqState.buildings)
+                if (!b.isUpgradingAt(serverNowUtc) &&
+                    hqState.metricsFor(b, serverNowUtc).accruedCash > 0)
+                  b.buildingKey,
+            },
+            onCollectBubbleTap: (PlayerBuilding b) {
+              setState(() => _coinBurstNonce++);
+              unawaited(SoundService.play(KomSfx.collect));
+              unawaited(
+                ref.read(hqControllerProvider.notifier).collectBuildingIncome(b),
+              );
+            },
             onBackgroundTap: _clearBuildingSelection,
             onBuildingTap: _onCanvasBuildingTap,
             onEmptyPlotTap: (BuildingDefinition _) {
@@ -379,6 +394,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     onCollectAllTap: hqState.isAnyMutationBusy
                         ? null
                         : () {
+                            setState(() => _coinBurstNonce++);
                             unawaited(SoundService.play(KomSfx.collect));
                             unawaited(
                               ref
@@ -438,6 +454,10 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
               ],
             ),
           ),
+          if (_coinBurstNonce > 0)
+            Positioned.fill(
+              child: _CityCoinBurstOverlay(burstNonce: _coinBurstNonce),
+            ),
           if (hqState.isLoading && hqState.buildings.isEmpty)
             ColoredBox(
               color: AppColors.bgNightSky.withValues(alpha: 0.72),
@@ -789,4 +809,105 @@ class _ObjectiveRowCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CityCoinBurstOverlay extends StatefulWidget {
+  const _CityCoinBurstOverlay({required this.burstNonce});
+
+  final int burstNonce;
+
+  @override
+  State<_CityCoinBurstOverlay> createState() => _CityCoinBurstOverlayState();
+}
+
+class _CityCoinBurstOverlayState extends State<_CityCoinBurstOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CityCoinBurstOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.burstNonce != widget.burstNonce) {
+      _ctrl.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (BuildContext _, Widget? _) {
+          if (_ctrl.value >= 1.0) {
+            return const SizedBox.shrink();
+          }
+          return CustomPaint(
+            painter: _CoinBurstPainter(progress: _ctrl.value),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CoinBurstPainter extends CustomPainter {
+  const _CoinBurstPainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset startCenter = Offset(size.width * 0.5, size.height * 0.52);
+    final Offset targetHud = Offset(size.width * 0.5, 42.0);
+    for (int i = 0; i < 12; i++) {
+      final double delay = (i * 0.032).clamp(0.0, 0.35);
+      final double localT = ((progress - delay) / (1.0 - delay)).clamp(0.0, 1.0);
+      if (localT <= 0.0) continue;
+      final double eased = Curves.easeInOutCubic.transform(localT);
+      final double angle = (i / 12.0) * math.pi * 2.0;
+      final Offset burstSpread = Offset(
+        math.cos(angle) * (64.0 * math.sin(localT * math.pi)),
+        math.sin(angle) * (42.0 * math.sin(localT * math.pi)),
+      );
+      final Offset pos =
+          (Offset.lerp(startCenter, targetHud, eased) ?? startCenter) +
+              burstSpread;
+      final double alpha = (1.0 - math.pow(localT, 3)).clamp(0.0, 1.0).toDouble();
+      final double r = 6.5 * (1.0 - eased * 0.35);
+      canvas.drawCircle(
+        pos,
+        r + 2.5,
+        Paint()..color = AppColors.goldBright.withValues(alpha: alpha * 0.35),
+      );
+      canvas.drawCircle(
+        pos,
+        r,
+        Paint()..color = AppColors.goldBright.withValues(alpha: alpha),
+      );
+      canvas.drawCircle(
+        pos,
+        r * 0.45,
+        Paint()..color = const Color(0xFFFFFBEB).withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CoinBurstPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

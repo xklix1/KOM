@@ -224,13 +224,31 @@ class BuildingRadialActionRing extends ConsumerWidget {
           ),
         ),
 
-        // Bottom Concave Arc of Golden Medallion Action Buttons
+        // Bottom Concave Arc of Golden Medallion Action Buttons (staggered elastic pop-in)
         for (int i = 0; i < buttons.length; i++)
           Positioned(
             left: safeX + arcOffsets[i].dx - 40,
             top: safeY + arcOffsets[i].dy,
             width: 80,
-            child: _RadialMedallionButton(item: buttons[i]),
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey<String>('${building.buildingKey}_radial_$i'),
+              tween: Tween<double>(begin: 0.0, end: 1.0),
+              duration: Duration(milliseconds: 210 + (i * 55)),
+              curve: Curves.easeOutBack,
+              builder: (BuildContext _, double v, Widget? child) {
+                return Transform.translate(
+                  offset: Offset(0, (1.0 - v) * 18.0),
+                  child: Transform.scale(
+                    scale: 0.55 + (v * 0.45),
+                    child: Opacity(
+                      opacity: v.clamp(0.0, 1.0),
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: _RadialMedallionButton(item: buttons[i]),
+            ),
           ),
       ],
     );

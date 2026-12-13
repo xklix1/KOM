@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
 
-class KomPrimaryButton extends StatelessWidget {
+class KomPrimaryButton extends StatefulWidget {
   const KomPrimaryButton({
     required this.label,
     required this.onPressed,
@@ -23,8 +23,15 @@ class KomPrimaryButton extends StatelessWidget {
   final int maxLines;
 
   @override
+  State<KomPrimaryButton> createState() => _KomPrimaryButtonState();
+}
+
+class _KomPrimaryButtonState extends State<KomPrimaryButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final bool isEnabled = onPressed != null;
+    final bool isEnabled = widget.onPressed != null;
     final Color fgColor = isEnabled
         ? AppColors.bgNightSky
         : AppColors.textSecondary.withValues(alpha: 0.55);
@@ -32,56 +39,66 @@ class KomPrimaryButton extends StatelessWidget {
         ? AppColors.bgNightSky.withValues(alpha: 0.86)
         : AppColors.textSecondary.withValues(alpha: 0.45);
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: AppSpacing.minTouchTarget,
-        minHeight: subtitle != null ? 54.0 : AppSpacing.minTouchTarget,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: AppRadii.buttonRadius,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: isEnabled ? AppColors.goldBevelGradient : null,
-            color: isEnabled ? null : AppColors.hudPanelElevated,
-            borderRadius: AppRadii.buttonRadius,
-            border: Border.all(
-              color: isEnabled
-                  ? AppColors.goldBright.withValues(alpha: 0.9)
-                  : AppColors.borderGoldDark.withValues(alpha: 0.3),
-              width: isEnabled ? 1.3 : 1.0,
-            ),
-            boxShadow: isEnabled
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: AppColors.goldPrimary.withValues(alpha: 0.25),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: InkWell(
-            onTap: onPressed == null
-                ? null
-                : () {
-                    unawaited(SoundService.play(KomSfx.click));
-                    onPressed!();
-                  },
-            borderRadius: AppRadii.buttonRadius,
-            child: Padding(
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: _buttonHorizontalPadding(context),
-                vertical: subtitle != null ? 8 : AppSpacing.xs,
+    return AnimatedScale(
+      scale: (_pressed && isEnabled) ? 0.96 : 1.0,
+      duration: const Duration(milliseconds: 90),
+      curve: Curves.easeOutCubic,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: AppSpacing.minTouchTarget,
+          minHeight: widget.subtitle != null ? 54.0 : AppSpacing.minTouchTarget,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: AppRadii.buttonRadius,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: isEnabled ? AppColors.goldBevelGradient : null,
+              color: isEnabled ? null : AppColors.hudPanelElevated,
+              borderRadius: AppRadii.buttonRadius,
+              border: Border.all(
+                color: isEnabled
+                    ? AppColors.goldBright.withValues(alpha: 0.9)
+                    : AppColors.borderGoldDark.withValues(alpha: 0.3),
+                width: isEnabled ? 1.3 : 1.0,
               ),
-              child: _KomButtonContent(
-                label: label,
-                subtitle: subtitle,
-                icon: icon,
-                isExpanded: isExpanded,
-                maxLines: maxLines,
-                foregroundColor: fgColor,
-                subtitleColor: subColor,
+              boxShadow: isEnabled
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: AppColors.goldPrimary.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: InkWell(
+              onHighlightChanged: (bool value) {
+                if (_pressed != value) {
+                  setState(() => _pressed = value);
+                }
+              },
+              onTap: widget.onPressed == null
+                  ? null
+                  : () {
+                      unawaited(SoundService.play(KomSfx.click));
+                      widget.onPressed!();
+                    },
+              borderRadius: AppRadii.buttonRadius,
+              child: Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: _buttonHorizontalPadding(context),
+                  vertical: widget.subtitle != null ? 8 : AppSpacing.xs,
+                ),
+                child: _KomButtonContent(
+                  label: widget.label,
+                  subtitle: widget.subtitle,
+                  icon: widget.icon,
+                  isExpanded: widget.isExpanded,
+                  maxLines: widget.maxLines,
+                  foregroundColor: fgColor,
+                  subtitleColor: subColor,
+                ),
               ),
             ),
           ),

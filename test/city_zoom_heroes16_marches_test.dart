@@ -95,7 +95,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
 
       final Transform beforeTransform = tester.widget<Transform>(
         find.descendant(
@@ -108,7 +109,7 @@ void main() {
 
       // Perform a vertical drag (pan) on the city map
       await tester.drag(find.byType(MetropolisCityCanvas), const Offset(0, -120));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
 
       final Transform afterTransform = tester.widget<Transform>(
         find.descendant(

@@ -6,6 +6,7 @@ import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/features/hq/domain/building_catalog.dart';
 import 'package:kom/features/hq/domain/city_district_layout.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
+import 'package:kom/features/hq/presentation/widgets/city_ambient_life_layer.dart';
 import 'package:kom/features/hq/presentation/widgets/city_building_node.dart';
 
 typedef RadialOverlayBuilder = Widget Function(
@@ -27,6 +28,8 @@ class MetropolisCityCanvas extends StatefulWidget {
     this.focusNonce = 0,
     this.selectedBuildingKey,
     this.radialOverlayBuilder,
+    this.collectibleBuildingKeys = const <String>{},
+    this.onCollectBubbleTap,
     super.key,
   });
 
@@ -41,6 +44,8 @@ class MetropolisCityCanvas extends StatefulWidget {
   final int focusNonce;
   final String? selectedBuildingKey;
   final RadialOverlayBuilder? radialOverlayBuilder;
+  final Set<String> collectibleBuildingKeys;
+  final ValueChanged<PlayerBuilding>? onCollectBubbleTap;
 
   static const double worldSize = CityDistrictLayout.worldWidth;
   static const double worldHeight = CityDistrictLayout.worldHeight;
@@ -280,6 +285,14 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                             ),
                           ),
                         ),
+                        // Living ground layer: river shimmer, waterfalls, parade ground platoons & road patrols
+                        Positioned.fill(
+                          child: CityAmbientLifeLayer(
+                            buildings: widget.buildings,
+                            serverNowUtc: widget.serverNowUtc,
+                            foregroundOnly: false,
+                          ),
+                        ),
                         // Military Parade Ground Marker (منصة الجيوش)
                         Positioned.fromRect(
                           rect: Rect.fromCenter(
@@ -356,6 +369,13 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                                 appTextDirection: appTextDirection,
                                 isSelected: widget.selectedBuildingKey ==
                                     def.buildingKey,
+                                hasCollectible: widget.collectibleBuildingKeys
+                                    .contains(def.buildingKey),
+                                onCollectTap: widget.onCollectBubbleTap != null
+                                    ? () => widget.onCollectBubbleTap!(
+                                          builtByKey[def.buildingKey]!,
+                                        )
+                                    : null,
                                 onTap: () => widget
                                     .onBuildingTap(builtByKey[def.buildingKey]!),
                               ),
@@ -370,6 +390,14 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                                 onTap: () => widget.onEmptyPlotTap?.call(def),
                               ),
                             ),
+                        // Living sky & FX layer: chimney smoke, construction sparks, chopper, birds & clouds
+                        Positioned.fill(
+                          child: CityAmbientLifeLayer(
+                            buildings: widget.buildings,
+                            serverNowUtc: widget.serverNowUtc,
+                            foregroundOnly: true,
+                          ),
+                        ),
                       ],
                     ),
                   ),

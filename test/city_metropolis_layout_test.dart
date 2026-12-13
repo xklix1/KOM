@@ -134,7 +134,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
 
       // Built buildings render as CityBuildingNode
       expect(find.byKey(const Key('building_node_parent_hq')), findsOneWidget);
@@ -154,7 +155,7 @@ void main() {
 
       // Tapping an empty plot centered in initial viewport triggers onEmptyPlotTap
       await tester.tap(find.byKey(const Key('empty_plot_alliance_hq')));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(tappedEmptyDef?.buildingKey, 'alliance_hq');
     });
   });

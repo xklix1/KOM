@@ -549,7 +549,8 @@ void main() {
           find.byKey(const Key('auth_sign_up_button')),
         );
         await tester.tap(find.byKey(const Key('auth_sign_up_button')));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
         expect(find.byType(HqCityScreen), findsOneWidget);
         expect(bootRepo.activeCompanyName, 'شركة المجد القابضة');

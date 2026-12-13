@@ -139,10 +139,30 @@ class _HeroRecruitmentScreenState extends ConsumerState<HeroRecruitmentScreen> {
                               runSpacing: AppSpacing.xs,
                               alignment: WrapAlignment.center,
                               children: <Widget>[
-                                for (final HeroSummonEntry entry in draws)
-                                  _MultiDrawMiniCard(
-                                    entry: entry,
-                                    isArabic: isArabic,
+                                for (int idx = 0; idx < draws.length; idx++)
+                                  TweenAnimationBuilder<double>(
+                                    key: ValueKey<String>('draw_card_$idx'),
+                                    tween: Tween<double>(begin: 0.0, end: 1.0),
+                                    duration: Duration(
+                                      milliseconds: 260 + (idx * 75),
+                                    ),
+                                    curve: Curves.easeOutBack,
+                                    builder: (BuildContext _, double v, Widget? child) {
+                                      return Transform.translate(
+                                        offset: Offset(0, (1.0 - v) * 20.0),
+                                        child: Transform.scale(
+                                          scale: 0.65 + (v * 0.35),
+                                          child: Opacity(
+                                            opacity: v.clamp(0.0, 1.0),
+                                            child: child,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: _MultiDrawMiniCard(
+                                      entry: draws[idx],
+                                      isArabic: isArabic,
+                                    ),
                                   ),
                               ],
                             ),

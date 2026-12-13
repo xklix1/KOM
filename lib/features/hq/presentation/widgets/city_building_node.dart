@@ -7,7 +7,7 @@ import 'package:kom/features/hq/domain/building_catalog.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-class CityBuildingNode extends StatelessWidget {
+class CityBuildingNode extends StatefulWidget {
   const CityBuildingNode({
     required this.building,
     required this.serverNowUtc,
@@ -15,6 +15,8 @@ class CityBuildingNode extends StatelessWidget {
     required this.appTextDirection,
     required this.onTap,
     this.isSelected = false,
+    this.hasCollectible = false,
+    this.onCollectTap,
     super.key,
   });
 
@@ -24,118 +26,190 @@ class CityBuildingNode extends StatelessWidget {
   final TextDirection appTextDirection;
   final VoidCallback onTap;
   final bool isSelected;
+  final bool hasCollectible;
+  final VoidCallback? onCollectTap;
+
+  @override
+  State<CityBuildingNode> createState() => _CityBuildingNodeState();
+}
+
+class _CityBuildingNodeState extends State<CityBuildingNode>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _bounceCtrl;
+  late final Animation<double> _bounceScale;
+
+  @override
+  void initState() {
+    super.initState();
+    _bounceCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    );
+    _bounceScale = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.0, end: 0.92)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 30,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0.92, end: 1.055)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 40,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1.055, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeInOut)),
+        weight: 30,
+      ),
+    ]).animate(_bounceCtrl);
+  }
+
+  @override
+  void didUpdateWidget(covariant CityBuildingNode oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isSelected && widget.isSelected) {
+      _bounceCtrl.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _bounceCtrl.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    _bounceCtrl.forward(from: 0.0);
+    widget.onTap();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final PlayerBuilding building = widget.building;
     final BuildingDefinition def = building.definition;
-    final bool isUpgrading = building.isUpgradingAt(serverNowUtc);
+    final bool isUpgrading = building.isUpgradingAt(widget.serverNowUtc);
     final Duration remaining = isUpgrading && building.upgradeEndsAt != null
-        ? building.upgradeEndsAt!.toUtc().difference(serverNowUtc.toUtc())
+        ? building.upgradeEndsAt!.toUtc().difference(widget.serverNowUtc.toUtc())
         : Duration.zero;
     final Color borderColor = isUpgrading
         ? AppColors.neonTechAccent
         : (building.isParentHq ? AppColors.goldBright : AppColors.borderGoldDark);
 
     return Directionality(
-      textDirection: appTextDirection,
+      textDirection: widget.appTextDirection,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           key: Key('building_node_${building.buildingKey}'),
-          onTap: onTap,
+          onTap: _handleTap,
           borderRadius: AppRadii.cardLargeRadius,
           splashColor: def.accentColor.withValues(alpha: 0.2),
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.bottomCenter,
-            children: <Widget>[
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: 12),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[
-                      CustomPaint(
-                        painter: _BuildingGroundPadPainter(
-                          accentColor: def.accentColor,
-                          isUpgrading: isUpgrading,
-                          isSelected: isSelected,
+          child: ScaleTransition(
+            scale: _bounceScale,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
+              children: <Widget>[
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: 12),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        CustomPaint(
+                          painter: _BuildingGroundPadPainter(
+                            accentColor: def.accentColor,
+                            isUpgrading: isUpgrading,
+                            isSelected: widget.isSelected,
+                          ),
                         ),
-                      ),
-                      Image.asset(
-                        def.assetPath,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
-                        filterQuality: FilterQuality.medium,
-                        errorBuilder: (
-                          BuildContext _,
-                          Object _,
-                          StackTrace? _,
-                        ) {
-                          return CustomPaint(
-                            painter: _BuildingArtworkPainter(
-                              archetype: def.archetype,
-                              accentColor: def.accentColor,
-                              tierIndex: building.visualTierIndex,
-                              isUpgrading: isUpgrading,
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (isUpgrading)
-                PositionedDirectional(
-                  top: 0,
-                  start: 0,
-                  end: 0,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: AppSpacing.xs,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.hudPanelDark.withValues(alpha: 0.94),
-                        borderRadius: AppRadii.pillRadius,
-                        border: Border.all(
-                          color: AppColors.neonTechAccent,
-                          width: 1.2,
+                        Image.asset(
+                          def.assetPath,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomCenter,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (
+                            BuildContext _,
+                            Object _,
+                            StackTrace? _,
+                          ) {
+                            return CustomPaint(
+                              painter: _BuildingArtworkPainter(
+                                archetype: def.archetype,
+                                accentColor: def.accentColor,
+                                tierIndex: building.visualTierIndex,
+                                isUpgrading: isUpgrading,
+                              ),
+                            );
+                          },
                         ),
-                        boxShadow: <BoxShadow>[
-                          BoxShadow(
-                            color:
-                                AppColors.neonTechAccent.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          const Icon(
-                            LucideIcons.hammer,
-                            size: 11,
-                            color: AppColors.neonTechAccent,
-                          ),
-                          const SizedBox(width: AppSpacing.xxs),
-                          Text(
-                            formatCountdown(remaining, isArabic: isArabic),
-                            style: AppTypography.tabular(
-                              Theme.of(context).textTheme.labelSmall!.copyWith(
-                                    color: AppColors.goldBright,
-                                    fontSize: 10,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
-              Container(
+                if (widget.hasCollectible && !isUpgrading)
+                  PositionedDirectional(
+                    top: -12,
+                    start: 0,
+                    end: 0,
+                    child: Center(
+                      child: _FloatingCollectBubble(
+                        buildingKey: building.buildingKey,
+                        accentColor: def.accentColor,
+                        onTap: widget.onCollectTap ?? _handleTap,
+                      ),
+                    ),
+                  ),
+                if (isUpgrading)
+                  PositionedDirectional(
+                    top: 0,
+                    start: 0,
+                    end: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.hudPanelDark.withValues(alpha: 0.94),
+                          borderRadius: AppRadii.pillRadius,
+                          border: Border.all(
+                            color: AppColors.neonTechAccent,
+                            width: 1.2,
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color:
+                                  AppColors.neonTechAccent.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              LucideIcons.hammer,
+                              size: 11,
+                              color: AppColors.neonTechAccent,
+                            ),
+                            const SizedBox(width: AppSpacing.xxs),
+                            Text(
+                              formatCountdown(remaining, isArabic: widget.isArabic),
+                              style: AppTypography.tabular(
+                                Theme.of(context).textTheme.labelSmall!.copyWith(
+                                      color: AppColors.goldBright,
+                                      fontSize: 10,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                Container(
                 constraints: const BoxConstraints(minHeight: 24),
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: 7,
@@ -163,7 +237,7 @@ class CityBuildingNode extends StatelessWidget {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        isArabic ? def.nameAr : def.nameEn,
+                        widget.isArabic ? def.nameAr : def.nameEn,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppColors.textPrimary,
                               fontSize: 10.5,
@@ -198,6 +272,86 @@ class CityBuildingNode extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingCollectBubble extends StatefulWidget {
+  const _FloatingCollectBubble({
+    required this.buildingKey,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  final String buildingKey;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  @override
+  State<_FloatingCollectBubble> createState() => _FloatingCollectBubbleState();
+}
+
+class _FloatingCollectBubbleState extends State<_FloatingCollectBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final IconData icon = switch (widget.buildingKey) {
+      'farm' => LucideIcons.wheat,
+      'iron_foundry' => LucideIcons.hammer,
+      'oil_refinery' => LucideIcons.droplet,
+      _ => LucideIcons.coins,
+    };
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (BuildContext _, Widget? child) {
+        final double dy = -math.sin(_ctrl.value * math.pi) * 6.0;
+        final double scale = 0.96 + (math.sin(_ctrl.value * math.pi) * 0.08);
+        return Transform.translate(
+          offset: Offset(0, dy),
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
+      child: GestureDetector(
+        key: Key('collect_bubble_${widget.buildingKey}'),
+        onTap: widget.onTap,
+        child: Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 8,
+            vertical: 5,
+          ),
+          decoration: BoxDecoration(
+            gradient: AppColors.goldBevelGradient,
+            borderRadius: AppRadii.pillRadius,
+            border: Border.all(color: AppColors.bgNightSky, width: 1.4),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: AppColors.goldBright.withValues(alpha: 0.55),
+                blurRadius: 12,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: Icon(icon, size: 14, color: AppColors.bgNightSky),
         ),
       ),
     );
