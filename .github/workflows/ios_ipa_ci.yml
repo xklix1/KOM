@@ -1,10 +1,6 @@
 name: iOS IPA Cloud Build & Verification
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       export_method:
