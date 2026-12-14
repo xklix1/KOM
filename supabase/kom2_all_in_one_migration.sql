@@ -23722,7 +23722,7 @@ GRANT EXECUTE ON FUNCTION public.resolve_due_marches() TO authenticated;
 -- =============================================================================
 
 -- 1. Register Military Batch Training Research Node (mil_batch_training)
-INSERT INTO public.science_research_catalog (
+INSERT INTO public.science_tech_configs (
   tech_key, branch_key, row_index, col_index,
   name_ar, name_en, description_ar, description_en,
   max_level, required_center_level, prereq_tech_key, prereq_min_level,
@@ -23810,6 +23810,7 @@ END;
 $$;
 
 -- 3. Update recalculate_player_power_score to use Conquerors Exponential Building & Research Power
+DROP FUNCTION IF EXISTS public.recalculate_player_power_score(uuid);
 CREATE OR REPLACE FUNCTION public.recalculate_player_power_score(p_user_id uuid)
 RETURNS bigint
 LANGUAGE plpgsql
