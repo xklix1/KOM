@@ -441,7 +441,7 @@ AS $$
 DECLARE
   v_user_id uuid := auth.uid();
   v_period bigint := public._event_period_seconds(p_event_key);
-  v_cycle bigint := (floor(extract(epoch FROM timezone('utc', now()))) / v_period)::bigint;
+  v_cycle bigint := (floor(extract(epoch FROM timezone('utc', now())))::bigint / v_period);
   v_thresholds bigint[] := public._event_chest_thresholds(p_event_key);
   v_req bigint;
   v_row public.event_cycle_scores%ROWTYPE;
@@ -541,7 +541,7 @@ AS $$
 DECLARE
   v_user_id uuid := auth.uid();
   v_period bigint := public._event_period_seconds(p_event_key);
-  v_current_cycle bigint := (floor(extract(epoch FROM timezone('utc', now()))) / v_period)::bigint;
+  v_current_cycle bigint := (floor(extract(epoch FROM timezone('utc', now())))::bigint / v_period);
   v_min_rank bigint := public._event_min_rank_score(p_event_key);
   v_row public.event_cycle_scores%ROWTYPE;
   v_rank int;
