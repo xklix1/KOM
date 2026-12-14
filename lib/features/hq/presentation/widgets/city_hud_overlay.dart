@@ -282,12 +282,14 @@ class CityHudOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               _OrnateSideMedallion(
-                assetPath: GameAssets.hudSyncOrb,
+                key: const Key('hud_events_orb'),
+                assetPath: GameAssets.hudEventsIcon,
+                fallbackAssetPath: GameAssets.medalSuperpower,
                 assetPadding: 4,
-                icon: LucideIcons.refreshCw,
-                label: isArabic ? 'مزامنة' : 'Sync',
-                tooltip: isArabic ? 'مزامنة المدينة' : 'Sync City',
-                accentColor: AppColors.neonTechAccent,
+                icon: LucideIcons.trophy,
+                label: isArabic ? 'الأحداث' : 'Events',
+                tooltip: isArabic ? 'مركز الأحداث' : 'Events Center',
+                accentColor: AppColors.goldBright,
                 onTap: onRefreshTap,
               ),
             ],
@@ -542,6 +544,7 @@ class _OrnateSideMedallion extends StatelessWidget {
     required this.accentColor,
     required this.onTap,
     this.assetPath,
+    this.fallbackAssetPath,
     this.assetPadding = 6,
     this.badgeCount = 0,
     super.key,
@@ -553,6 +556,7 @@ class _OrnateSideMedallion extends StatelessWidget {
   final Color accentColor;
   final VoidCallback onTap;
   final String? assetPath;
+  final String? fallbackAssetPath;
   final double assetPadding;
   final int badgeCount;
 
@@ -606,11 +610,16 @@ class _OrnateSideMedallion extends StatelessWidget {
                                       Object _,
                                       StackTrace? _,
                                     ) =>
-                                        Icon(
-                                      icon,
-                                      size: 18,
-                                      color: AppColors.goldBright,
-                                    ),
+                                        fallbackAssetPath != null
+                                            ? Image.asset(
+                                                fallbackAssetPath!,
+                                                fit: BoxFit.contain,
+                                              )
+                                            : Icon(
+                                                icon,
+                                                size: 18,
+                                                color: AppColors.goldBright,
+                                              ),
                                   ),
                                 ),
                               )

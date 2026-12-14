@@ -89,6 +89,7 @@ flutter:
     - assets/images/units/
     - assets/images/bag/
     - assets/images/crystals/
+    - assets/images/events/
     - assets/audio/
 
 flutter_launcher_icons:

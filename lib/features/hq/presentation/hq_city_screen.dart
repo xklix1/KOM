@@ -188,30 +188,6 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
       );
   }
 
-  void _refreshAllCitySystems(PlayerProfile? effectiveProfile) {
-    unawaited(
-      ref.read(hqControllerProvider.notifier).onActiveUpgradeTimerCompleted(),
-    );
-    unawaited(ref.read(gearControllerProvider.notifier).refreshGear());
-    unawaited(
-      ref
-          .read(vipControllerProvider.notifier)
-          .initializeVip(fallbackProfile: effectiveProfile),
-    );
-    unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
-    final CombatState combatState = ref.read(combatControllerProvider);
-    if (combatState.defense == null && effectiveProfile != null) {
-      unawaited(
-        ref.read(combatControllerProvider.notifier).initializeCombat(
-              userId: effectiveProfile.id,
-              fallbackProfile: effectiveProfile,
-            ),
-      );
-    } else {
-      unawaited(ref.read(combatControllerProvider.notifier).refreshCombat());
-    }
-  }
-
   void _openObjectivesSheet(bool isArabic) {
     unawaited(
       _EmpireObjectivesSheet.show(
@@ -440,7 +416,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                         _recenterNonce++;
                       });
                     },
-                    onRefreshTap: () => _refreshAllCitySystems(effectiveProfile),
+                    onRefreshTap: () => context.push('/events'),
                     onToggleLocale: () {
                       ref.read(localeProvider.notifier).state = isArabic
                           ? AppConstants.englishLocale

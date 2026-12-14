@@ -18,6 +18,7 @@ import 'package:kom/features/combat/presentation/combat_command_screen.dart';
 import 'package:kom/features/combat/presentation/march_dispatch_screen.dart';
 import 'package:kom/features/commander/presentation/commander_power_screen.dart';
 import 'package:kom/features/design_preview/presentation/design_system_preview_screen.dart';
+import 'package:kom/features/events/presentation/events_center_screen.dart';
 import 'package:kom/features/farm/presentation/farm_hub_screen.dart';
 import 'package:kom/features/gear/presentation/profile_gear_screen.dart';
 import 'package:kom/features/heroes/presentation/hero_recruitment_screen.dart';
@@ -233,6 +234,13 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           name: 'rankings',
           builder: (BuildContext context, GoRouterState state) {
             return const ServerRankingsScreen();
+          },
+        ),
+        GoRoute(
+          path: '/events',
+          name: 'events',
+          builder: (BuildContext context, GoRouterState state) {
+            return const EventsCenterScreen();
           },
         ),
         GoRoute(

@@ -1,0 +1,387 @@
+import 'package:flutter/material.dart';
+import 'package:kom/core/constants/game_assets.dart';
+import 'package:kom/core/theme/app_colors.dart';
+import 'package:kom/features/events/domain/events_models.dart';
+
+/// Tight hardcore economy catalog for the 4 recurring competitive events:
+/// 1. Construction Race (every 4h)
+/// 2. House of Wisdom / Research Race (every 6h)
+/// 3. Troop Training Race (every 8h)
+/// 4. PvP Kill Event (every 24h — player kills only, no NPC rebels)
+final class EventsCatalog {
+  const EventsCatalog._();
+
+  static const Color _common = Color(0xFF64748B);
+  static const Color _rare = AppColors.neonTechAccent;
+  static const Color _epic = Color(0xFFB36BFF);
+  static const Color _legendary = AppColors.goldBright;
+
+  static EventRewardEntry _bullion(int qty) => EventRewardEntry(
+        labelAr: '$qty سبيكة',
+        labelEn: '$qty Bullion',
+        quantity: qty,
+        assetPath: GameAssets.hudBullion,
+        rarityColor: _legendary,
+        isBullion: true,
+      );
+
+  static EventRewardEntry _item(
+    String key,
+    int qty,
+    String labelAr,
+    String labelEn,
+    Color rarity,
+  ) =>
+      EventRewardEntry(
+        itemKey: key,
+        labelAr: labelAr,
+        labelEn: labelEn,
+        quantity: qty,
+        assetPath: GameAssets.bagItemAsset(key) ?? GameAssets.hudDockBag,
+        rarityColor: rarity,
+      );
+
+  static List<EventChestSpec> _shortEventChests(List<int> thresholds) {
+    return <EventChestSpec>[
+      EventChestSpec(
+        index: 1,
+        requiredScore: thresholds[0],
+        chestAssetPath: GameAssets.eventChestTier1,
+        fallbackAssetPath: 'assets/images/bag/crate_cash_5k.png',
+        tierColor: const Color(0xFF22C55E),
+        rewards: <EventRewardEntry>[
+          _item('crate_cash_5k', 1, 'صندوق نقد 5K', '5K Cash Crate', _common),
+          _item('speedup_5m', 2, 'تسريع 5 د', '5m Speedup', _common),
+        ],
+      ),
+      EventChestSpec(
+        index: 2,
+        requiredScore: thresholds[1],
+        chestAssetPath: GameAssets.eventChestTier2,
+        fallbackAssetPath: 'assets/images/bag/crate_food_5k.png',
+        tierColor: AppColors.neonTechAccent,
+        rewards: <EventRewardEntry>[
+          _item('crate_food_5k', 2, 'صندوق غذاء 5K', '5K Food Crate', _common),
+          _item('speedup_5m', 3, 'تسريع 5 د', '5m Speedup', _common),
+        ],
+      ),
+      EventChestSpec(
+        index: 3,
+        requiredScore: thresholds[2],
+        chestAssetPath: GameAssets.eventChestTier3,
+        fallbackAssetPath: 'assets/images/bag/crate_iron_5k.png',
+        tierColor: _epic,
+        rewards: <EventRewardEntry>[
+          _item('crate_iron_5k', 2, 'صندوق حديد 5K', '5K Iron Crate', _rare),
+          _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+        ],
+      ),
+      EventChestSpec(
+        index: 4,
+        requiredScore: thresholds[3],
+        chestAssetPath: GameAssets.eventChestTier4,
+        fallbackAssetPath: 'assets/images/bag/vip_points_100.png',
+        tierColor: const Color(0xFFEF4444),
+        rewards: <EventRewardEntry>[
+          _item('crate_oil_2k', 2, 'صندوق نفط 2K', '2K Oil Crate', _rare),
+          _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+          _item('vip_points_100', 1, 'نقاط VIP 100', '100 VIP Pts', _epic),
+        ],
+      ),
+      EventChestSpec(
+        index: 5,
+        requiredScore: thresholds[4],
+        chestAssetPath: GameAssets.eventChestTier5,
+        fallbackAssetPath: 'assets/images/bag/crate_cash_25k.png',
+        tierColor: _legendary,
+        rewards: <EventRewardEntry>[
+          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _epic),
+          _item('speedup_15m', 3, 'تسريع 15 د', '15m Speedup', _rare),
+          _item(
+            'hero_xp_book_small',
+            1,
+            'كتاب خبرة بطل',
+            'Hero XP Book',
+            _epic,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  static List<EventRankTierSpec> _shortEventRankTiers() {
+    return <EventRankTierSpec>[
+      EventRankTierSpec(
+        rankLabelAr: 'المركز 1',
+        rankLabelEn: 'Rank 1',
+        minRank: 1,
+        maxRank: 1,
+        rewards: <EventRewardEntry>[
+          _bullion(150),
+          _item('speedup_60m', 2, 'تسريع 60 د', '60m Speedup', _epic),
+          _item('crystal_pouch_lv1', 1, 'كيس كريستال', 'Crystal Pouch', _epic),
+          _item('crate_cash_25k', 2, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+        ],
+      ),
+      EventRankTierSpec(
+        rankLabelAr: 'المركز 2',
+        rankLabelEn: 'Rank 2',
+        minRank: 2,
+        maxRank: 2,
+        rewards: <EventRewardEntry>[
+          _bullion(100),
+          _item('speedup_60m', 1, 'تسريع 60 د', '60m Speedup', _epic),
+          _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+        ],
+      ),
+      EventRankTierSpec(
+        rankLabelAr: 'المركز 3',
+        rankLabelEn: 'Rank 3',
+        minRank: 3,
+        maxRank: 3,
+        rewards: <EventRewardEntry>[
+          _bullion(60),
+          _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+        ],
+      ),
+      EventRankTierSpec(
+        rankLabelAr: 'المراكز 4 – 10',
+        rankLabelEn: 'Ranks 4 - 10',
+        minRank: 4,
+        maxRank: 10,
+        rewards: <EventRewardEntry>[
+          _bullion(30),
+          _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+          _item('crate_cash_5k', 1, 'صندوق نقد 5K', '5K Cash Crate', _common),
+        ],
+      ),
+      EventRankTierSpec(
+        rankLabelAr: 'المراكز 11 – 15',
+        rankLabelEn: 'Ranks 11 - 15',
+        minRank: 11,
+        maxRank: 15,
+        rewards: <EventRewardEntry>[
+          _bullion(15),
+          _item('speedup_5m', 2, 'تسريع 5 د', '5m Speedup', _common),
+        ],
+      ),
+    ];
+  }
+
+  static final List<EventDefinition> all = <EventDefinition>[
+    EventDefinition(
+      eventKey: 'construction_race',
+      titleAr: 'سباق البناء',
+      titleEn: 'Construction Race',
+      periodHours: 4,
+      minRankScore: 3000,
+      bannerAssetPath: GameAssets.eventBannerConstruction,
+      fallbackBannerAssetPath: GameAssets.modernCityBase,
+      ruleCardTitleAr: 'أبنية المدينة والترقيات',
+      ruleCardTitleEn: 'City Construction & Upgrades',
+      ruleDescriptionAr:
+          'تطوير وإنشاء أي مبنى داخل مدينتك يمنحك نقاطاً فور اكتمال الترقية (120 × مربع مستوى المبنى الجديد). يتكرر الحدث كل 4 ساعات. يجب بلوغ 3,000 نقطة للدخول في قائمة الترتيب.',
+      ruleDescriptionEn:
+          'Upgrading any building in your city awards points upon completion (120 x new level squared). Resets every 4 hours. Reach 3,000 points to qualify for Top 15 ranking rewards.',
+      chests: _shortEventChests(const <int>[600, 1500, 3000, 5500, 9000]),
+      rankTiers: _shortEventRankTiers(),
+    ),
+    EventDefinition(
+      eventKey: 'house_of_wisdom',
+      titleAr: 'دار الحكمة',
+      titleEn: 'House of Wisdom',
+      periodHours: 6,
+      minRankScore: 4000,
+      bannerAssetPath: GameAssets.eventBannerWisdom,
+      fallbackBannerAssetPath: GameAssets.buildingResearchCenter,
+      ruleCardTitleAr: 'البحوث التقنية والعسكرية',
+      ruleCardTitleEn: 'Technology & War Research',
+      ruleDescriptionAr:
+          'إتمام أي بحث في مركز الأبحاث يمنحك نقاطاً حسب مستوى البحث المكتمل (220 × مربع مستوى البحث). يتكرر الحدث كل 6 ساعات. يجب بلوغ 4,000 نقطة للدخول في الترتيب.',
+      ruleDescriptionEn:
+          'Completing any technology in the Research Center awards points based on the new level (220 x level squared). Resets every 6 hours. Reach 4,000 points to qualify for ranking rewards.',
+      chests: _shortEventChests(const <int>[800, 2000, 4000, 7500, 12000]),
+      rankTiers: _shortEventRankTiers(),
+    ),
+    EventDefinition(
+      eventKey: 'troop_training',
+      titleAr: 'سباق التجنيد',
+      titleEn: 'Troop Mobilization',
+      periodHours: 8,
+      minRankScore: 5000,
+      bannerAssetPath: GameAssets.eventBannerTraining,
+      fallbackBannerAssetPath: GameAssets.buildingWarMachinesBarracks,
+      ruleCardTitleAr: 'تجنيد الحراس والمخترقين والآليات',
+      ruleCardTitleEn: 'Recruit Troops Across Barracks',
+      ruleDescriptionAr:
+          'تجنيد القوات في الثكنات يمنحك نقاطاً عن كل جندي جاهز حسب درجته (من 2 نقطة لـ T1 حتى 160 نقطة لـ T10). يتكرر الحدث كل 8 ساعات. يتطلب 5,000 نقطة لدخول الترتيب.',
+      ruleDescriptionEn:
+          'Recruiting troops across your barracks awards points per troop by tier (2 pts for T1 up to 160 pts for T10). Resets every 8 hours. Reach 5,000 points to qualify for Top 15.',
+      chests: _shortEventChests(const <int>[1000, 2500, 5000, 9000, 15000]),
+      rankTiers: _shortEventRankTiers(),
+    ),
+    EventDefinition(
+      eventKey: 'pvp_kill_event',
+      titleAr: 'التحدي القتالي',
+      titleEn: 'PvP Kill Event',
+      periodHours: 24,
+      minRankScore: 10000,
+      bannerAssetPath: GameAssets.eventBannerKillPvp,
+      fallbackBannerAssetPath: GameAssets.unitWarMachinesT10,
+      ruleCardTitleAr: 'قتل قوات اللاعبين (PvP فقط)',
+      ruleCardTitleEn: 'Eliminate Enemy Player Troops (PvP Only)',
+      ruleDescriptionAr:
+          'احصل على 18 نقطة عن كل جندي تقضي عليه من قوات اللاعبين المنافسين في الهجوم أو الحشد أو الدفاع. ملاحظة: قتال المتمردين (NPC) لا يُحتسب ضمن هذا الحدث. يتكرر الحدث كل 24 ساعة ويتطلب 10,000 نقطة لدخول الترتيب.',
+      ruleDescriptionEn:
+          'Earn 18 points for every enemy player troop eliminated in PvP attacks, rallies, or city defense. Note: NPC Rebels do not count. Resets every 24 hours; 10,000 points required for Top 15.',
+      chests: <EventChestSpec>[
+        EventChestSpec(
+          index: 1,
+          requiredScore: 2000,
+          chestAssetPath: GameAssets.eventChestTier1,
+          fallbackAssetPath: 'assets/images/bag/crate_cash_5k.png',
+          tierColor: const Color(0xFF22C55E),
+          rewards: <EventRewardEntry>[
+            _item('crate_cash_5k', 2, 'صندوق نقد 5K', '5K Cash Crate', _common),
+            _item('speedup_5m', 2, 'تسريع 5 د', '5m Speedup', _common),
+          ],
+        ),
+        EventChestSpec(
+          index: 2,
+          requiredScore: 5000,
+          chestAssetPath: GameAssets.eventChestTier2,
+          fallbackAssetPath: 'assets/images/bag/crate_food_5k.png',
+          tierColor: AppColors.neonTechAccent,
+          rewards: <EventRewardEntry>[
+            _item('crate_food_5k', 3, 'صندوق غذاء 5K', '5K Food Crate', _common),
+            _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+          ],
+        ),
+        EventChestSpec(
+          index: 3,
+          requiredScore: 10000,
+          chestAssetPath: GameAssets.eventChestTier3,
+          fallbackAssetPath: 'assets/images/bag/crate_iron_5k.png',
+          tierColor: _epic,
+          rewards: <EventRewardEntry>[
+            _item('crate_iron_5k', 3, 'صندوق حديد 5K', '5K Iron Crate', _rare),
+            _item('speedup_15m', 3, 'تسريع 15 د', '15m Speedup', _rare),
+            _item('vip_points_100', 1, 'نقاط VIP 100', '100 VIP Pts', _epic),
+          ],
+        ),
+        EventChestSpec(
+          index: 4,
+          requiredScore: 18000,
+          chestAssetPath: GameAssets.eventChestTier4,
+          fallbackAssetPath: 'assets/images/bag/shield_4h.png',
+          tierColor: const Color(0xFFEF4444),
+          rewards: <EventRewardEntry>[
+            _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+            _item('shield_4h', 1, 'درع سلام 4 س', '4h Peace Shield', _epic),
+            _item('speedup_15m', 3, 'تسريع 15 د', '15m Speedup', _rare),
+          ],
+        ),
+        EventChestSpec(
+          index: 5,
+          requiredScore: 30000,
+          chestAssetPath: GameAssets.eventChestTier5,
+          fallbackAssetPath: 'assets/images/bag/crystal_pouch_lv1.png',
+          tierColor: _legendary,
+          rewards: <EventRewardEntry>[
+            _item('crate_oil_2k', 3, 'صندوق نفط 2K', '2K Oil Crate', _rare),
+            _item('crystal_pouch_lv1', 1, 'كيس كريستال', 'Crystal Pouch', _epic),
+            _item(
+              'hero_xp_book_small',
+              2,
+              'كتاب خبرة بطل',
+              'Hero XP Book',
+              _epic,
+            ),
+          ],
+        ),
+      ],
+      rankTiers: <EventRankTierSpec>[
+        EventRankTierSpec(
+          rankLabelAr: 'المركز 1',
+          rankLabelEn: 'Rank 1',
+          minRank: 1,
+          maxRank: 1,
+          rewards: <EventRewardEntry>[
+            _bullion(300),
+            _item('speedup_3h', 1, 'تسريع 3 س', '3h Speedup', _legendary),
+            _item('hero_shard_generic', 2, 'شظايا بطل', 'Hero Shards', _epic),
+            _item(
+              'crystal_pouch_lv1',
+              2,
+              'كيس كريستال',
+              'Crystal Pouch',
+              _epic,
+            ),
+            _item('shield_8h', 1, 'درع سلام 8 س', '8h Peace Shield', _epic),
+          ],
+        ),
+        EventRankTierSpec(
+          rankLabelAr: 'المركز 2',
+          rankLabelEn: 'Rank 2',
+          minRank: 2,
+          maxRank: 2,
+          rewards: <EventRewardEntry>[
+            _bullion(200),
+            _item('speedup_60m', 2, 'تسريع 60 د', '60m Speedup', _epic),
+            _item('hero_shard_generic', 1, 'شظية بطل', 'Hero Shard', _epic),
+            _item(
+              'crystal_pouch_lv1',
+              1,
+              'كيس كريستال',
+              'Crystal Pouch',
+              _epic,
+            ),
+          ],
+        ),
+        EventRankTierSpec(
+          rankLabelAr: 'المركز 3',
+          rankLabelEn: 'Rank 3',
+          minRank: 3,
+          maxRank: 3,
+          rewards: <EventRewardEntry>[
+            _bullion(120),
+            _item('speedup_60m', 1, 'تسريع 60 د', '60m Speedup', _epic),
+            _item('hero_shard_generic', 1, 'شظية بطل', 'Hero Shard', _epic),
+          ],
+        ),
+        EventRankTierSpec(
+          rankLabelAr: 'المراكز 4 – 10',
+          rankLabelEn: 'Ranks 4 - 10',
+          minRank: 4,
+          maxRank: 10,
+          rewards: <EventRewardEntry>[
+            _bullion(60),
+            _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
+            _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+          ],
+        ),
+        EventRankTierSpec(
+          rankLabelAr: 'المراكز 11 – 15',
+          rankLabelEn: 'Ranks 11 - 15',
+          minRank: 11,
+          maxRank: 15,
+          rewards: <EventRewardEntry>[
+            _bullion(30),
+            _item('speedup_5m', 3, 'تسريع 5 د', '5m Speedup', _common),
+          ],
+        ),
+      ],
+    ),
+  ];
+
+  static EventDefinition byKey(String key) {
+    for (final EventDefinition def in all) {
+      if (def.eventKey == key) {
+        return def;
+      }
+    }
+    return all.first;
+  }
+}

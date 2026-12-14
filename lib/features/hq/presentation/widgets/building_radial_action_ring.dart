@@ -4,16 +4,27 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/features/combat/application/combat_controller.dart';
+import 'package:kom/features/combat/domain/combat_catalog.dart';
+import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/domain/building_catalog.dart';
+import 'package:kom/features/hq/domain/bullion_speedup.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:kom/features/hq/presentation/widgets/building_details_sheet.dart';
-import 'package:kom/features/hq/presentation/widgets/building_speedup_sheet.dart';
 import 'package:kom/features/hq/presentation/widgets/building_upgrade_sheet.dart';
+import 'package:kom/features/hq/presentation/widgets/bullion_speedup_dialog.dart';
+import 'package:kom/features/hq/presentation/widgets/conquerors_speedup_dialog.dart';
 import 'package:kom/features/hq/presentation/widgets/projects_quick_sheet.dart';
 import 'package:kom/features/hq/presentation/widgets/resource_vault_exchange_sheet.dart';
+import 'package:kom/features/research/application/science_controller.dart';
+import 'package:kom/features/research/domain/science_models.dart';
 import 'package:kom/features/trade/domain/trade_models.dart';
+import 'package:kom/features/vip/application/vip_controller.dart';
+import 'package:kom/features/vip/domain/vip_catalog.dart';
+import 'package:kom/features/vip/domain/vip_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class BuildingRadialActionRing extends ConsumerWidget {
@@ -39,11 +50,126 @@ class BuildingRadialActionRing extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final HqState hqState = ref.watch(hqControllerProvider);
+    final VipState vipState = ref.watch(vipControllerProvider);
     final BuildingDefinition def = building.definition;
     final bool isUpgrading = building.isUpgradingAt(serverNowUtc);
     final int accruedAmount =
         hqState.metricsFor(building, serverNowUtc).accruedCash;
     final bool hasCollectible = !isUpgrading && accruedAmount > 0;
+
+    // Detect any active timer on this building (upgrade, barracks training,
+    // research center study, or hospital healing) for Conquerors speedup buttons.
+    String? activeTargetType;
+    String activeTargetKey = building.buildingKey;
+    DateTime? activeEndsAtUtc;
+    String activeTitleAr = 'تسريع ${def.nameAr}';
+    String activeTitleEn = 'Speed Up ${def.nameEn}';
+    Future<bool> Function()? onInstantGold;
+
+    if (isUpgrading && building.upgradeEndsAt != null) {
+      activeTargetType = 'building';
+      activeTargetKey = building.buildingKey;
+      activeEndsAtUtc = building.upgradeEndsAt;
+      activeTitleAr = 'تسريع ترقية ${def.nameAr}';
+      activeTitleEn = 'Speed Up ${def.nameEn}';
+      onInstantGold = () {
+        final Duration rem = building.upgradeEndsAt!.difference(serverNowUtc);
+        final VipTierConfig tier = VipCatalog.tierFor(
+          hqState.profile?.vipLevel ?? vipState.vipLevel,
+          tiers: vipState.tiers,
+        );
+        final int cost = BullionSpeedupCalculator.costForDuration(
+          rem.isNegative ? Duration.zero : rem,
+          config: hqState.economyGlobalConfig,
+          vipFreeMinutes: tier.freeSpeedupMinutes,
+        );
+        return ref.read(hqControllerProvider.notifier).speedupBuildingUpgrade(
+              building,
+              maxBullionCost: cost,
+            );
+      };
+    } else if (building.buildingKey == 'research_center') {
+      final ScienceState scienceState = ref.watch(scienceControllerProvider);
+      final PlayerScienceProgress? activeSci =
+          scienceState.activeResearchAt(serverNowUtc);
+      if (activeSci != null && activeSci.upgradingEndsAt != null) {
+        activeTargetType = 'research';
+        activeTargetKey = activeSci.techKey;
+        activeEndsAtUtc = activeSci.upgradingEndsAt;
+        activeTitleAr = 'تسريع البحث الجاري';
+        activeTitleEn = 'Speed Up Research';
+        onInstantGold = () => ref
+            .read(scienceControllerProvider.notifier)
+            .speedupResearch(activeSci.techKey);
+      }
+    } else if (building.buildingKey == 'hospital') {
+      final CombatState combatState = ref.watch(combatControllerProvider);
+      for (final PlayerUnitStack stack in combatState.units) {
+        if (stack.healingCount > 0 &&
+            stack.healingEndsAtUtc != null &&
+            stack.healingEndsAtUtc!.isAfter(serverNowUtc)) {
+          activeTargetType = 'healing';
+          activeTargetKey = stack.id;
+          activeEndsAtUtc = stack.healingEndsAtUtc;
+          activeTitleAr = 'تسريع علاج الجرحى';
+          activeTitleEn = 'Speed Up Healing';
+          onInstantGold = () => ref
+              .read(combatControllerProvider.notifier)
+              .speedupUnitHealing(
+                unitType: stack.unitType,
+                tier: stack.tier,
+              );
+          break;
+        }
+      }
+    } else {
+      final UnitType? barracksType = switch (building.buildingKey) {
+        'infantry_barracks' => UnitType.infantry,
+        'snipers_barracks' => UnitType.snipers,
+        'war_machines_barracks' => UnitType.warMachines,
+        'cargo_barracks' => UnitType.cargo,
+        _ => null,
+      };
+      if (barracksType != null) {
+        final CombatState combatState = ref.watch(combatControllerProvider);
+        for (final PlayerUnitStack stack in combatState.units) {
+          if (stack.unitType == barracksType &&
+              stack.trainingCount > 0 &&
+              stack.trainingEndsAtUtc != null &&
+              stack.trainingEndsAtUtc!.isAfter(serverNowUtc)) {
+            activeTargetType = 'training';
+            activeTargetKey = stack.id;
+            activeEndsAtUtc = stack.trainingEndsAtUtc;
+            activeTitleAr = 'تسريع تدريب ${barracksType.label(isArabic: true)}';
+            activeTitleEn =
+                'Speed Up ${barracksType.label(isArabic: false)} Training';
+            onInstantGold = () => ref
+                .read(combatControllerProvider.notifier)
+                .speedupUnitTraining(
+                  unitType: stack.unitType,
+                  tier: stack.tier,
+                );
+            break;
+          }
+        }
+      }
+    }
+
+    final int activeBullionCost = activeEndsAtUtc == null
+        ? 0
+        : BullionSpeedupCalculator.costForDuration(
+            activeEndsAtUtc.difference(serverNowUtc).isNegative
+                ? Duration.zero
+                : activeEndsAtUtc.difference(serverNowUtc),
+            config: hqState.economyGlobalConfig,
+            vipFreeMinutes: activeTargetType == 'building'
+                ? VipCatalog.tierFor(
+                    hqState.profile?.vipLevel ?? vipState.vipLevel,
+                    tiers: vipState.tiers,
+                  ).freeSpeedupMinutes
+                : 0,
+          );
+    final int playerBullion = hqState.profile?.bullion ?? 0;
 
     final double safeX = screenAnchor.dx.clamp(
       146.0,
@@ -97,24 +223,69 @@ class BuildingRadialActionRing extends ConsumerWidget {
           _executeEnterAction(navContext, enterSpec);
         },
       ),
-      if (isUpgrading)
+      if (activeTargetType != null &&
+          activeEndsAtUtc != null &&
+          onInstantGold != null) ...< _RadialButtonItem>[
         _RadialButtonItem(
           buttonKey: const Key('radial_action_speedup'),
-          icon: LucideIcons.zap,
-          label: isArabic ? 'تسريع' : 'Speedup',
+          icon: LucideIcons.fastForward,
+          assetPath: GameAssets.btnSpeedupItems,
+          fallbackAssetPath: 'assets/images/bag/speedup_60m.png',
+          label: isArabic ? 'تسريع بالدعائم' : 'Speedup Items',
           accentColor: AppColors.neonTechAccent,
           onTap: () {
             final BuildContext navContext = Navigator.of(context).context;
+            final String tType = activeTargetType!;
+            final String tKey = activeTargetKey;
+            final DateTime endsAt = activeEndsAtUtc!;
+            final Future<bool> Function() goldFn = onInstantGold!;
             onDismiss();
             unawaited(
-              BuildingSpeedupSheet.show(
+              ConquerorsSpeedupDialog.show(
                 navContext,
-                buildingKey: building.buildingKey,
+                titleAr: activeTitleAr,
+                titleEn: activeTitleEn,
+                targetType: tType,
+                targetKey: tKey,
+                endsAtUtc: endsAt,
+                bullionCost: activeBullionCost,
+                onInstantBullionSpeedup: goldFn,
               ),
             );
           },
-        )
-      else if (hasCollectible)
+        ),
+        _RadialButtonItem(
+          buttonKey: const Key('radial_action_speedup_gold'),
+          icon: LucideIcons.zap,
+          assetPath: GameAssets.btnSpeedupGold,
+          fallbackAssetPath: GameAssets.hudBullion,
+          label: activeBullionCost == 0
+              ? (isArabic ? 'إنهاء مجاني' : 'Free Finish')
+              : (isArabic
+                  ? 'بالذهب ($activeBullionCost)'
+                  : 'Gold ($activeBullionCost)'),
+          accentColor: AppColors.goldBright,
+          onTap: () {
+            final BuildContext navContext = Navigator.of(context).context;
+            final Future<bool> Function() goldFn = onInstantGold!;
+            onDismiss();
+            unawaited(() async {
+              final bool confirmed = activeBullionCost == 0
+                  ? true
+                  : await showBullionSpeedupConfirmDialog(
+                      navContext,
+                      isArabic: isArabic,
+                      actionTitle: isArabic ? activeTitleAr : activeTitleEn,
+                      bullionCost: activeBullionCost,
+                      bullionBalance: playerBullion,
+                    );
+              if (confirmed) {
+                await goldFn();
+              }
+            }());
+          },
+        ),
+      ] else if (hasCollectible)
         _RadialButtonItem(
           buttonKey: const Key('radial_action_collect'),
           icon: LucideIcons.coins,
@@ -148,18 +319,26 @@ class BuildingRadialActionRing extends ConsumerWidget {
       ),
     ];
 
-    final List<Offset> arcOffsets = buttons.length == 4
-        ? const <Offset>[
-            Offset(-106, 44),
-            Offset(-36, 76),
-            Offset(36, 76),
-            Offset(106, 44),
-          ]
-        : const <Offset>[
-            Offset(-82, 46),
-            Offset(0, 74),
-            Offset(82, 46),
-          ];
+    final List<Offset> arcOffsets = switch (buttons.length) {
+      >= 5 => const <Offset>[
+          Offset(-132, 32),
+          Offset(-68, 72),
+          Offset(0, 86),
+          Offset(68, 72),
+          Offset(132, 32),
+        ],
+      4 => const <Offset>[
+          Offset(-106, 44),
+          Offset(-36, 76),
+          Offset(36, 76),
+          Offset(106, 44),
+        ],
+      _ => const <Offset>[
+          Offset(-82, 46),
+          Offset(0, 74),
+          Offset(82, 46),
+        ],
+    };
 
     return Stack(
       children: <Widget>[
@@ -443,6 +622,8 @@ class _RadialButtonItem {
     required this.label,
     required this.accentColor,
     required this.onTap,
+    this.assetPath,
+    this.fallbackAssetPath,
   });
 
   final Key buttonKey;
@@ -450,6 +631,8 @@ class _RadialButtonItem {
   final String label;
   final Color accentColor;
   final VoidCallback onTap;
+  final String? assetPath;
+  final String? fallbackAssetPath;
 }
 
 class _RadialMedallionButton extends StatelessWidget {
@@ -505,11 +688,34 @@ class _RadialMedallionButton extends StatelessWidget {
                   ),
                 ),
                 child: Center(
-                  child: Icon(
-                    item.icon,
-                    size: 24,
-                    color: item.accentColor,
-                  ),
+                  child: item.assetPath != null
+                      ? Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Image.asset(
+                            item.assetPath!,
+                            fit: BoxFit.contain,
+                            errorBuilder: (
+                              BuildContext _,
+                              Object _,
+                              StackTrace? _,
+                            ) =>
+                                item.fallbackAssetPath != null
+                                    ? Image.asset(
+                                        item.fallbackAssetPath!,
+                                        fit: BoxFit.contain,
+                                      )
+                                    : Icon(
+                                        item.icon,
+                                        size: 24,
+                                        color: item.accentColor,
+                                      ),
+                          ),
+                        )
+                      : Icon(
+                          item.icon,
+                          size: 24,
+                          color: item.accentColor,
+                        ),
                 ),
               ),
             ),

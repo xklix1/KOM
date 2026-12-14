@@ -173,6 +173,32 @@ final class GameAssets {
   static const String cityChopper3d =
       'assets/images/world_map/city_chopper_3d.png';
 
+  // Events Center & Conquerors Speedup illustrated assets (see EVENTS_ASSETS_SPEC.md).
+  static const String eventBannerConstruction =
+      'assets/images/events/banner_construction.jpg';
+  static const String eventBannerWisdom =
+      'assets/images/events/banner_wisdom.jpg';
+  static const String eventBannerTraining =
+      'assets/images/events/banner_training.jpg';
+  static const String eventBannerKillPvp =
+      'assets/images/events/banner_kill_pvp.jpg';
+  static const String eventChestTier1 =
+      'assets/images/events/chest_tier1_green.png';
+  static const String eventChestTier2 =
+      'assets/images/events/chest_tier2_blue.png';
+  static const String eventChestTier3 =
+      'assets/images/events/chest_tier3_purple.png';
+  static const String eventChestTier4 =
+      'assets/images/events/chest_tier4_crimson.png';
+  static const String eventChestTier5 =
+      'assets/images/events/chest_tier5_imperial.png';
+  static const String hudEventsIcon =
+      'assets/images/events/hud_events_icon.png';
+  static const String btnSpeedupItems =
+      'assets/images/events/btn_speedup_items.png';
+  static const String btnSpeedupGold =
+      'assets/images/events/btn_speedup_gold.png';
+
   // Batch 3 Phase 4 defense structures, traps & shield.
   static const String defenseSecurityWall =
       'assets/images/defense/security_wall.png';

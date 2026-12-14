@@ -417,11 +417,18 @@ void main() {
         );
         await tester.pump();
         expect(find.byKey(const Key('radial_action_speedup')), findsOneWidget);
+        expect(
+          find.byKey(const Key('radial_action_speedup_gold')),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const Key('radial_action_speedup')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.byKey(const Key('building_speedup_sheet')), findsOneWidget);
+        expect(
+          find.byKey(const Key('conquerors_speedup_dialog')),
+          findsOneWidget,
+        );
       },
     );
 
