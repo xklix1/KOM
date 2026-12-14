@@ -21782,10 +21782,10 @@ BEGIN
     WHERE user_id = v_user_id AND item_key = v_clean_key;
   ELSIF p_buy_with_bullion THEN
     UPDATE public.player_profiles
-    SET gold_bullion = gold_bullion - v_bullion_price,
+    SET bullion = bullion - v_bullion_price,
         updated_at = v_now
     WHERE (id = v_user_id OR user_id = v_user_id)
-      AND COALESCE(gold_bullion, 0) >= v_bullion_price;
+      AND COALESCE(bullion, 0) >= v_bullion_price;
 
     IF NOT FOUND THEN
       RAISE EXCEPTION 'INSUFFICIENT_BULLION:Requires % gold bullion', v_bullion_price;
