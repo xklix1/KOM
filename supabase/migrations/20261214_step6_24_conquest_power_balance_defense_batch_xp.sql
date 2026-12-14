@@ -1057,8 +1057,6 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.speedup_science_research(
-
 -- 7. Updated compute_building_upgrade_quote (tiered Conquerors build durations)
 CREATE OR REPLACE FUNCTION public.compute_building_upgrade_quote(
   p_building_key text,
@@ -1247,6 +1245,8 @@ BEGIN
   END IF;
 
   RETURN NEXT;
+END;
+$$;
 
 -- 8. Updated compute_unit_tier_stats & train_units / train_units_instant (dynamic batch limit up to 10,000+)
 CREATE OR REPLACE FUNCTION public.compute_unit_tier_stats(
@@ -1796,9 +1796,6 @@ BEGIN
   RETURN v_result;
 END;
 $$;
-
-CREATE OR REPLACE FUNCTION public.assign_garrison_heroes(
-  p_hero_keys text[]
 
 -- 10. Updated resolve_due_marches (Defender Hospital-First casualties + Conquest Site capture)
 CREATE OR REPLACE FUNCTION public.resolve_due_marches()
