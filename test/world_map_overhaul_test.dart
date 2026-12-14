@@ -24,6 +24,7 @@ import 'package:kom/features/map/domain/world_map_biome.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
 import 'package:kom/features/map/presentation/flame/world_map_flame_game.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_detail_sheet.dart';
+import 'package:kom/features/map/presentation/widgets/world_tile_radial_overlay.dart';
 import 'package:kom/features/map/presentation/world_map_screen.dart';
 import 'package:kom/core/network/device_identity_service.dart';
 
@@ -554,6 +555,13 @@ void main() {
         expect(find.text('Lv.6'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('radar_search_confirm_button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(WorldTileRadialOverlay), findsOneWidget);
+        expect(find.text('X: 76, Y: 112'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('tile_radial_details')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 

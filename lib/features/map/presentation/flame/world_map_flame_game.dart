@@ -87,7 +87,7 @@ class WorldMapFlameGame extends FlameGame {
     }
 
     _hqTier1Sprite = await loadOptionalSprite(GameAssets.mapHqTier1);
-    _hqTier2Sprite = await loadOptionalSprite(GameAssets.buildingParentHq);
+    _hqTier2Sprite = await loadOptionalSprite(GameAssets.mapHqTier2);
     _hqTier3Sprite = await loadOptionalSprite(GameAssets.mapHqTier3);
     _forestPropSprite = await loadOptionalSprite(GameAssets.mapPropForest);
     _mountainPropSprite = await loadOptionalSprite(GameAssets.mapPropMountain);
@@ -994,12 +994,13 @@ class WorldMapGridComponent extends Component
 
       final Sprite? hqSprite = _resolveHqSprite(tile.level);
       if (hqSprite != null) {
-        final double extent =
-            tile.level >= 20 ? tileW * 1.12 : (tile.level >= 10 ? tileW * 1.00 : tileW * 0.90);
+        final double extent = tile.level >= 20
+            ? tileW * 0.98
+            : (tile.level >= 10 ? tileW * 0.92 : tileW * 0.86);
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: hqSprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.44),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.45),
           extent: extent,
           opacity: opacity,
         );

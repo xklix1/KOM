@@ -156,6 +156,7 @@ final class GameAssets {
       'assets/images/world_map/terrain_realistic_meadow.png';
   static const String mapCampTent = 'assets/images/world_map/camp_tent.png';
   static const String mapHqTier1 = 'assets/images/world_map/hq_tier1.png';
+  static const String mapHqTier2 = 'assets/images/world_map/hq_tier2.png';
   static const String mapHqTier3 = 'assets/images/world_map/hq_tier3.png';
   static const String mapPropForest =
       'assets/images/world_map/prop_forest.png';

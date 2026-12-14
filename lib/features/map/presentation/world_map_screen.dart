@@ -32,6 +32,7 @@ import 'package:kom/features/map/presentation/widgets/world_map_marches_drawer.d
 import 'package:kom/features/map/presentation/widgets/world_map_radar_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/world_minimap_dialog.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_detail_sheet.dart';
+import 'package:kom/features/map/presentation/widgets/world_tile_radial_overlay.dart';
 
 class WorldMapScreen extends ConsumerStatefulWidget {
   const WorldMapScreen({super.key});
@@ -46,6 +47,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   Timer? _marchTickerTimer;
   double _scaleStartZoom = 1.0;
   bool _showCapitalRadial = false;
+  MapCoord? _activeRadialCoord;
 
   @override
   void initState() {
@@ -156,12 +158,28 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           );
       unawaited(ref.read(capitalControllerProvider.notifier).load());
       if (mounted) {
-        setState(() => _showCapitalRadial = true);
+        setState(() {
+          _activeRadialCoord = null;
+          _showCapitalRadial = true;
+        });
       }
       return;
     }
+    _flameGame.cancelRelocationCamera();
+    _flameGame.centerOnCoord(coord);
     ref.read(worldMapControllerProvider.notifier).selectTile(coord);
-    await WorldTileDetailSheet.show(context, coord: coord);
+    unawaited(
+      ref.read(worldMapControllerProvider.notifier).jumpToCoord(
+            coord,
+            selectTile: true,
+          ),
+    );
+    if (mounted) {
+      setState(() {
+        _showCapitalRadial = false;
+        _activeRadialCoord = coord;
+      });
+    }
   }
 
   Future<void> _openJumpSheet() async {
@@ -193,11 +211,26 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   }
 
   Future<void> _jumpAndOpenDetail(MapCoord target) async {
-    await ref.read(worldMapControllerProvider.notifier).jumpToCoord(target);
+    final MapCoord clamped = target.clamped();
+    await ref.read(worldMapControllerProvider.notifier).jumpToCoord(
+          clamped,
+          selectTile: true,
+        );
     if (!mounted) {
       return;
     }
-    await WorldTileDetailSheet.show(context, coord: target.clamped());
+    if (clamped == WorldMapConfig.exchangeCoord) {
+      unawaited(ref.read(capitalControllerProvider.notifier).load());
+      setState(() {
+        _activeRadialCoord = null;
+        _showCapitalRadial = true;
+      });
+      return;
+    }
+    setState(() {
+      _showCapitalRadial = false;
+      _activeRadialCoord = clamped;
+    });
   }
 
   void _handleLocateMarch(WorldMarch march) {
@@ -362,6 +395,12 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             onScaleStart: (ScaleStartDetails _) {
               _scaleStartZoom = mapState.zoom;
               _flameGame.cancelRelocationCamera();
+              if (_activeRadialCoord != null || _showCapitalRadial) {
+                setState(() {
+                  _activeRadialCoord = null;
+                  _showCapitalRadial = false;
+                });
+              }
             },
             onScaleUpdate: (ScaleUpdateDetails details) {
               if ((details.scale - 1.0).abs() > 0.02) {
@@ -398,6 +437,20 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                   coord: WorldMapConfig.exchangeCoord,
                 ),
               ),
+            )
+          else if (_activeRadialCoord != null)
+            Builder(
+              builder: (BuildContext context) {
+                final MapCoord radialTarget = _activeRadialCoord!;
+                return WorldTileRadialOverlay(
+                  coord: radialTarget,
+                  isArabic: isArabic,
+                  onDismiss: () => setState(() => _activeRadialCoord = null),
+                  onOpenDetails: () => unawaited(
+                    WorldTileDetailSheet.show(context, coord: radialTarget),
+                  ),
+                );
+              },
             ),
           SafeArea(
             child: Column(
