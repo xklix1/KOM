@@ -25284,8 +25284,8 @@ BEGIN
   IF p_tier IS NULL OR p_tier < 1 OR p_tier > 10 THEN
     RAISE EXCEPTION 'Unit tier must be between 1 and 10';
   END IF;
-  IF p_quantity IS NULL OR p_quantity < 1 OR p_quantity > 500 THEN
-    RAISE EXCEPTION 'Quantity must be between 1 and 500';
+  IF p_quantity IS NULL OR p_quantity < 1 OR p_quantity > 25000 THEN
+    RAISE EXCEPTION 'Quantity must be between 1 and 25000';
   END IF;
 
   IF p_idempotency_key IS NOT NULL
