@@ -1,18 +1,64 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_colors.dart';
 import 'package:kom/features/hq/domain/city_district_layout.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 
-/// Renders 60fps living ambient details across the 3D Isometric RTS city:
-/// - Parade Ground soldier platoons & patrolling squad
-/// - Armored patrol vehicles cruising military citadel roads
-/// - Scout patrol helicopter with spinning rotors & ground shadow
-/// - River & waterfall shimmer / mist foam
-/// - Industrial chimney smoke (Iron Foundry & Oil Refinery) + Solar/Tech glints
-/// - Soft drifting clouds & soaring bird flock
-/// - Golden construction sparks on currently upgrading buildings
+/// Shared decoded sprite cache for photorealistic 3D city ambient units
+/// (tanks, APCs, supply convoys, and gunship patrol helicopter).
+final class _CityUnitSpriteCache {
+  static final Map<String, ui.Image> _images = <String, ui.Image>{};
+  static final Set<String> _loading = <String>{};
+
+  static ui.Image? get(String path) => _images[path];
+
+  static Future<void> ensureLoaded(
+    List<String> paths,
+    VoidCallback onAnyLoaded,
+  ) async {
+    bool loadedAny = false;
+    for (final String path in paths) {
+      if (_images.containsKey(path) || _loading.contains(path)) {
+        continue;
+      }
+      _loading.add(path);
+      try {
+        final ByteData data = await rootBundle.load(path);
+        final ui.Codec codec = await ui.instantiateImageCodec(
+          data.buffer.asUint8List(),
+        );
+        final ui.FrameInfo frame = await codec.getNextFrame();
+        _images[path] = frame.image;
+        loadedAny = true;
+      } on Object catch (_) {
+        // Headless widget tests without image codecs fall back safely.
+      } finally {
+        _loading.remove(path);
+      }
+    }
+    if (loadedAny) {
+      onAnyLoaded();
+    }
+  }
+}
+
+/// Renders cinematic 60fps photorealistic ambient life across the 3D RTS city:
+/// - Ground layer (below buildings):
+///   - Soft blurred river specular shimmer & waterfall spray mist
+///   - Real 3D Battle Tanks & APCs stationed on the Parade Ground
+///   - Real 3D Armored APC patrolling the Military Citadel avenue
+///   - Real 3D Armored Supply Convoy truck running industrial district logistics
+/// - Foreground layer (above buildings):
+///   - Volumetric golden-hour sunbeams matching top-left 3D lighting
+///   - Soft Gaussian-blurred drifting cloud shadows gliding over the islands
+///   - Wind-sheared blurred smoke plumes rising from Iron Foundry & Oil Refinery
+///   - Real 3D Attack Gunship Helicopter flying patrol with distant shadow & rotor blur
+///   - Subtle warm welding sparks & work-light glow on upgrading buildings
 class CityAmbientLifeLayer extends StatefulWidget {
   const CityAmbientLifeLayer({
     required this.buildings,
@@ -38,8 +84,23 @@ class _CityAmbientLifeLayerState extends State<CityAmbientLifeLayer>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 24),
+      duration: const Duration(seconds: 32),
     )..repeat();
+
+    final List<String> needed = widget.foregroundOnly
+        ? const <String>[GameAssets.cityChopper3d]
+        : const <String>[
+            GameAssets.marchTank3d,
+            GameAssets.marchApc3d,
+            GameAssets.marchConvoy3d,
+          ];
+    unawaited(
+      _CityUnitSpriteCache.ensureLoaded(needed, () {
+        if (mounted) {
+          setState(() {});
+        }
+      }),
+    );
   }
 
   @override
@@ -73,9 +134,17 @@ class _CityAmbientLifeLayerState extends State<CityAmbientLifeLayer>
                       t: _controller.value,
                       builtKeys: builtKeys,
                       upgradingPositions: upgradingPositions,
+                      chopperImage:
+                          _CityUnitSpriteCache.get(GameAssets.cityChopper3d),
                     )
                   : _CityGroundLifePainter(
                       t: _controller.value,
+                      tankImage:
+                          _CityUnitSpriteCache.get(GameAssets.marchTank3d),
+                      apcImage:
+                          _CityUnitSpriteCache.get(GameAssets.marchApc3d),
+                      convoyImage:
+                          _CityUnitSpriteCache.get(GameAssets.marchConvoy3d),
                     ),
             );
           },
@@ -85,420 +154,512 @@ class _CityAmbientLifeLayerState extends State<CityAmbientLifeLayer>
   }
 }
 
-/// Drawn BELOW building sprites: river shimmer, waterfall mist,
-/// parade ground platoons, and road vehicle patrols.
+void _drawRealIsometricSprite({
+  required Canvas canvas,
+  required ui.Image image,
+  required Offset center,
+  required double size,
+  required bool flipX,
+  double slopeTilt = 0.0,
+  double bobY = 0.0,
+  Offset shadowOffset = const Offset(3.0, 10.0),
+  double shadowAlpha = 0.36,
+  double shadowBlur = 7.0,
+  double opacity = 1.0,
+}) {
+  // Soft Gaussian-blurred isometric contact / altitude shadow
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: center + shadowOffset,
+      width: size * 0.78,
+      height: size * 0.36,
+    ),
+    Paint()
+      ..color = const Color(0xFF060A10).withValues(alpha: shadowAlpha * opacity)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowBlur),
+  );
+
+  canvas.save();
+  canvas.translate(center.dx, center.dy + bobY);
+  if (flipX) {
+    canvas.scale(-1.0, 1.0);
+  }
+  if (slopeTilt.abs() > 0.004) {
+    canvas.rotate(slopeTilt);
+  }
+  final Rect src = Rect.fromLTWH(
+    0,
+    0,
+    image.width.toDouble(),
+    image.height.toDouble(),
+  );
+  final Rect dst = Rect.fromCenter(
+    center: Offset.zero,
+    width: size,
+    height: size,
+  );
+  canvas.drawImageRect(
+    image,
+    src,
+    dst,
+    Paint()
+      ..filterQuality = FilterQuality.medium
+      ..color = Color.fromRGBO(255, 255, 255, opacity),
+  );
+  canvas.restore();
+}
+
+/// Drawn BELOW building sprites: realistic blurred water reflections,
+/// waterfall mist, 3D Parade Ground armored garrison, and 3D road patrols.
 class _CityGroundLifePainter extends CustomPainter {
-  const _CityGroundLifePainter({required this.t});
+  const _CityGroundLifePainter({
+    required this.t,
+    required this.tankImage,
+    required this.apcImage,
+    required this.convoyImage,
+  });
 
   final double t;
+  final ui.Image? tankImage;
+  final ui.Image? apcImage;
+  final ui.Image? convoyImage;
 
   @override
   void paint(Canvas canvas, Size size) {
     final double tau = t * math.pi * 2.0;
-    _drawWaterAndWaterfalls(canvas, tau);
-    _drawParadeGroundGarrison(canvas, tau);
-    _drawMilitaryRoadPatrols(canvas, t, tau);
+    _drawWaterSpecularAndMist(canvas, tau);
+    _drawParadeGroundArmor(canvas, tau);
+    _drawRoadVehiclePatrols(canvas, tau);
   }
 
-  void _drawWaterAndWaterfalls(Canvas canvas, double tau) {
-    // 1. River shimmer glints along the lower turquoise river curve
+  void _drawWaterSpecularAndMist(Canvas canvas, double tau) {
+    // 1. Soft sunlit specular water ripples along the lower turquoise river
     const List<Offset> riverPoints = <Offset>[
-      Offset(210, 2125),
-      Offset(365, 2065),
-      Offset(610, 1985),
-      Offset(840, 1925),
-      Offset(1070, 1855),
-      Offset(1310, 1755),
-      Offset(1455, 1685),
+      Offset(215, 2125),
+      Offset(390, 2055),
+      Offset(615, 1982),
+      Offset(845, 1922),
+      Offset(1075, 1852),
+      Offset(1315, 1752),
+      Offset(1445, 1690),
     ];
     for (int i = 0; i < riverPoints.length; i++) {
-      final double phase = (t * 6.0 + i * 0.23) % 1.0;
-      final double alpha = math.sin(phase * math.pi) * 0.52;
-      final Offset p = riverPoints[i] + Offset(phase * 26.0 - 13.0, -phase * 8.0);
-      canvas.drawLine(
-        p + const Offset(-16, 4),
-        p + const Offset(16, -4),
+      final double phase = (t * 4.0 + i * 0.19) % 1.0;
+      final double alpha = math.sin(phase * math.pi) * 0.34;
+      final Offset p = riverPoints[i] + Offset(phase * 28.0 - 14.0, -phase * 8.0);
+      canvas.drawOval(
+        Rect.fromCenter(center: p, width: 42.0, height: 8.0),
         Paint()
           ..color = const Color(0xFFE0F7FA).withValues(alpha: alpha)
-          ..strokeWidth = 2.6
-          ..strokeCap = StrokeCap.round,
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.5),
       );
     }
 
-    // 2. Top-right cliff waterfall mist (~1340, 220) & bottom-left waterfall mist (~85, 2190)
+    // 2. Soft billowing plunge-pool mist at both cliff waterfalls
     const List<Offset> waterfalls = <Offset>[
-      Offset(1328, 228),
-      Offset(86, 2190),
+      Offset(1328, 232),
+      Offset(88, 2188),
     ];
     for (int w = 0; w < waterfalls.length; w++) {
       final Offset base = waterfalls[w];
       for (int i = 0; i < 4; i++) {
-        final double p = (t * 8.0 + i * 0.25 + w * 0.4) % 1.0;
-        final double r = 8.0 + p * 22.0;
-        final double alpha = (1.0 - p) * 0.42;
+        final double p = (t * 5.0 + i * 0.25 + w * 0.37) % 1.0;
+        final double r = 14.0 + p * 26.0;
+        final double alpha = math.sin(p * math.pi) * 0.28;
         canvas.drawCircle(
-          base + Offset(math.sin(tau * 2 + i) * 7.0, p * 10.0),
+          base + Offset(math.sin(tau * 2.0 + i) * 9.0, p * 14.0 - 4.0),
           r,
-          Paint()..color = const Color(0xFFE0F2FE).withValues(alpha: alpha),
+          Paint()
+            ..color = const Color(0xFFEFF6FF).withValues(alpha: alpha)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12.0),
         );
       }
     }
   }
 
-  void _drawParadeGroundGarrison(Canvas canvas, double tau) {
-    // Parade Ground is the large concrete diamond on the right of Sector 2 (~1160, 1370)
-    final double bob = math.sin(tau * 12.0) * 1.4;
-    final Paint shadow = Paint()..color = const Color(0xFF000000).withValues(alpha: 0.30);
-    final Paint uniformDark = Paint()..color = const Color(0xFF1E293B);
-    final Paint helmetGold = Paint()..color = AppColors.goldBright;
-    final Paint helmetCyan = Paint()..color = AppColors.neonTechAccent;
-
-    // Draw 3 neat soldier formation blocks (3x3 squads) standing at attention
-    const List<Offset> squadCenters = <Offset>[
-      Offset(1085, 1335),
-      Offset(1215, 1320),
-      Offset(1155, 1410),
-    ];
-    for (int s = 0; s < squadCenters.length; s++) {
-      final Offset c = squadCenters[s];
-      final Paint helmet = s == 1 ? helmetCyan : helmetGold;
-      for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-          final double sx = c.dx + (col - row) * 11.5;
-          final double sy = c.dy + (col + row) * 6.2;
-          final double localBob = ((row + col).isEven ? bob : -bob) * 0.55;
-          canvas.drawOval(
-            Rect.fromCenter(center: Offset(sx, sy + 3.5), width: 7.5, height: 4.0),
-            shadow,
-          );
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(center: Offset(sx, sy + localBob), width: 5.5, height: 7.0),
-              const Radius.circular(1.8),
-            ),
-            uniformDark,
-          );
-          canvas.drawCircle(Offset(sx, sy - 4.2 + localBob), 2.5, helmet);
-        }
-      }
+  void _drawParadeGroundArmor(Canvas canvas, double tau) {
+    // Parade Ground concrete plaza on the right of Military Citadel (~1160, 1370)
+    final ui.Image? tank = tankImage;
+    final ui.Image? apc = apcImage;
+    if (tank == null && apc == null) {
+      return;
     }
 
-    // 1 patrolling officer walking back and forth in front of the formations
-    final double patrolWave = math.sin(tau * 3.0);
-    final Offset officerPos = Offset(
-      1155.0 + patrolWave * 58.0,
-      1455.0 - patrolWave * 28.0,
-    );
-    final double stepBob = math.sin(tau * 24.0).abs() * 2.0;
-    canvas.drawOval(
-      Rect.fromCenter(center: officerPos + const Offset(0, 4.5), width: 10, height: 5),
-      shadow,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: officerPos + Offset(0, -stepBob), width: 6.5, height: 8.5),
-        const Radius.circular(2.0),
-      ),
-      Paint()..color = const Color(0xFF991B1B),
-    );
-    canvas.drawCircle(officerPos + Offset(0, -5.5 - stepBob), 3.0, helmetGold);
+    final double idleHum = math.sin(tau * 22.0) * 0.35;
+
+    // 2 Heavy 3D Battle Tanks + 2 Armored 3D APCs parked in crisp parade ranks
+    final List<({Offset pos, ui.Image? img, double size, bool flipX, double phase})>
+        parked = <({
+          Offset pos,
+          ui.Image? img,
+          double size,
+          bool flipX,
+          double phase,
+        })>[
+      (pos: const Offset(1105, 1320), img: tank, size: 78.0, flipX: false, phase: 0.0),
+      (pos: const Offset(1195, 1358), img: tank, size: 78.0, flipX: false, phase: 1.7),
+      (pos: const Offset(1048, 1388), img: apc, size: 64.0, flipX: false, phase: 2.8),
+      (pos: const Offset(1135, 1425), img: apc, size: 64.0, flipX: false, phase: 4.2),
+    ];
+
+    for (final ({
+          Offset pos,
+          ui.Image? img,
+          double size,
+          bool flipX,
+          double phase,
+        }) u in parked) {
+      if (u.img == null) {
+        continue;
+      }
+      _drawRealIsometricSprite(
+        canvas: canvas,
+        image: u.img!,
+        center: u.pos,
+        size: u.size,
+        flipX: u.flipX,
+        bobY: math.sin(tau * 20.0 + u.phase) * 0.28 + idleHum * 0.25,
+        shadowOffset: Offset(3.0, u.size * 0.16),
+        shadowAlpha: 0.34,
+        shadowBlur: 6.0,
+      );
+    }
   }
 
-  void _drawMilitaryRoadPatrols(Canvas canvas, double t, double tau) {
-    // Paved avenue loop inside Military Citadel connecting gate -> barracks -> parade ground
-    const List<Offset> roadWaypoints = <Offset>[
-      Offset(768, 1280),
-      Offset(768, 1410),
-      Offset(935, 1495),
-      Offset(1120, 1580),
-      Offset(935, 1495),
-      Offset(768, 1410),
-      Offset(540, 1525),
-      Offset(375, 1435),
-      Offset(540, 1525),
-      Offset(768, 1410),
-    ];
-
-    for (int v = 0; v < 2; v++) {
-      final double progress = (t * 2.0 + v * 0.5) % 1.0;
-      final double scaled = progress * (roadWaypoints.length - 1);
-      final int idx = scaled.floor().clamp(0, roadWaypoints.length - 2);
-      final double localT = scaled - idx;
-      final Offset a = roadWaypoints[idx];
-      final Offset b = roadWaypoints[idx + 1];
-      final Offset pos = Offset.lerp(a, b, localT) ?? a;
-      final double angle = math.atan2(b.dy - a.dy, b.dx - a.dx);
-
-      canvas.save();
-      canvas.translate(pos.dx, pos.dy);
-      canvas.rotate(angle);
-
-      // Soft shadow
-      canvas.drawOval(
-        Rect.fromCenter(center: const Offset(-1, 3), width: 22, height: 12),
-        Paint()..color = const Color(0xFF000000).withValues(alpha: 0.34),
+  void _drawRoadVehiclePatrols(Canvas canvas, double tau) {
+    // 1. Armored 3D APC patrolling the Military Citadel paved avenue loop
+    if (apcImage != null) {
+      const List<Offset> militaryRoad = <Offset>[
+        Offset(768, 1275),
+        Offset(768, 1412),
+        Offset(935, 1495),
+        Offset(1105, 1575),
+        Offset(935, 1495),
+        Offset(768, 1412),
+        Offset(545, 1525),
+        Offset(380, 1438),
+        Offset(545, 1525),
+        Offset(768, 1412),
+      ];
+      _drawPatrollingUnit(
+        canvas: canvas,
+        image: apcImage!,
+        waypoints: militaryRoad,
+        progress: (t * 1.0) % 1.0,
+        size: 62.0,
+        tau: tau,
       );
-      // Armored patrol vehicle body
-      final RRect body = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset.zero, width: 19, height: 10),
-        const Radius.circular(2.5),
-      );
-      canvas.drawRRect(body, Paint()..color = const Color(0xFF334155));
-      canvas.drawRRect(
-        body,
-        Paint()
-          ..color = const Color(0xFF0F172A)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2,
-      );
-      // Gold or cyan roof tactical stripe
-      canvas.drawRect(
-        Rect.fromCenter(center: const Offset(-1, 0), width: 7, height: 5.5),
-        Paint()..color = v == 0 ? AppColors.goldBright : AppColors.neonTechAccent,
-      );
-      // Subtle headlights beam
-      canvas.drawCircle(
-        const Offset(10.5, -2.5),
-        1.8,
-        Paint()..color = const Color(0xFFFEF08A).withValues(alpha: 0.85),
-      );
-      canvas.drawCircle(
-        const Offset(10.5, 2.5),
-        1.8,
-        Paint()..color = const Color(0xFFFEF08A).withValues(alpha: 0.85),
-      );
-      canvas.restore();
     }
+
+    // 2. Armored 3D Supply Convoy running logistics in the Industrial Resource Bay
+    if (convoyImage != null) {
+      const List<Offset> industrialRoad = <Offset>[
+        Offset(495, 2245),
+        Offset(760, 2325),
+        Offset(1055, 2405),
+        Offset(1235, 2335),
+        Offset(1055, 2405),
+        Offset(760, 2325),
+      ];
+      _drawPatrollingUnit(
+        canvas: canvas,
+        image: convoyImage!,
+        waypoints: industrialRoad,
+        progress: (t * 1.0 + 0.42) % 1.0,
+        size: 66.0,
+        tau: tau,
+      );
+    }
+  }
+
+  void _drawPatrollingUnit({
+    required Canvas canvas,
+    required ui.Image image,
+    required List<Offset> waypoints,
+    required double progress,
+    required double size,
+    required double tau,
+  }) {
+    final double scaled = progress * (waypoints.length - 1);
+    final int idx = scaled.floor().clamp(0, waypoints.length - 2);
+    final double localT = scaled - idx;
+    final Offset a = waypoints[idx];
+    final Offset b = waypoints[idx + 1];
+    final Offset pos = Offset.lerp(a, b, localT) ?? a;
+    final Offset delta = b - a;
+    final double dist = delta.distance;
+    final Offset unitDir =
+        dist > 0.001 ? delta / dist : const Offset(1.0, 0.4);
+    final bool flipX = unitDir.dx < 0;
+    final double slopeTilt = (unitDir.dy * 0.18) * (flipX ? -1.0 : 1.0);
+
+    // Subtle soft road dust wake behind wheels
+    for (int i = 0; i < 3; i++) {
+      final double dp = ((t * 16.0) + i * 0.33) % 1.0;
+      final Offset puff = pos - unitDir * (14.0 + dp * 24.0) + const Offset(0, 8.0);
+      canvas.drawCircle(
+        puff,
+        4.5 + dp * 6.5,
+        Paint()
+          ..color = const Color(0xFFD6C7A3).withValues(alpha: (1.0 - dp) * 0.18)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6.0),
+      );
+    }
+
+    _drawRealIsometricSprite(
+      canvas: canvas,
+      image: image,
+      center: pos,
+      size: size,
+      flipX: flipX,
+      slopeTilt: slopeTilt,
+      bobY: math.sin(tau * 18.0) * 0.7,
+      shadowOffset: Offset(3.0, size * 0.18),
+      shadowAlpha: 0.38,
+      shadowBlur: 6.5,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _CityGroundLifePainter oldDelegate) =>
-      oldDelegate.t != t;
+      oldDelegate.t != t ||
+      oldDelegate.tankImage != tankImage ||
+      oldDelegate.apcImage != apcImage ||
+      oldDelegate.convoyImage != convoyImage;
 }
 
-/// Drawn ABOVE building sprites: industrial smoke, construction sparks,
-/// scout helicopter patrol, drifting sunlit clouds, and soaring birds.
+/// Drawn ABOVE building sprites: volumetric golden-hour sunbeams, soft blurred
+/// cloud shadows, wind-sheared chimney smoke, real 3D attack helicopter patrol,
+/// and subtle realistic construction welding sparks.
 class _CitySkyAndFxPainter extends CustomPainter {
   const _CitySkyAndFxPainter({
     required this.t,
     required this.builtKeys,
     required this.upgradingPositions,
+    required this.chopperImage,
   });
 
   final double t;
   final Set<String> builtKeys;
   final List<Offset> upgradingPositions;
+  final ui.Image? chopperImage;
 
   @override
   void paint(Canvas canvas, Size size) {
     final double tau = t * math.pi * 2.0;
-    _drawIndustrialSmokeAndEnergy(canvas, tau);
+    _drawIndustrialSmokePlumes(canvas, tau);
     _drawConstructionSparks(canvas, tau);
-    _drawPatrolHelicopter(canvas, tau);
-    _drawSoaringBirds(canvas, size, tau);
-    _drawDriftingClouds(canvas, size);
+    _drawPatrolHelicopter3d(canvas, tau);
+    _drawSoftCloudShadows(canvas, size);
+    _drawVolumetricSunbeams(canvas, size, tau);
   }
 
-  void _drawIndustrialSmokeAndEnergy(Canvas canvas, double tau) {
-    // Chimney smoke rising from Iron Foundry & Oil Refinery if built
+  void _drawIndustrialSmokePlumes(Canvas canvas, double tau) {
     final List<Offset> chimneys = <Offset>[
-      if (builtKeys.contains('iron_foundry')) const Offset(925, 2078),
-      if (builtKeys.contains('iron_foundry')) const Offset(972, 2088),
-      if (builtKeys.contains('oil_refinery')) const Offset(895, 2412),
+      if (builtKeys.contains('iron_foundry')) const Offset(925, 2076),
+      if (builtKeys.contains('iron_foundry')) const Offset(972, 2086),
+      if (builtKeys.contains('oil_refinery')) const Offset(895, 2410),
     ];
 
     for (int c = 0; c < chimneys.length; c++) {
       final Offset origin = chimneys[c];
-      for (int i = 0; i < 5; i++) {
-        final double p = (t * 4.5 + i * 0.20 + c * 0.33) % 1.0;
-        final double dx = p * 34.0 + math.sin(tau * 3.0 + i) * 6.0;
-        final double dy = -p * 78.0;
-        final double r = 6.0 + p * 18.0;
-        final double alpha = (1.0 - p) * 0.28;
+      for (int i = 0; i < 6; i++) {
+        final double p = (t * 3.5 + i / 6.0 + c * 0.29) % 1.0;
+        final double dx = p * 56.0 + math.sin(tau * 2.0 + i * 1.3) * 9.0;
+        final double dy = -p * 112.0;
+        final double r = 9.0 + p * 28.0;
+        final double alpha = math.sin(p * math.pi) * 0.24;
+        final Color tint = Color.lerp(
+          const Color(0xFF94A3B8),
+          const Color(0xFFE2E8F0),
+          p,
+        )!;
         canvas.drawCircle(
           origin + Offset(dx, dy),
           r,
-          Paint()..color = const Color(0xFFE2E8F0).withValues(alpha: alpha),
+          Paint()
+            ..color = tint.withValues(alpha: alpha)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13.0),
         );
       }
-    }
-
-    // Subtle pulsing energy halo on Solar Power & Research Center if built
-    final List<Offset> techNodes = <Offset>[
-      if (builtKeys.contains('solar_power')) const Offset(1236, 2310),
-      if (builtKeys.contains('research_center')) const Offset(284, 515),
-    ];
-    for (int n = 0; n < techNodes.length; n++) {
-      final double p = (t * 6.0 + n * 0.5) % 1.0;
-      final double r = 14.0 + p * 36.0;
-      final double alpha = (1.0 - p) * 0.38;
-      canvas.drawCircle(
-        techNodes[n],
-        r,
-        Paint()
-          ..color = AppColors.neonTechAccent.withValues(alpha: alpha)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0,
-      );
     }
   }
 
   void _drawConstructionSparks(Canvas canvas, double tau) {
     for (final Offset center in upgradingPositions) {
-      for (int i = 0; i < 8; i++) {
-        final double p = (t * 10.0 + i * 0.125) % 1.0;
-        final double a = (i * math.pi / 4.0) + tau * 1.5;
-        final double dist = 16.0 + p * 44.0;
+      // Soft warm construction work-light aura
+      final double flicker = 0.72 + 0.28 * math.sin(tau * 18.0);
+      canvas.drawCircle(
+        center + const Offset(0, -14),
+        34.0,
+        Paint()
+          ..color = const Color(0xFFFFB74D).withValues(alpha: 0.18 * flicker)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0),
+      );
+
+      // Tiny hot welding sparks drifting gently upward
+      for (int i = 0; i < 6; i++) {
+        final double p = (t * 9.0 + i / 6.0) % 1.0;
+        final double a = (i * math.pi / 3.0) + tau * 1.2;
+        final double dist = 12.0 + p * 34.0;
         final Offset spark = center +
-            Offset(math.cos(a) * dist, -20.0 - p * 36.0 + math.sin(a) * dist * 0.4);
+            Offset(
+              math.cos(a) * dist,
+              -16.0 - p * 32.0 + math.sin(a) * dist * 0.35,
+            );
         canvas.drawCircle(
           spark,
-          3.2 * (1.0 - p * 0.5),
+          2.2 * (1.0 - p * 0.5),
           Paint()
-            ..color = (i.isEven ? AppColors.goldBright : AppColors.neonTechAccent)
-                .withValues(alpha: (1.0 - p) * 0.9),
+            ..color = (i.isEven
+                    ? const Color(0xFFFFF3C4)
+                    : AppColors.goldBright)
+                .withValues(alpha: (1.0 - p) * 0.85)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8),
         );
       }
     }
   }
 
-  void _drawPatrolHelicopter(Canvas canvas, double tau) {
-    // Smooth figure-8 patrol loop over Upper Plateau & Military Citadel
-    final double cx = 768.0 + math.sin(tau) * 440.0;
-    final double cy = 960.0 + math.sin(tau * 2.0) * 320.0;
-    final double vx = math.cos(tau) * 440.0;
-    final double vy = math.cos(tau * 2.0) * 640.0;
-    final double angle = math.atan2(vy, vx);
+  void _drawPatrolHelicopter3d(Canvas canvas, double tau) {
+    final ui.Image? chopper = chopperImage;
+    if (chopper == null) {
+      return;
+    }
 
-    // Distant soft shadow on ground below chopper
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(cx + 38, cy + 54), width: 34, height: 18),
-      Paint()..color = const Color(0xFF000000).withValues(alpha: 0.16),
+    // Wide cinematic figure-8 air patrol over the Upper Plateau & Military Citadel
+    final double cx = 768.0 + math.sin(tau) * 460.0;
+    final double cy = 940.0 + math.sin(tau * 2.0) * 340.0;
+    final double vx = math.cos(tau) * 460.0;
+    final double vy = math.cos(tau * 2.0) * 680.0;
+    final double speed = math.sqrt(vx * vx + vy * vy).clamp(1.0, 2000.0);
+    final bool flipX = vx < 0;
+    final double pitchTilt = ((vy / speed) * 0.16) * (flipX ? -1.0 : 1.0);
+    final double hoverBob = math.sin(tau * 6.0) * 4.5;
+
+    final Offset pos = Offset(cx, cy);
+    const double chopperSize = 112.0;
+
+    // Draw real 3D Gunship sprite with distant ground shadow for true altitude
+    _drawRealIsometricSprite(
+      canvas: canvas,
+      image: chopper,
+      center: pos,
+      size: chopperSize,
+      flipX: flipX,
+      slopeTilt: pitchTilt,
+      bobY: hoverBob,
+      shadowOffset: const Offset(56.0, 88.0),
+      shadowAlpha: 0.22,
+      shadowBlur: 12.0,
     );
 
-    canvas.save();
-    canvas.translate(cx, cy);
-    canvas.rotate(angle);
-
-    // Tail boom & tail rotor
-    canvas.drawLine(
-      const Offset(-4, 0),
-      const Offset(-24, 0),
+    // Subtle translucent high-RPM motion-blurred rotor disc over top hub
+    final Offset rotorCenter = pos + Offset(flipX ? 4.0 : -4.0, -16.0 + hoverBob);
+    final double pulse = 0.8 + 0.2 * math.sin(tau * 42.0);
+    canvas.drawOval(
+      Rect.fromCenter(center: rotorCenter, width: 92.0, height: 32.0),
       Paint()
-        ..color = const Color(0xFF1E293B)
-        ..strokeWidth = 3.2,
+        ..color = const Color(0xFFE2E8F0).withValues(alpha: 0.12 * pulse)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
     );
-    canvas.drawLine(
-      const Offset(-23, -5),
-      const Offset(-23, 5),
-      Paint()
-        ..color = AppColors.goldBright
-        ..strokeWidth = 2.0,
-    );
-
-    // Fuselage body
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(2, 0), width: 22, height: 11),
-      Paint()..color = const Color(0xFF334155),
-    );
-    // Tinted glass cockpit
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(7, 0), width: 10, height: 7.5),
-      Paint()..color = AppColors.neonTechAccent.withValues(alpha: 0.85),
-    );
-
-    // Fast spinning main rotor disc + blades
-    final double rotorA = tau * 38.0;
-    canvas.drawCircle(
-      const Offset(2, 0),
-      19.0,
-      Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.14),
-    );
+    final double bladeAngle = tau * 46.0;
+    final Paint bladeBlur = Paint()
+      ..color = const Color(0xFFCBD5E1).withValues(alpha: 0.28)
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
     for (int b = 0; b < 2; b++) {
-      final double ba = rotorA + b * math.pi * 0.5;
+      final double a = bladeAngle + b * math.pi * 0.5;
+      final double dx = math.cos(a) * 44.0;
+      final double dy = math.sin(a) * 15.0;
       canvas.drawLine(
-        Offset(2 + math.cos(ba) * 19, math.sin(ba) * 19),
-        Offset(2 - math.cos(ba) * 19, -math.sin(ba) * 19),
+        rotorCenter + Offset(-dx, -dy),
+        rotorCenter + Offset(dx, dy),
+        bladeBlur,
+      );
+    }
+  }
+
+  void _drawSoftCloudShadows(Canvas canvas, Size size) {
+    // Large, soft Gaussian-blurred cloud shadows drifting slowly across the islands
+    const List<({double y, double scale, double offset})> shadows =
+        <({double y, double scale, double offset})>[
+      (y: 420, scale: 1.35, offset: 0.08),
+      (y: 1380, scale: 1.15, offset: 0.52),
+      (y: 2240, scale: 1.25, offset: 0.84),
+    ];
+
+    for (final ({double y, double scale, double offset}) s in shadows) {
+      final double p = (t + s.offset) % 1.0;
+      final double cx = -340.0 + p * (size.width + 680.0);
+      final double cy = s.y + p * 120.0;
+      final Paint shadowPaint = Paint()
+        ..color = const Color(0xFF0A1424).withValues(alpha: 0.095)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 52.0);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(cx, cy),
+          width: 360.0 * s.scale,
+          height: 120.0 * s.scale,
+        ),
+        shadowPaint,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(cx + 95.0 * s.scale, cy + 28.0 * s.scale),
+          width: 240.0 * s.scale,
+          height: 92.0 * s.scale,
+        ),
+        shadowPaint,
+      );
+    }
+  }
+
+  void _drawVolumetricSunbeams(Canvas canvas, Size size, double tau) {
+    // Warm golden-hour diagonal rays entering from top-left (~35 deg matching map shadows)
+    final double shimmer = 0.82 + 0.18 * math.sin(tau * 2.0);
+    canvas.save();
+    canvas.rotate(0.56);
+
+    const List<({double x, double width, double alpha})> rays =
+        <({double x, double width, double alpha})>[
+      (x: 240, width: 220, alpha: 0.055),
+      (x: 780, width: 290, alpha: 0.045),
+      (x: 1360, width: 240, alpha: 0.040),
+    ];
+    for (int i = 0; i < rays.length; i++) {
+      final ({double x, double width, double alpha}) ray = rays[i];
+      final double drift = math.sin(tau + i * 1.4) * 35.0;
+      final Rect rect = Rect.fromLTWH(
+        ray.x + drift,
+        -600.0,
+        ray.width,
+        size.height * 1.45,
+      );
+      canvas.drawRect(
+        rect,
         Paint()
-          ..color = const Color(0xFFE2E8F0).withValues(alpha: 0.75)
-          ..strokeWidth = 1.8,
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              const Color(0xFFFFF4D2).withValues(alpha: ray.alpha * shimmer),
+              const Color(0xFFFFE09E)
+                  .withValues(alpha: ray.alpha * 0.45 * shimmer),
+              const Color(0x00000000),
+            ],
+            stops: const <double>[0.0, 0.48, 1.0],
+          ).createShader(rect),
       );
     }
     canvas.restore();
   }
 
-  void _drawSoaringBirds(Canvas canvas, Size size, double tau) {
-    final double progress = (t * 1.5 + 0.15) % 1.0;
-    final double baseX = -80.0 + progress * (size.width + 180.0);
-    final double baseY = 480.0 + math.sin(tau * 2.0) * 70.0;
-    final double flap = math.sin(tau * 34.0) * 3.8;
-    final Paint birdPaint = Paint()
-      ..color = const Color(0xFF1E293B).withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-
-    const List<Offset> flockOffsets = <Offset>[
-      Offset(0, 0),
-      Offset(-22, -14),
-      Offset(-20, 15),
-      Offset(-44, -26),
-      Offset(-42, 28),
-    ];
-    for (int i = 0; i < flockOffsets.length; i++) {
-      final Offset p = Offset(baseX, baseY) + flockOffsets[i];
-      final double f = i.isEven ? flap : -flap;
-      final Path wing = Path()
-        ..moveTo(p.dx - 7, p.dy - f)
-        ..quadraticBezierTo(p.dx - 2, p.dy - 3, p.dx, p.dy)
-        ..quadraticBezierTo(p.dx + 2, p.dy - 3, p.dx + 7, p.dy - f);
-      canvas.drawPath(wing, birdPaint);
-    }
-  }
-
-  void _drawDriftingClouds(Canvas canvas, Size size) {
-    const List<({double y, double speed, double scale, double offset})> clouds =
-        <({double y, double speed, double scale, double offset})>[
-      (y: 340, speed: 1.0, scale: 1.25, offset: 0.10),
-      (y: 1280, speed: 1.0, scale: 1.05, offset: 0.55),
-      (y: 2200, speed: 1.0, scale: 1.15, offset: 0.82),
-    ];
-
-    for (final ({double y, double speed, double scale, double offset}) c
-        in clouds) {
-      final double p = (t * c.speed + c.offset) % 1.0;
-      final double cx = -240.0 + p * (size.width + 480.0);
-      final double cy = c.y;
-      final double s = c.scale;
-      final Paint cloudShadow = Paint()
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.11);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx, cy), width: 220 * s, height: 68 * s),
-        cloudShadow,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(cx - 52 * s, cy + 12 * s),
-          width: 140 * s,
-          height: 50 * s,
-        ),
-        cloudShadow,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(cx + 58 * s, cy + 10 * s),
-          width: 150 * s,
-          height: 52 * s,
-        ),
-        cloudShadow,
-      );
-    }
-  }
-
   @override
   bool shouldRepaint(covariant _CitySkyAndFxPainter oldDelegate) =>
       oldDelegate.t != t ||
-      oldDelegate.upgradingPositions.length !=
-          upgradingPositions.length ||
+      oldDelegate.chopperImage != chopperImage ||
+      oldDelegate.upgradingPositions.length != upgradingPositions.length ||
       oldDelegate.builtKeys.length != builtKeys.length;
 }

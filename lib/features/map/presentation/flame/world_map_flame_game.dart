@@ -41,6 +41,10 @@ class WorldMapFlameGame extends FlameGame {
   Sprite? _forestPropSprite;
   Sprite? _mountainPropSprite;
   Sprite? _campTentSprite;
+  Sprite? _marchTankSprite;
+  Sprite? _marchApcSprite;
+  Sprite? _marchConvoySprite;
+  Sprite? _marchReconJetSprite;
 
   final List<ActiveRelocationFx> _relocationFxList = <ActiveRelocationFx>[];
   RelocationCameraTrack? _cameraTrack;
@@ -88,6 +92,10 @@ class WorldMapFlameGame extends FlameGame {
     _forestPropSprite = await loadOptionalSprite(GameAssets.mapPropForest);
     _mountainPropSprite = await loadOptionalSprite(GameAssets.mapPropMountain);
     _campTentSprite = await loadOptionalSprite(GameAssets.mapCampTent);
+    _marchTankSprite = await loadOptionalSprite(GameAssets.marchTank3d);
+    _marchApcSprite = await loadOptionalSprite(GameAssets.marchApc3d);
+    _marchConvoySprite = await loadOptionalSprite(GameAssets.marchConvoy3d);
+    _marchReconJetSprite = await loadOptionalSprite(GameAssets.marchReconJet3d);
 
     await add(WorldMapGridComponent());
   }
@@ -1505,50 +1513,73 @@ class WorldMapGridComponent extends Component
       final Offset delta = toPx - fromPx;
       final double distance = delta.distance;
       final Color accent = march.marchType.accentColor;
+      final Offset unitDir =
+          distance > 0.001 ? delta / distance : const Offset(1.0, 0.45);
+      final Offset perpDir = Offset(-unitDir.dy, unitDir.dx);
+      final double marchScale = game._zoom.clamp(0.72, 1.32);
 
+      // 1. Subtle tactical route line with soft animated directional chevrons
       if (distance > 4.0) {
         canvas.drawLine(
           fromPx,
           toPx,
           Paint()
-            ..color = accent.withValues(alpha: 0.22)
-            ..strokeWidth = 3.0,
+            ..color = accent.withValues(alpha: 0.16)
+            ..strokeWidth = 3.2
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0),
+        );
+        canvas.drawLine(
+          fromPx,
+          toPx,
+          Paint()
+            ..color = accent.withValues(alpha: 0.34)
+            ..strokeWidth = 1.4,
         );
 
-        final Offset unitDir = delta / distance;
-        const double dashStep = 20.0;
-        final double phase = (_pulseTime * 42.0) % dashStep;
-        for (double d = phase; d < distance; d += dashStep) {
-          final double dEnd = math.min(d + 9.0, distance);
-          canvas.drawLine(
-            fromPx + unitDir * d,
-            fromPx + unitDir * dEnd,
-            Paint()
-              ..color = accent.withValues(alpha: 0.85)
-              ..strokeWidth = 2.5
-              ..strokeCap = StrokeCap.round,
-          );
+        const double chevronStep = 28.0;
+        final double phase = (_pulseTime * 34.0) % chevronStep;
+        final Paint chevronPaint = Paint()
+          ..color = accent.withValues(alpha: 0.78)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        for (double d = phase; d < distance - 6.0; d += chevronStep) {
+          final Offset tip = fromPx + unitDir * d;
+          final Offset leftWing = tip - unitDir * 5.0 + perpDir * 3.8;
+          final Offset rightWing = tip - unitDir * 5.0 - perpDir * 3.8;
+          final Path chevron = Path()
+            ..moveTo(leftWing.dx, leftWing.dy)
+            ..lineTo(tip.dx, tip.dy)
+            ..lineTo(rightWing.dx, rightWing.dy);
+          canvas.drawPath(chevron, chevronPaint);
         }
       }
 
       final double progress = march.progressAt(nowUtc);
       final Offset markerPos = Offset.lerp(fromPx, toPx, progress) ?? fromPx;
-      final double angle = math.atan2(delta.dy, delta.dx);
+      final bool flipX = unitDir.dx < 0;
+      // Gentle terrain-slope tilt that preserves upright 3D isometric perspective
+      final double slopeTilt = (unitDir.dy * 0.22) * (flipX ? -1.0 : 1.0);
 
-      // Pulsing destination reticle at target when outbound
+      // 2. Soft destination pulse ring at target when outbound
       if (!isReturning) {
-        final double targetRingR = 11.0 + 3.0 * math.sin(_pulseTime * 6.0);
-        canvas.drawCircle(
-          toPx,
-          targetRingR,
+        final double targetPhase = (_pulseTime * 1.4) % 1.0;
+        final double targetRingR = 10.0 + targetPhase * 16.0;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: toPx,
+            width: targetRingR * 2.0,
+            height: targetRingR * 1.15,
+          ),
           Paint()
-            ..color = accent.withValues(alpha: 0.65)
+            ..color = accent.withValues(alpha: (1.0 - targetPhase) * 0.62)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6,
+            ..strokeWidth = 1.5,
         );
       }
 
-      // Fiery clash / impact VFX when attack or rally reaches target
+      // 3. Cinematic combat fireball & billowing smoke clash VFX on arrival
       if (!isReturning &&
           progress >= 0.90 &&
           (march.marchType == MarchType.attack ||
@@ -1556,49 +1587,62 @@ class WorldMapGridComponent extends Component
         _drawClashImpactVfx(canvas, toPx);
       }
 
-      // Ground aura under formation
-      final double auraR =
-          (march.marchType == MarchType.rally ? 26.0 : 21.0) +
-              2.5 * math.sin(_pulseTime * 4.5);
-      canvas.drawCircle(
-        markerPos,
-        auraR,
-        Paint()..color = accent.withValues(alpha: 0.18),
+      // 4. Soft blurred faction ground glow under formation
+      final double auraW =
+          (march.marchType == MarchType.rally ? 68.0 : 54.0) * marchScale;
+      final double auraH = auraW * 0.52;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: markerPos + Offset(0, 6.0 * marchScale),
+          width: auraW,
+          height: auraH,
+        ),
+        Paint()
+          ..color = accent.withValues(alpha: 0.16)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0),
       );
 
-      // Draw animated multi-unit formation oriented along march direction
-      canvas.save();
-      canvas.translate(markerPos.dx, markerPos.dy);
-      canvas.rotate(angle);
-
-      // Staggered animated dust / contrail puffs behind formation
-      _drawMarchTrailPuffs(
-        canvas,
-        isAirborne: march.marchType == MarchType.spy,
-        accent: accent,
-      );
-
+      // 5. Realistic 3D isometric vehicle / aircraft formation
       switch (march.marchType) {
         case MarchType.spy:
-          _drawReconDroneFormation(canvas, accent: accent);
-        case MarchType.gather:
-          _drawSupplyConvoyFormation(
+          _drawReconJetFormation3d(
             canvas,
+            center: markerPos,
+            unitDir: unitDir,
+            perpDir: perpDir,
+            flipX: flipX,
+            slopeTilt: slopeTilt,
+            scale: marchScale,
+            accent: accent,
+          );
+        case MarchType.gather:
+          _drawSupplyConvoyFormation3d(
+            canvas,
+            center: markerPos,
+            unitDir: unitDir,
+            flipX: flipX,
+            slopeTilt: slopeTilt,
+            scale: marchScale,
             accent: accent,
             hasLoot: isReturning,
           );
         case MarchType.attack:
         case MarchType.rally:
         case MarchType.camp:
-          _drawArmoredArmyFormation(
+          _drawArmoredArmyFormation3d(
             canvas,
+            center: markerPos,
+            unitDir: unitDir,
+            perpDir: perpDir,
+            flipX: flipX,
+            slopeTilt: slopeTilt,
+            scale: marchScale,
             accent: accent,
             isRally: march.marchType == MarchType.rally,
           );
       }
-      canvas.restore();
 
-      // Waving Commander Pennant & Live Tactical Nameplate above formation
+      // 6. Sleek tactical commander nameplate & live countdown
       _drawMarchBannerAndLabel(
         canvas,
         pos: markerPos,
@@ -1606,223 +1650,361 @@ class WorldMapGridComponent extends Component
         nowUtc: nowUtc,
         isReturning: isReturning,
         accent: accent,
+        scale: marchScale,
       );
     }
   }
 
-  void _drawMarchTrailPuffs(
+  void _drawBlurredDustWake(
     Canvas canvas, {
-    required bool isAirborne,
-    required Color accent,
+    required Offset emitterPos,
+    required Offset unitDir,
+    required double scale,
+    required double seed,
+    bool isJetContrail = false,
+    Color accent = const Color(0xFFD6C7A3),
   }) {
-    for (int i = 0; i < 4; i++) {
-      final double t = ((_pulseTime * 2.4) + (i * 0.25)) % 1.0;
-      final double x = -14.0 - (t * 22.0);
-      final double y = math.sin((_pulseTime * 6.0) + i * 1.9) * 3.0;
-      final double r = isAirborne ? (2.2 * (1.0 - t * 0.6)) : (2.6 + t * 4.2);
-      final double alpha = (1.0 - t) * (isAirborne ? 0.55 : 0.34);
-      final Color puffColor = isAirborne
-          ? accent.withValues(alpha: alpha)
-          : const Color(0xFFD6C7A3).withValues(alpha: alpha);
-      canvas.drawCircle(Offset(x, y), r, Paint()..color = puffColor);
+    final int count = isJetContrail ? 5 : 4;
+    for (int i = 0; i < count; i++) {
+      final double t = ((_pulseTime * (isJetContrail ? 2.6 : 1.7)) +
+              (i / count) +
+              seed) %
+          1.0;
+      final Offset drift = -unitDir * ((8.0 + t * 24.0) * scale) +
+          Offset(0, (isJetContrail ? 0.0 : -t * 4.5 * scale));
+      final Offset p = emitterPos + drift;
+      final double r = isJetContrail
+          ? ((2.0 + t * 3.8) * scale)
+          : ((3.8 + t * 7.5) * scale);
+      final double alpha =
+          math.sin(t * math.pi) * (isJetContrail ? 0.34 : 0.24);
+      final Color col = isJetContrail
+          ? Color.lerp(const Color(0xFFE2E8F0), accent, 0.35)!
+          : const Color(0xFFCBBBA0);
+      canvas.drawCircle(
+        p,
+        r,
+        Paint()
+          ..color = col.withValues(alpha: alpha)
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            isJetContrail ? 3.5 : 5.5,
+          ),
+      );
     }
   }
 
-  void _drawArmoredArmyFormation(
+  void _drawIsometricUnitSprite({
+    required Canvas canvas,
+    required Sprite? sprite,
+    required Offset center,
+    required double size,
+    required bool flipX,
+    required double slopeTilt,
+    required double bobY,
+    required Color fallbackAccent,
+    Offset shadowOffset = const Offset(2.0, 9.0),
+    double shadowAlpha = 0.42,
+    double shadowBlur = 5.5,
+  }) {
+    // 1. Soft Gaussian-blurred isometric contact shadow on terrain
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + shadowOffset,
+        width: size * 0.78,
+        height: size * 0.36,
+      ),
+      Paint()
+        ..color = const Color(0xFF04070B).withValues(alpha: shadowAlpha)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowBlur),
+    );
+
+    if (sprite != null) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy + bobY);
+      if (flipX) {
+        canvas.scale(-1.0, 1.0);
+      }
+      if (slopeTilt.abs() > 0.005) {
+        canvas.rotate(slopeTilt);
+      }
+      sprite.render(
+        canvas,
+        position: Vector2(-size * 0.5, -size * 0.5),
+        size: Vector2(size, size),
+      );
+      canvas.restore();
+      return;
+    }
+
+    // Minimal clean fallback for headless unit tests without loaded assets
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + Offset(0, bobY),
+        width: size * 0.55,
+        height: size * 0.32,
+      ),
+      Paint()..color = const Color(0xFF283447),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + Offset(0, bobY),
+        width: size * 0.55,
+        height: size * 0.32,
+      ),
+      Paint()
+        ..color = fallbackAccent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+  }
+
+  void _drawArmoredArmyFormation3d(
     Canvas canvas, {
+    required Offset center,
+    required Offset unitDir,
+    required Offset perpDir,
+    required bool flipX,
+    required double slopeTilt,
+    required double scale,
     required Color accent,
     required bool isRally,
   }) {
-    final double bob = math.sin(_pulseTime * 11.0) * 1.1;
-    final Paint shadowPaint = Paint()
-      ..color = const Color(0xFF000000).withValues(alpha: 0.40);
-    final Paint hullDark = Paint()..color = const Color(0xFF283447);
-    final Paint hullArmor = Paint()..color = const Color(0xFF42546E);
-    final Paint treadPaint = Paint()..color = const Color(0xFF141B26);
-    final Paint accentPaint = Paint()..color = accent;
-    final Paint outlinePaint = Paint()
-      ..color = const Color(0xFF0A0E17)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
+    final List<({Offset pos, Sprite? sprite, double size, double phase})>
+        units = <({Offset pos, Sprite? sprite, double size, double phase})>[
+      // Lead 3D Main Battle Tank
+      (
+        pos: center + unitDir * (14.0 * scale),
+        sprite: game._marchTankSprite,
+        size: (isRally ? 60.0 : 54.0) * scale,
+        phase: 0.0,
+      ),
+      // Flanking left 3D Armored APC
+      (
+        pos: center - unitDir * (15.0 * scale) + perpDir * (16.0 * scale),
+        sprite: game._marchApcSprite,
+        size: 42.0 * scale,
+        phase: 1.4,
+      ),
+      // Flanking right 3D Armored APC
+      (
+        pos: center - unitDir * (15.0 * scale) - perpDir * (16.0 * scale),
+        sprite: game._marchApcSprite,
+        size: 42.0 * scale,
+        phase: 2.8,
+      ),
+      if (isRally)
+        // Heavy rear command APC for Rally marches
+        (
+          pos: center - unitDir * (30.0 * scale),
+          sprite: game._marchApcSprite,
+          size: 44.0 * scale,
+          phase: 4.1,
+        ),
+    ];
 
-    // 1. Two flanking armored infantry/APC escorts (rear-left & rear-right)
-    for (final double side in const <double>[-1.0, 1.0]) {
-      final double ex = -12.0 + (side * bob * 0.6);
-      final double ey = side * 11.5;
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(ex - 1, ey + 2), width: 13, height: 8),
-        shadowPaint,
-      );
-      final RRect apc = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(ex, ey), width: 11.5, height: 6.5),
-        const Radius.circular(2.0),
-      );
-      canvas.drawRRect(apc, hullDark);
-      canvas.drawRRect(apc, outlinePaint);
-      // Accent stripe + tiny turret dot
-      canvas.drawRect(
-        Rect.fromCenter(center: Offset(ex + 1.2, ey), width: 3.5, height: 4.5),
-        accentPaint,
-      );
+    // Depth-sort back-to-front by screen Y so foreground units overlap naturally
+    units.sort(
+      (
+        ({Offset pos, Sprite? sprite, double size, double phase}) a,
+        ({Offset pos, Sprite? sprite, double size, double phase}) b,
+      ) =>
+          a.pos.dy.compareTo(b.pos.dy),
+    );
 
-      // 2 marching infantry soldiers flanking each APC
-      for (int s = 0; s < 2; s++) {
-        final double sx = ex - 8.0 - (s * 4.5);
-        final double sy = ey + (s.isEven ? -2.2 : 2.2) + (bob * (s.isEven ? 1 : -1));
-        canvas.drawCircle(Offset(sx, sy), 2.3, Paint()..color = const Color(0xFF1F2937));
-        canvas.drawCircle(Offset(sx + 0.5, sy), 1.4, accentPaint);
-      }
+    for (final ({Offset pos, Sprite? sprite, double size, double phase}) u
+        in units) {
+      _drawBlurredDustWake(
+        canvas,
+        emitterPos: u.pos - unitDir * (u.size * 0.28) + Offset(0, 5.0 * scale),
+        unitDir: unitDir,
+        scale: scale * (u.size / 54.0),
+        seed: u.phase * 0.17,
+      );
+      final double suspensionBob =
+          math.sin(_pulseTime * 9.5 + u.phase) * 0.85 * scale;
+      _drawIsometricUnitSprite(
+        canvas: canvas,
+        sprite: u.sprite,
+        center: u.pos,
+        size: u.size,
+        flipX: flipX,
+        slopeTilt: slopeTilt,
+        bobY: suspensionBob,
+        fallbackAccent: accent,
+        shadowOffset: Offset(2.0 * scale, u.size * 0.19),
+      );
     }
-
-    // 2. Lead Heavy Battle Tank in front center
-    final double tx = isRally ? 6.0 : 4.5;
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(tx - 1, 2.5), width: 22, height: 14),
-      shadowPaint,
-    );
-    // Tank tracks (top & bottom)
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(tx, -5.8), width: 17.5, height: 3.2),
-        const Radius.circular(1.4),
-      ),
-      treadPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(tx, 5.8), width: 17.5, height: 3.2),
-        const Radius.circular(1.4),
-      ),
-      treadPaint,
-    );
-    // Tank main hull
-    final RRect tankHull = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(tx, 0), width: 16.5, height: 10.0),
-      const Radius.circular(2.4),
-    );
-    canvas.drawRRect(tankHull, hullArmor);
-    canvas.drawRRect(tankHull, outlinePaint);
-    // Accent chevron stripe on hull
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset(tx - 4.0, 0), width: 2.5, height: 8.0),
-      accentPaint,
-    );
-    // Cannon barrel
-    canvas.drawLine(
-      Offset(tx + 2.0, 0),
-      Offset(tx + 14.5, 0),
-      Paint()
-        ..color = const Color(0xFFCBD5E1)
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round,
-    );
-    // Tank turret
-    canvas.drawCircle(Offset(tx + 0.5, 0), 4.4, hullDark);
-    canvas.drawCircle(Offset(tx + 0.5, 0), 4.4, outlinePaint);
-    canvas.drawCircle(Offset(tx + 0.5, 0), 2.1, accentPaint);
   }
 
-  void _drawSupplyConvoyFormation(
+  void _drawSupplyConvoyFormation3d(
     Canvas canvas, {
+    required Offset center,
+    required Offset unitDir,
+    required bool flipX,
+    required double slopeTilt,
+    required double scale,
     required Color accent,
     required bool hasLoot,
   }) {
-    final Paint shadowPaint = Paint()
-      ..color = const Color(0xFF000000).withValues(alpha: 0.35);
-    final Paint cabPaint = Paint()..color = const Color(0xFF334155);
-    final Paint bedPaint = Paint()..color = const Color(0xFF1E293B);
-    final Paint cratePaint = Paint()
-      ..color = hasLoot ? AppColors.goldBright : accent;
-    final Paint outlinePaint = Paint()
-      ..color = const Color(0xFF0A0E17)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+    final List<({Offset pos, double phase})> trucks =
+        <({Offset pos, double phase})>[
+      (pos: center + unitDir * (13.0 * scale), phase: 0.0),
+      (pos: center - unitDir * (17.0 * scale), phase: 2.1),
+    ]..sort(
+            (
+              ({Offset pos, double phase}) a,
+              ({Offset pos, double phase}) b,
+            ) =>
+                a.pos.dy.compareTo(b.pos.dy),
+          );
 
-    // 2 tandem armored cargo trucks
-    for (final double ox in const <double>[6.0, -10.5]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(ox - 1, 2.0), width: 16, height: 9.5),
-        shadowPaint,
+    for (final ({Offset pos, double phase}) tr in trucks) {
+      _drawBlurredDustWake(
+        canvas,
+        emitterPos: tr.pos - unitDir * (12.0 * scale) + Offset(0, 5.0 * scale),
+        unitDir: unitDir,
+        scale: scale * 0.88,
+        seed: tr.phase * 0.23,
       );
-      // Flatbed cargo bay
-      final RRect bed = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(ox - 2.2, 0), width: 9.5, height: 7.4),
-        const Radius.circular(1.6),
+      if (hasLoot) {
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: tr.pos + Offset(0, 3.0 * scale),
+            width: 34.0 * scale,
+            height: 18.0 * scale,
+          ),
+          Paint()
+            ..color = AppColors.goldBright.withValues(alpha: 0.24)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7.0),
+        );
+      }
+      final double bounce =
+          math.sin(_pulseTime * 8.5 + tr.phase) * 0.75 * scale;
+      _drawIsometricUnitSprite(
+        canvas: canvas,
+        sprite: game._marchConvoySprite,
+        center: tr.pos,
+        size: 48.0 * scale,
+        flipX: flipX,
+        slopeTilt: slopeTilt,
+        bobY: bounce,
+        fallbackAccent: hasLoot ? AppColors.goldBright : accent,
+        shadowOffset: Offset(2.0 * scale, 10.0 * scale),
       );
-      canvas.drawRRect(bed, bedPaint);
-      canvas.drawRRect(bed, outlinePaint);
-      // Loaded resource crates
-      canvas.drawRect(
-        Rect.fromCenter(center: Offset(ox - 2.4, 0), width: 6.4, height: 4.8),
-        cratePaint,
-      );
-      // Front armored cab
-      final RRect cab = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(ox + 4.4, 0), width: 4.6, height: 6.8),
-        const Radius.circular(1.5),
-      );
-      canvas.drawRRect(cab, cabPaint);
-      canvas.drawRRect(cab, outlinePaint);
     }
   }
 
-  void _drawReconDroneFormation(
+  void _drawReconJetFormation3d(
     Canvas canvas, {
+    required Offset center,
+    required Offset unitDir,
+    required Offset perpDir,
+    required bool flipX,
+    required double slopeTilt,
+    required double scale,
     required Color accent,
   }) {
-    // Rotating radar sweep ring
-    final double sweepR = 13.0 + 3.0 * math.sin(_pulseTime * 7.0);
-    canvas.drawCircle(
-      Offset.zero,
-      sweepR,
+    // Soft expanding cyan radar scan ring on the ground directly beneath flight path
+    final double scanPhase = (_pulseTime * 1.5) % 1.0;
+    final double scanR = (10.0 + scanPhase * 22.0) * scale;
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + Offset(12.0 * scale, 22.0 * scale),
+        width: scanR * 2.0,
+        height: scanR * 1.08,
+      ),
       Paint()
-        ..color = accent.withValues(alpha: 0.45)
+        ..color = accent.withValues(alpha: (1.0 - scanPhase) * 0.48)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
+        ..strokeWidth = 1.4,
     );
 
-    // Swept-wing stealth recon jet
-    final Path wing = Path()
-      ..moveTo(12.0, 0.0)
-      ..lineTo(-5.0, 11.5)
-      ..lineTo(-8.5, 9.0)
-      ..lineTo(-3.5, 0.0)
-      ..lineTo(-8.5, -9.0)
-      ..lineTo(-5.0, -11.5)
-      ..close();
-    canvas.drawPath(wing, Paint()..color = const Color(0xFF1E293B));
-    canvas.drawPath(
-      wing,
-      Paint()
-        ..color = accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
-    );
-    // Cockpit canopy glow
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(3.5, 0), width: 5.5, height: 2.6),
-      Paint()..color = accent,
+    // Twin translucent wingtip contrails
+    for (final double side in const <double>[-1.0, 1.0]) {
+      _drawBlurredDustWake(
+        canvas,
+        emitterPos:
+            center - unitDir * (10.0 * scale) + perpDir * (side * 9.0 * scale),
+        unitDir: unitDir,
+        scale: scale,
+        seed: side > 0 ? 0.0 : 0.45,
+        isJetContrail: true,
+        accent: accent,
+      );
+    }
+
+    // Smooth aerodynamic banking float + distant offset high-altitude shadow
+    final double airFloat = math.sin(_pulseTime * 3.8) * 2.2 * scale;
+    _drawIsometricUnitSprite(
+      canvas: canvas,
+      sprite: game._marchReconJetSprite,
+      center: center + Offset(0, -10.0 * scale),
+      size: 52.0 * scale,
+      flipX: flipX,
+      slopeTilt: slopeTilt,
+      bobY: airFloat,
+      fallbackAccent: accent,
+      shadowOffset: Offset(14.0 * scale, 30.0 * scale),
+      shadowAlpha: 0.24,
+      shadowBlur: 8.5,
     );
   }
 
   void _drawClashImpactVfx(Canvas canvas, Offset center) {
-    final double t = (_pulseTime * 3.2) % 1.0;
-    final double ringR = 10.0 + (t * 18.0);
+    final double t = (_pulseTime * 2.4) % 1.0;
+
+    // 1. Billowing dark combat smoke plumes rising from impact site
+    for (int i = 0; i < 4; i++) {
+      final double sp = (t + i * 0.25) % 1.0;
+      final Offset smokePos = center +
+          Offset(
+            math.cos(i * 1.7 + _pulseTime) * (8.0 + sp * 10.0),
+            -4.0 - sp * 26.0,
+          );
+      canvas.drawCircle(
+        smokePos,
+        7.0 + sp * 12.0,
+        Paint()
+          ..color = const Color(0xFF1F242D).withValues(alpha: (1.0 - sp) * 0.42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7.0),
+      );
+    }
+
+    // 2. Warm volumetric fireball core glow
+    final double flash = math.sin(t * math.pi);
     canvas.drawCircle(
-      center,
-      ringR,
+      center + const Offset(0, -4),
+      11.0 + flash * 9.0,
       Paint()
-        ..color = const Color(0xFFFF6B35).withValues(alpha: (1.0 - t) * 0.75)
+        ..color = const Color(0xFFFF6B2B).withValues(alpha: flash * 0.62)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0),
+    );
+    canvas.drawCircle(
+      center + const Offset(0, -4),
+      5.0 + flash * 4.5,
+      Paint()
+        ..color = const Color(0xFFFFF3B0).withValues(alpha: flash * 0.85)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0),
+    );
+
+    // 3. Expanding ground blast shockwave + flying ember sparks
+    final double ringR = 10.0 + t * 24.0;
+    canvas.drawOval(
+      Rect.fromCenter(center: center, width: ringR * 2.0, height: ringR * 1.1),
+      Paint()
+        ..color = const Color(0xFFFF8C42).withValues(alpha: (1.0 - t) * 0.72)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6,
+        ..strokeWidth = 2.0,
     );
     for (int i = 0; i < 6; i++) {
-      final double a = (i * math.pi / 3.0) + (_pulseTime * 2.5);
-      final double d = 6.0 + (t * 12.0);
+      final double a = (i * math.pi / 3.0) + (_pulseTime * 2.2);
+      final double d = 6.0 + t * 18.0;
       canvas.drawCircle(
-        center + Offset(math.cos(a) * d, math.sin(a) * d),
-        2.2 * (1.0 - t * 0.5),
-        Paint()..color = AppColors.goldBright.withValues(alpha: 1.0 - t),
+        center + Offset(math.cos(a) * d, math.sin(a) * d * 0.6 - t * 12.0),
+        1.8 * (1.0 - t * 0.5),
+        Paint()
+          ..color = AppColors.goldBright.withValues(alpha: (1.0 - t) * 0.92),
       );
     }
   }
@@ -1834,26 +2016,9 @@ class WorldMapGridComponent extends Component
     required DateTime nowUtc,
     required bool isReturning,
     required Color accent,
+    double scale = 1.0,
   }) {
-    // Small waving flagpole on top-left of formation
-    final double wave = math.sin(_pulseTime * 9.0) * 2.0;
-    final Offset poleBase = pos + const Offset(-10, -8);
-    final Offset poleTop = poleBase + const Offset(0, -14);
-    canvas.drawLine(
-      poleBase,
-      poleTop,
-      Paint()
-        ..color = AppColors.goldBright
-        ..strokeWidth = 1.4,
-    );
-    final Path flag = Path()
-      ..moveTo(poleTop.dx, poleTop.dy)
-      ..lineTo(poleTop.dx + 10.0, poleTop.dy + 2.5 + wave * 0.4)
-      ..lineTo(poleTop.dx, poleTop.dy + 6.0)
-      ..close();
-    canvas.drawPath(flag, Paint()..color = accent);
-
-    // Compact tactical nameplate with countdown timer
+    // Sleek dark-obsidian tactical nameplate with faction indicator & live timer
     final DateTime endUtc =
         isReturning ? march.returnsAtUtc : march.arrivesAtUtc;
     final int remSecs =
@@ -1866,23 +2031,18 @@ class WorldMapGridComponent extends Component
         ? timerStr
         : '${march.ownerName.trim()} · $timerStr';
 
-    final TextPainter tp = TextPainter(
-      text: TextSpan(
-        text: shortOwner,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 9.5,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      textDirection: TextDirection.rtl,
-      maxLines: 1,
-    )..layout(maxWidth: 130);
+    final TextPainter tp = _getCachedText(
+      text: shortOwner,
+      color: AppColors.textPrimary,
+      fontSize: 9.5,
+      weight: FontWeight.w800,
+    );
 
-    final double pillW = tp.width + 12.0;
+    final double dotSpace = 10.0;
+    final double pillW = tp.width + 14.0 + dotSpace;
     final double pillH = tp.height + 5.0;
     final Rect pillRect = Rect.fromCenter(
-      center: pos + const Offset(0, -28),
+      center: pos + Offset(0, -34.0 * scale),
       width: pillW,
       height: pillH,
     );
@@ -1890,19 +2050,25 @@ class WorldMapGridComponent extends Component
         RRect.fromRectAndRadius(pillRect, const Radius.circular(6.0));
     canvas.drawRRect(
       pillRRect,
-      Paint()..color = AppColors.bgNightSky.withValues(alpha: 0.84),
+      Paint()..color = const Color(0xE0080D16),
     );
     canvas.drawRRect(
       pillRRect,
       Paint()
-        ..color = accent.withValues(alpha: 0.85)
+        ..color = accent.withValues(alpha: 0.75)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0,
+    );
+    // Live tactical pulse dot on left edge
+    canvas.drawCircle(
+      Offset(pillRect.left + 7.5, pillRect.center.dy),
+      2.6,
+      Paint()..color = accent,
     );
     tp.paint(
       canvas,
       Offset(
-        pillRect.left + (pillW - tp.width) * 0.5,
+        pillRect.left + dotSpace + 5.0,
         pillRect.top + (pillH - tp.height) * 0.5,
       ),
     );

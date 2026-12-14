@@ -162,6 +162,16 @@ final class GameAssets {
   static const String mapPropMountain =
       'assets/images/world_map/prop_mountain.png';
 
+  // Realistic 3D isometric animated world-map march & city unit sprites.
+  static const String marchTank3d = 'assets/images/world_map/march_tank_3d.png';
+  static const String marchApc3d = 'assets/images/world_map/march_apc_3d.png';
+  static const String marchConvoy3d =
+      'assets/images/world_map/march_convoy_3d.png';
+  static const String marchReconJet3d =
+      'assets/images/world_map/march_recon_jet_3d.png';
+  static const String cityChopper3d =
+      'assets/images/world_map/city_chopper_3d.png';
+
   // Batch 3 Phase 4 defense structures, traps & shield.
   static const String defenseSecurityWall =
       'assets/images/defense/security_wall.png';
