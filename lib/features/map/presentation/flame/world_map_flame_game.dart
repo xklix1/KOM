@@ -4,7 +4,9 @@ import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/particles.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_colors.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
@@ -42,9 +44,13 @@ class WorldMapFlameGame extends FlameGame {
   Sprite? _mountainPropSprite;
   Sprite? _campTentSprite;
   Sprite? _marchTankSprite;
+  Sprite? _marchTankSpriteNe;
   Sprite? _marchApcSprite;
+  Sprite? _marchApcSpriteNe;
   Sprite? _marchConvoySprite;
+  Sprite? _marchConvoySpriteNe;
   Sprite? _marchReconJetSprite;
+  Sprite? _marchReconJetSpriteNe;
 
   final List<ActiveRelocationFx> _relocationFxList = <ActiveRelocationFx>[];
   RelocationCameraTrack? _cameraTrack;
@@ -79,8 +85,12 @@ class WorldMapFlameGame extends FlameGame {
 
     Future<Sprite?> loadOptionalSprite(String path) async {
       try {
-        final ui.Image image = await images.load(path);
-        return Sprite(image);
+        final ByteData data = await rootBundle.load(path);
+        final ui.Codec codec = await ui.instantiateImageCodec(
+          data.buffer.asUint8List(),
+        );
+        final ui.FrameInfo frame = await codec.getNextFrame();
+        return Sprite(frame.image);
       } on Object catch (_) {
         return null;
       }
@@ -93,9 +103,14 @@ class WorldMapFlameGame extends FlameGame {
     _mountainPropSprite = await loadOptionalSprite(GameAssets.mapPropMountain);
     _campTentSprite = await loadOptionalSprite(GameAssets.mapCampTent);
     _marchTankSprite = await loadOptionalSprite(GameAssets.marchTank3d);
+    _marchTankSpriteNe = await loadOptionalSprite(GameAssets.marchTank3dNe);
     _marchApcSprite = await loadOptionalSprite(GameAssets.marchApc3d);
+    _marchApcSpriteNe = await loadOptionalSprite(GameAssets.marchApc3dNe);
     _marchConvoySprite = await loadOptionalSprite(GameAssets.marchConvoy3d);
+    _marchConvoySpriteNe = await loadOptionalSprite(GameAssets.marchConvoy3dNe);
     _marchReconJetSprite = await loadOptionalSprite(GameAssets.marchReconJet3d);
+    _marchReconJetSpriteNe =
+        await loadOptionalSprite(GameAssets.marchReconJet3dNe);
 
     await add(WorldMapGridComponent());
   }
@@ -365,13 +380,133 @@ class WorldMapFlameGame extends FlameGame {
 class WorldMapGridComponent extends Component
     with HasGameReference<WorldMapFlameGame> {
   double _pulseTime = 0.0;
+  double _marchParticleAccum = 0.0;
+  final math.Random _rng = math.Random(77);
   final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
 
   @override
   void update(double dt) {
     super.update(dt);
-    _pulseTime += dt;
-    game._advanceRelocationAnimations(dt);
+    final double safeDt = math.min(dt, 0.05);
+    _pulseTime += safeDt;
+    game._advanceRelocationAnimations(safeDt);
+
+    _marchParticleAccum += safeDt;
+    if (_marchParticleAccum >= 0.22 &&
+        game._activeMarches.isNotEmpty &&
+        game.size.x > 0 &&
+        game.size.y > 0) {
+      _marchParticleAccum = 0.0;
+      _emitFlameMarchParticles();
+    }
+  }
+
+  void _emitFlameMarchParticles() {
+    final DateTime nowUtc = game._serverNowUtc;
+    final double w = game.size.x;
+    final double h = game.size.y;
+    final double scale = game._zoom.clamp(0.72, 1.32);
+
+    for (final WorldMarch march in game._activeMarches) {
+      if (!march.isActive || march.isGathering || march.isCamping) {
+        continue;
+      }
+      final bool isReturning = march.status == 'returning';
+      final Offset originPx = game.tileCenterToScreen(
+        march.origin.x.toDouble(),
+        march.origin.y.toDouble(),
+        viewportWidth: w,
+        viewportHeight: h,
+      );
+      final Offset targetPx = game.tileCenterToScreen(
+        march.target.x.toDouble(),
+        march.target.y.toDouble(),
+        viewportWidth: w,
+        viewportHeight: h,
+      );
+      final Offset fromPx = isReturning ? targetPx : originPx;
+      final Offset toPx = isReturning ? originPx : targetPx;
+      final Offset delta = toPx - fromPx;
+      final double dist = delta.distance;
+      final Offset unitDir =
+          dist > 0.001 ? delta / dist : const Offset(1.0, 0.45);
+      final double progress = march.progressAt(nowUtc);
+      final Offset pos = Offset.lerp(fromPx, toPx, progress) ?? fromPx;
+
+      if (pos.dx < -80 || pos.dx > w + 80 || pos.dy < -80 || pos.dy > h + 80) {
+        continue;
+      }
+
+      // 1. Physics dust / jet contrail particle behind moving march
+      final bool isSpy = march.marchType == MarchType.spy;
+      final Offset emitter = pos - unitDir * (16.0 * scale);
+      game.add(
+        ParticleSystemComponent(
+          position: Vector2(emitter.dx, emitter.dy),
+          particle: AcceleratedParticle(
+            lifespan: isSpy ? 0.65 : 0.85,
+            speed: Vector2(
+              -unitDir.dx * 22.0 + (_rng.nextDouble() - 0.5) * 8.0,
+              -unitDir.dy * 22.0 - (isSpy ? 0.0 : 5.0),
+            ),
+            acceleration: Vector2(0, isSpy ? 0.0 : -6.0),
+            child: ComputedParticle(
+              renderer: (Canvas c, Particle p) {
+                final double a =
+                    math.sin(p.progress * math.pi) * (isSpy ? 0.34 : 0.24);
+                final double r =
+                    (isSpy ? 2.5 + p.progress * 4.0 : 4.0 + p.progress * 7.5) *
+                        scale;
+                c.drawCircle(
+                  Offset.zero,
+                  r,
+                  Paint()
+                    ..color = (isSpy
+                            ? const Color(0xFFE2E8F0)
+                            : const Color(0xFFCBBBA0))
+                        .withValues(alpha: a)
+                    ..maskFilter = MaskFilter.blur(
+                      BlurStyle.normal,
+                      isSpy ? 3.5 : 5.5,
+                    ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // 2. Artillery tracer shell + explosion sparks when attack/rally engages target
+      if (!isReturning &&
+          progress >= 0.85 &&
+          (march.marchType == MarchType.attack ||
+              march.marchType == MarchType.rally)) {
+        final Offset shellDelta = toPx - pos;
+        game.add(
+          ParticleSystemComponent(
+            position: Vector2(pos.dx, pos.dy - 6.0 * scale),
+            particle: AcceleratedParticle(
+              lifespan: 0.32,
+              speed: Vector2(shellDelta.dx * 3.1, shellDelta.dy * 3.1 - 35.0),
+              acceleration: Vector2(0, 140.0),
+              child: ComputedParticle(
+                renderer: (Canvas c, Particle p) {
+                  c.drawCircle(
+                    Offset.zero,
+                    2.6 * scale,
+                    Paint()
+                      ..color = const Color(0xFFFFE082)
+                          .withValues(alpha: (1.0 - p.progress) * 0.95)
+                      ..maskFilter =
+                          const MaskFilter.blur(BlurStyle.normal, 2.5),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -1698,16 +1833,23 @@ class WorldMapGridComponent extends Component
   void _drawIsometricUnitSprite({
     required Canvas canvas,
     required Sprite? sprite,
+    Sprite? neSprite,
     required Offset center,
     required double size,
     required bool flipX,
     required double slopeTilt,
     required double bobY,
     required Color fallbackAccent,
+    double dirY = 0.5,
     Offset shadowOffset = const Offset(2.0, 9.0),
     double shadowAlpha = 0.42,
     double shadowBlur = 5.5,
   }) {
+    final Sprite? activeSprite =
+        (dirY < -0.05 && neSprite != null) ? neSprite : sprite;
+    final double effectiveTilt =
+        (dirY < -0.05 && neSprite != null) ? 0.0 : slopeTilt;
+
     // 1. Soft Gaussian-blurred isometric contact shadow on terrain
     canvas.drawOval(
       Rect.fromCenter(
@@ -1720,16 +1862,16 @@ class WorldMapGridComponent extends Component
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowBlur),
     );
 
-    if (sprite != null) {
+    if (activeSprite != null) {
       canvas.save();
       canvas.translate(center.dx, center.dy + bobY);
       if (flipX) {
         canvas.scale(-1.0, 1.0);
       }
-      if (slopeTilt.abs() > 0.005) {
-        canvas.rotate(slopeTilt);
+      if (effectiveTilt.abs() > 0.005) {
+        canvas.rotate(effectiveTilt);
       }
-      sprite.render(
+      activeSprite.render(
         canvas,
         position: Vector2(-size * 0.5, -size * 0.5),
         size: Vector2(size, size),
@@ -1771,12 +1913,25 @@ class WorldMapGridComponent extends Component
     required Color accent,
     required bool isRally,
   }) {
-    final List<({Offset pos, Sprite? sprite, double size, double phase})>
-        units = <({Offset pos, Sprite? sprite, double size, double phase})>[
+    final List<
+        ({
+          Offset pos,
+          Sprite? sprite,
+          Sprite? neSprite,
+          double size,
+          double phase,
+        })> units = <({
+      Offset pos,
+      Sprite? sprite,
+      Sprite? neSprite,
+      double size,
+      double phase,
+    })>[
       // Lead 3D Main Battle Tank
       (
         pos: center + unitDir * (14.0 * scale),
         sprite: game._marchTankSprite,
+        neSprite: game._marchTankSpriteNe,
         size: (isRally ? 60.0 : 54.0) * scale,
         phase: 0.0,
       ),
@@ -1784,6 +1939,7 @@ class WorldMapGridComponent extends Component
       (
         pos: center - unitDir * (15.0 * scale) + perpDir * (16.0 * scale),
         sprite: game._marchApcSprite,
+        neSprite: game._marchApcSpriteNe,
         size: 42.0 * scale,
         phase: 1.4,
       ),
@@ -1791,6 +1947,7 @@ class WorldMapGridComponent extends Component
       (
         pos: center - unitDir * (15.0 * scale) - perpDir * (16.0 * scale),
         sprite: game._marchApcSprite,
+        neSprite: game._marchApcSpriteNe,
         size: 42.0 * scale,
         phase: 2.8,
       ),
@@ -1799,6 +1956,7 @@ class WorldMapGridComponent extends Component
         (
           pos: center - unitDir * (30.0 * scale),
           sprite: game._marchApcSprite,
+          neSprite: game._marchApcSpriteNe,
           size: 44.0 * scale,
           phase: 4.1,
         ),
@@ -1807,14 +1965,31 @@ class WorldMapGridComponent extends Component
     // Depth-sort back-to-front by screen Y so foreground units overlap naturally
     units.sort(
       (
-        ({Offset pos, Sprite? sprite, double size, double phase}) a,
-        ({Offset pos, Sprite? sprite, double size, double phase}) b,
+        ({
+          Offset pos,
+          Sprite? sprite,
+          Sprite? neSprite,
+          double size,
+          double phase,
+        }) a,
+        ({
+          Offset pos,
+          Sprite? sprite,
+          Sprite? neSprite,
+          double size,
+          double phase,
+        }) b,
       ) =>
           a.pos.dy.compareTo(b.pos.dy),
     );
 
-    for (final ({Offset pos, Sprite? sprite, double size, double phase}) u
-        in units) {
+    for (final ({
+          Offset pos,
+          Sprite? sprite,
+          Sprite? neSprite,
+          double size,
+          double phase,
+        }) u in units) {
       _drawBlurredDustWake(
         canvas,
         emitterPos: u.pos - unitDir * (u.size * 0.28) + Offset(0, 5.0 * scale),
@@ -1827,10 +2002,12 @@ class WorldMapGridComponent extends Component
       _drawIsometricUnitSprite(
         canvas: canvas,
         sprite: u.sprite,
+        neSprite: u.neSprite,
         center: u.pos,
         size: u.size,
         flipX: flipX,
         slopeTilt: slopeTilt,
+        dirY: unitDir.dy,
         bobY: suspensionBob,
         fallbackAccent: accent,
         shadowOffset: Offset(2.0 * scale, u.size * 0.19),
@@ -1885,10 +2062,12 @@ class WorldMapGridComponent extends Component
       _drawIsometricUnitSprite(
         canvas: canvas,
         sprite: game._marchConvoySprite,
+        neSprite: game._marchConvoySpriteNe,
         center: tr.pos,
         size: 48.0 * scale,
         flipX: flipX,
         slopeTilt: slopeTilt,
+        dirY: unitDir.dy,
         bobY: bounce,
         fallbackAccent: hasLoot ? AppColors.goldBright : accent,
         shadowOffset: Offset(2.0 * scale, 10.0 * scale),
@@ -1940,10 +2119,12 @@ class WorldMapGridComponent extends Component
     _drawIsometricUnitSprite(
       canvas: canvas,
       sprite: game._marchReconJetSprite,
+      neSprite: game._marchReconJetSpriteNe,
       center: center + Offset(0, -10.0 * scale),
       size: 52.0 * scale,
       flipX: flipX,
       slopeTilt: slopeTilt,
+      dirY: unitDir.dy,
       bobY: airFloat,
       fallbackAccent: accent,
       shadowOffset: Offset(14.0 * scale, 30.0 * scale),

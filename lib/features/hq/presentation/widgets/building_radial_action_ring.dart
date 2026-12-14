@@ -186,6 +186,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
       _RadialButtonItem(
         buttonKey: const Key('radial_action_details'),
         icon: LucideIcons.info,
+        assetPath: GameAssets.btnDetails,
+        fallbackAssetPath: GameAssets.hudDockGoals,
         label: isArabic ? 'تفاصيل' : 'Details',
         accentColor: AppColors.goldBright,
         onTap: () {
@@ -215,6 +217,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
       _RadialButtonItem(
         buttonKey: const Key('radial_action_enter'),
         icon: enterSpec.icon,
+        assetPath: enterSpec.assetPath,
+        fallbackAssetPath: enterSpec.fallbackAssetPath,
         label: isArabic ? enterSpec.labelAr : enterSpec.labelEn,
         accentColor: def.accentColor,
         onTap: () {
@@ -289,6 +293,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
         _RadialButtonItem(
           buttonKey: const Key('radial_action_collect'),
           icon: LucideIcons.coins,
+          assetPath: GameAssets.btnCollect,
+          fallbackAssetPath: GameAssets.hudCash,
           label: isArabic ? 'تحصيل' : 'Collect',
           accentColor: AppColors.goldBright,
           onTap: () {
@@ -301,6 +307,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
       _RadialButtonItem(
         buttonKey: const Key('radial_action_upgrade'),
         icon: LucideIcons.chevronsUp,
+        assetPath: GameAssets.btnUpgrade,
+        fallbackAssetPath: GameAssets.medalBuilder,
         label: isArabic ? 'تطوير' : 'Upgrade',
         accentColor: AppColors.goldBright,
         onTap: () {
@@ -442,6 +450,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'تجنيد',
           labelEn: 'Recruit',
           icon: LucideIcons.shield,
+          assetPath: GameAssets.btnRecruit,
+          fallbackAssetPath: GameAssets.hudDockForces,
           routePath: '/recruit/infantry',
         );
       case 'snipers_barracks':
@@ -450,6 +460,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'تجنيد',
           labelEn: 'Recruit',
           icon: LucideIcons.crosshair,
+          assetPath: GameAssets.btnRecruit,
+          fallbackAssetPath: GameAssets.hudDockForces,
           routePath: '/recruit/snipers',
         );
       case 'war_machines_barracks':
@@ -458,6 +470,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'تجنيد',
           labelEn: 'Recruit',
           icon: LucideIcons.radar,
+          assetPath: GameAssets.btnRecruit,
+          fallbackAssetPath: GameAssets.hudDockForces,
           routePath: '/recruit/war_machines',
         );
       case 'cargo_barracks':
@@ -465,6 +479,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'تجنيد',
           labelEn: 'Recruit',
           icon: LucideIcons.truck,
+          assetPath: GameAssets.btnRecruit,
+          fallbackAssetPath: GameAssets.hudDockForces,
           routePath: '/recruit/cargo',
         );
       case 'research_center':
@@ -472,6 +488,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'الأبحاث',
           labelEn: 'Research',
           icon: LucideIcons.cpu,
+          assetPath: GameAssets.btnResearch,
+          fallbackAssetPath: GameAssets.buildingResearchCenter,
           routePath: '/research-hub',
         );
       case 'hospital':
@@ -479,6 +497,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'علاج الجرحى',
           labelEn: 'Hospital',
           icon: LucideIcons.heartPulse,
+          assetPath: GameAssets.btnHeal,
+          fallbackAssetPath: GameAssets.buildingHospital,
           routePath: '/combat',
         );
       case 'alliance_hq':
@@ -486,6 +506,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'الحلف',
           labelEn: 'Alliance',
           icon: LucideIcons.shield,
+          assetPath: GameAssets.btnAlliance,
+          fallbackAssetPath: GameAssets.hudDockAlliance,
           routePath: '/alliance',
         );
       case 'gear_workshop':
@@ -493,6 +515,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'العتاد',
           labelEn: 'Gear',
           icon: LucideIcons.wrench,
+          assetPath: GameAssets.btnGear,
+          fallbackAssetPath: GameAssets.hudDockGear,
           routePath: '/profile-gear',
         );
       case 'hr_office':
@@ -500,6 +524,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'تجنيد الأبطال',
           labelEn: 'Recruit Heroes',
           icon: LucideIcons.sparkles,
+          assetPath: GameAssets.btnHeroes,
+          fallbackAssetPath: GameAssets.hudCommanderPortrait,
           routePath: '/heroes/recruit',
         );
       case 'corporate_bank':
@@ -507,6 +533,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'البنك',
           labelEn: 'Bank',
           icon: LucideIcons.landmark,
+          assetPath: GameAssets.btnBank,
+          fallbackAssetPath: GameAssets.hudDockBank,
           routePath: '/bank',
         );
       case 'storage':
@@ -514,6 +542,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'الخزينة',
           labelEn: 'Vault',
           icon: LucideIcons.vault,
+          assetPath: GameAssets.btnBank,
+          fallbackAssetPath: GameAssets.hudDockBank,
           actionType: _RadialEnterActionType.exchangeVault,
         );
       case 'farm':
@@ -521,6 +551,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'المزرعة',
           labelEn: 'Farm Hub',
           icon: LucideIcons.sprout,
+          assetPath: GameAssets.btnProjects,
+          fallbackAssetPath: GameAssets.buildingFarm,
           routePath: '/farm-hub',
         );
       case 'airport':
@@ -528,6 +560,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'المطار',
           labelEn: 'Airport',
           icon: LucideIcons.plane,
+          assetPath: GameAssets.btnProjects,
+          fallbackAssetPath: GameAssets.buildingAirport,
           routePath: '/airport-hub',
         );
       case 'space_station':
@@ -535,6 +569,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'الفضاء',
           labelEn: 'Space Hub',
           icon: LucideIcons.rocket,
+          assetPath: GameAssets.btnProjects,
+          fallbackAssetPath: GameAssets.buildingSpaceStation,
           routePath: '/space-hub',
         );
       case 'parent_hq':
@@ -542,6 +578,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'المشاريع',
           labelEn: 'Projects',
           icon: LucideIcons.briefcase,
+          assetPath: GameAssets.btnProjects,
+          fallbackAssetPath: GameAssets.hudDockProjects,
           actionType: _RadialEnterActionType.projectsSheet,
         );
       default:
@@ -550,6 +588,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
             labelAr: 'الإمداد',
             labelEn: 'Trade Hub',
             icon: LucideIcons.globe,
+            assetPath: GameAssets.btnProjects,
+            fallbackAssetPath: GameAssets.hudDockProjects,
             routePath: '/trade-hub',
           );
         }
@@ -557,6 +597,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
           labelAr: 'إدارة المبنى',
           labelEn: 'Operate',
           icon: LucideIcons.slidersHorizontal,
+          assetPath: GameAssets.btnProjects,
+          fallbackAssetPath: GameAssets.hudDockProjects,
           actionType: _RadialEnterActionType.operatingTab,
         );
     }
@@ -604,6 +646,8 @@ class _RadialActionSpec {
     required this.labelAr,
     required this.labelEn,
     required this.icon,
+    this.assetPath,
+    this.fallbackAssetPath,
     this.routePath,
     this.actionType = _RadialEnterActionType.route,
   });
@@ -611,6 +655,8 @@ class _RadialActionSpec {
   final String labelAr;
   final String labelEn;
   final IconData icon;
+  final String? assetPath;
+  final String? fallbackAssetPath;
   final String? routePath;
   final _RadialEnterActionType actionType;
 }

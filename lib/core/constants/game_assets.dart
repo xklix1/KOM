@@ -172,6 +172,50 @@ final class GameAssets {
       'assets/images/world_map/march_recon_jet_3d.png';
   static const String cityChopper3d =
       'assets/images/world_map/city_chopper_3d.png';
+  static const String marchTank3dNe =
+      'assets/images/world_map/march_tank_3d_ne.png';
+  static const String marchApc3dNe =
+      'assets/images/world_map/march_apc_3d_ne.png';
+  static const String marchConvoy3dNe =
+      'assets/images/world_map/march_convoy_3d_ne.png';
+  static const String marchReconJet3dNe =
+      'assets/images/world_map/march_recon_jet_3d_ne.png';
+  static const String cityChopper3dNe =
+      'assets/images/world_map/city_chopper_3d_ne.png';
+  static const String cityChopperRotorBlur =
+      'assets/images/world_map/city_chopper_rotor_blur.png';
+
+  // Illustrated UI Action Medallion Icons (see UI_AND_FLAME_ASSETS_SPEC.md).
+  static const String btnDetails = 'assets/images/ui_actions/btn_details.png';
+  static const String btnUpgrade = 'assets/images/ui_actions/btn_upgrade.png';
+  static const String btnRecruit = 'assets/images/ui_actions/btn_recruit.png';
+  static const String btnAlliance = 'assets/images/ui_actions/btn_alliance.png';
+  static const String btnProjects = 'assets/images/ui_actions/btn_projects.png';
+  static const String btnResearch = 'assets/images/ui_actions/btn_research.png';
+  static const String btnHeal = 'assets/images/ui_actions/btn_heal.png';
+  static const String btnCollect = 'assets/images/ui_actions/btn_collect.png';
+  static const String btnBank = 'assets/images/ui_actions/btn_bank.png';
+  static const String btnHeroes = 'assets/images/ui_actions/btn_heroes.png';
+  static const String btnGear = 'assets/images/ui_actions/btn_gear.png';
+  static const String btnEnterCity =
+      'assets/images/ui_actions/btn_enter_city.png';
+  static const String btnPeaceShield =
+      'assets/images/ui_actions/btn_peace_shield.png';
+  static const String btnCityBoosts =
+      'assets/images/ui_actions/btn_city_boosts.png';
+  static const String btnAttack = 'assets/images/ui_actions/btn_attack.png';
+  static const String btnRally = 'assets/images/ui_actions/btn_rally.png';
+  static const String btnSpy = 'assets/images/ui_actions/btn_spy.png';
+  static const String btnGather = 'assets/images/ui_actions/btn_gather.png';
+  static const String btnRelocate = 'assets/images/ui_actions/btn_relocate.png';
+  static const String btnCamp = 'assets/images/ui_actions/btn_camp.png';
+  static const String btnReinforce =
+      'assets/images/ui_actions/btn_reinforce.png';
+  static const String btnRecall = 'assets/images/ui_actions/btn_recall.png';
+  static const String btnContinentMap =
+      'assets/images/ui_actions/btn_continent_map.png';
+  static const String btnRoyalCapital =
+      'assets/images/ui_actions/btn_royal_capital.png';
 
   // Events Center & Conquerors Speedup illustrated assets (see EVENTS_ASSETS_SPEC.md).
   static const String eventBannerConstruction =

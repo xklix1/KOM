@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
@@ -27,6 +28,8 @@ class _RadialActionItem {
     required this.icon,
     required this.onTap,
     this.buttonKey,
+    this.assetPath,
+    this.fallbackAssetPath,
     this.accentColor = AppColors.goldBright,
     this.enabled = true,
   });
@@ -34,6 +37,8 @@ class _RadialActionItem {
   final Key? buttonKey;
   final String label;
   final IconData icon;
+  final String? assetPath;
+  final String? fallbackAssetPath;
   final Color accentColor;
   final bool enabled;
   final VoidCallback onTap;
@@ -469,6 +474,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           ? (isArabic ? 'الشرح' : 'Info')
           : (isArabic ? 'تفاصيل' : 'Details'),
       icon: tile.tileType.isMine ? LucideIcons.info : LucideIcons.idCard,
+      assetPath: GameAssets.btnDetails,
+      fallbackAssetPath: GameAssets.hudDockGoals,
       onTap: () {
         widget.onDismiss();
         widget.onOpenDetails();
@@ -481,6 +488,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_radial_enter_city'),
           label: isArabic ? 'دخول المدينة' : 'Enter City',
           icon: LucideIcons.building2,
+          assetPath: GameAssets.btnEnterCity,
+          fallbackAssetPath: GameAssets.buildingParentHq,
           accentColor: AppColors.neonTechAccent,
           onTap: () {
             widget.onDismiss();
@@ -491,6 +500,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_radial_shield'),
           label: isArabic ? 'درع السلام' : 'Peace Shield',
           icon: LucideIcons.shieldCheck,
+          assetPath: GameAssets.btnPeaceShield,
+          fallbackAssetPath: GameAssets.defensePeaceShield,
           accentColor: AppColors.statusInfo,
           onTap: () {
             widget.onDismiss();
@@ -501,6 +512,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_radial_boosts'),
           label: isArabic ? 'تعزيزات القلعة' : 'City Boosts',
           icon: LucideIcons.sparkles,
+          assetPath: GameAssets.btnCityBoosts,
+          fallbackAssetPath: GameAssets.hudDockBag,
           accentColor: AppColors.goldBright,
           onTap: () {
             widget.onDismiss();
@@ -517,6 +530,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_radial_ally_support'),
           label: isArabic ? 'دعم الحليف' : 'Reinforce',
           icon: LucideIcons.handshake,
+          assetPath: GameAssets.btnReinforce,
+          fallbackAssetPath: GameAssets.hudDockAlliance,
           accentColor: AppColors.statusSuccess,
           onTap: () {
             widget.onDismiss();
@@ -534,6 +549,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_attack'),
           label: isArabic ? 'هجوم' : 'Attack',
           icon: LucideIcons.swords,
+          assetPath: GameAssets.btnAttack,
+          fallbackAssetPath: GameAssets.gearWarWeapon,
           accentColor: AppColors.statusDanger,
           enabled: !shielded,
           onTap: () => _launchMarch(
@@ -547,6 +564,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_rally'),
           label: isArabic ? 'هجوم الحشد' : 'Rally',
           icon: LucideIcons.users,
+          assetPath: GameAssets.btnRally,
+          fallbackAssetPath: GameAssets.gearWarBanner,
           accentColor: const Color(0xFFFF8C42),
           enabled: !shielded,
           onTap: () => _launchMarch(
@@ -560,6 +579,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_spy'),
           label: isArabic ? 'تجسس' : 'Spy',
           icon: LucideIcons.telescope,
+          assetPath: GameAssets.btnSpy,
+          fallbackAssetPath: GameAssets.hudMapRadar,
           accentColor: AppColors.neonTechAccent,
           enabled: !shielded,
           onTap: () => _launchMarch(
@@ -580,6 +601,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
             buttonKey: const Key('tile_action_recall'),
             label: isArabic ? 'سحب المسيرة' : 'Recall',
             icon: LucideIcons.undo2,
+            assetPath: GameAssets.btnRecall,
+            fallbackAssetPath: GameAssets.btnSpeedupItems,
             accentColor: AppColors.goldBright,
             enabled: !combatState.isMutating,
             onTap: () async {
@@ -599,6 +622,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
             buttonKey: const Key('tile_action_raid_node'),
             label: isArabic ? 'هجوم' : 'Raid',
             icon: LucideIcons.swords,
+            assetPath: GameAssets.btnAttack,
+            fallbackAssetPath: GameAssets.gearWarWeapon,
             accentColor: AppColors.statusDanger,
             onTap: () => _launchMarch(
               context,
@@ -611,6 +636,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
             buttonKey: const Key('tile_action_spy'),
             label: isArabic ? 'تجسس' : 'Scout',
             icon: LucideIcons.telescope,
+            assetPath: GameAssets.btnSpy,
+            fallbackAssetPath: GameAssets.hudMapRadar,
             accentColor: AppColors.neonTechAccent,
             onTap: () => _launchMarch(
               context,
@@ -627,6 +654,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_gather'),
           label: isArabic ? 'الجمع' : 'Gather',
           icon: LucideIcons.pickaxe,
+          assetPath: GameAssets.btnGather,
+          fallbackAssetPath: GameAssets.marchConvoy3d,
           accentColor: AppColors.statusSuccess,
           onTap: () => _launchMarch(
             context,
@@ -649,6 +678,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_attack_rebel'),
           label: isArabic ? 'هجوم' : 'Attack',
           icon: LucideIcons.swords,
+          assetPath: GameAssets.btnAttack,
+          fallbackAssetPath: GameAssets.gearWarWeapon,
           accentColor: AppColors.statusDanger,
           enabled: canAttack,
           onTap: () => _launchMarch(
@@ -663,6 +694,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_rally'),
           label: isArabic ? 'حشد' : 'Rally',
           icon: LucideIcons.users,
+          assetPath: GameAssets.btnRally,
+          fallbackAssetPath: GameAssets.gearWarBanner,
           accentColor: const Color(0xFFFF8C42),
           enabled: canAttack,
           onTap: () => _launchMarch(
@@ -685,6 +718,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
             buttonKey: const Key('tile_action_recall_camp'),
             label: isArabic ? 'سحب المعسكر' : 'Recall Camp',
             icon: LucideIcons.undo2,
+            assetPath: GameAssets.btnRecall,
+            fallbackAssetPath: GameAssets.btnSpeedupItems,
             accentColor: AppColors.goldBright,
             enabled: !combatState.isMutating && marchId != null,
             onTap: () async {
@@ -710,6 +745,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_attack'),
           label: isArabic ? 'هجوم' : 'Attack',
           icon: LucideIcons.swords,
+          assetPath: GameAssets.btnAttack,
+          fallbackAssetPath: GameAssets.gearWarWeapon,
           accentColor: AppColors.statusDanger,
           onTap: () => _launchMarch(
             context,
@@ -722,6 +759,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_spy'),
           label: isArabic ? 'تجسس' : 'Scout',
           icon: LucideIcons.telescope,
+          assetPath: GameAssets.btnSpy,
+          fallbackAssetPath: GameAssets.hudMapRadar,
           accentColor: AppColors.neonTechAccent,
           onTap: () => _launchMarch(
             context,
@@ -742,6 +781,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_attack'),
           label: isArabic ? 'هجوم' : 'Attack',
           icon: LucideIcons.swords,
+          assetPath: GameAssets.btnAttack,
+          fallbackAssetPath: GameAssets.gearWarWeapon,
           accentColor: AppColors.statusDanger,
           onTap: () => _launchMarch(
             context,
@@ -754,6 +795,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_rally'),
           label: isArabic ? 'حشد' : 'Rally',
           icon: LucideIcons.users,
+          assetPath: GameAssets.btnRally,
+          fallbackAssetPath: GameAssets.gearWarBanner,
           accentColor: const Color(0xFFFF8C42),
           onTap: () => _launchMarch(
             context,
@@ -766,6 +809,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           buttonKey: const Key('tile_action_spy'),
           label: isArabic ? 'تجسس' : 'Spy',
           icon: LucideIcons.telescope,
+          assetPath: GameAssets.btnSpy,
+          fallbackAssetPath: GameAssets.hudMapRadar,
           accentColor: AppColors.neonTechAccent,
           onTap: () => _launchMarch(
             context,
@@ -788,6 +833,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
         buttonKey: const Key('tile_action_relocate_city'),
         label: isArabic ? 'نقل المدينة' : 'Relocate',
         icon: LucideIcons.mapPin,
+        assetPath: GameAssets.btnRelocate,
+        fallbackAssetPath: 'assets/images/bag/city_relocate.png',
         accentColor: AppColors.goldBright,
         enabled: !mapState.isLoadingViewport,
         onTap: () => _handleRelocate(
@@ -803,6 +850,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
         buttonKey: const Key('tile_action_camp'),
         label: isArabic ? 'معسكر' : 'Camp',
         icon: LucideIcons.tent,
+        assetPath: GameAssets.btnCamp,
+        fallbackAssetPath: GameAssets.mapCampTent,
         accentColor: const Color(0xFF10B981),
         onTap: () => _launchMarch(
           context,
@@ -973,11 +1022,34 @@ class _ConquerorsRadialMedallion extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(
-                action.icon,
-                size: 24,
-                color: iconColor,
-              ),
+              child: action.assetPath != null
+                  ? Padding(
+                      padding: const EdgeInsets.all(9),
+                      child: Image.asset(
+                        action.assetPath!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (
+                          BuildContext _,
+                          Object _,
+                          StackTrace? _,
+                        ) =>
+                            action.fallbackAssetPath != null
+                                ? Image.asset(
+                                    action.fallbackAssetPath!,
+                                    fit: BoxFit.contain,
+                                  )
+                                : Icon(
+                                    action.icon,
+                                    size: 24,
+                                    color: iconColor,
+                                  ),
+                      ),
+                    )
+                  : Icon(
+                      action.icon,
+                      size: 24,
+                      color: iconColor,
+                    ),
             ),
             const SizedBox(height: 4),
             Container(

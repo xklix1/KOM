@@ -313,7 +313,8 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                 _HudCircleButton(
                   key: const Key('map_minimap_button'),
                   icon: LucideIcons.globe,
-                  assetPath: GameAssets.hudWorldMapBtn,
+                  assetPath: GameAssets.btnContinentMap,
+                  fallbackAssetPath: GameAssets.hudWorldMapBtn,
                   tooltip: isArabic ? 'خريطة العالم' : 'World Map',
                   onTap: widget.onMiniMapTap!,
                 ),
@@ -322,6 +323,8 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
               _HudCircleButton(
                 key: const Key('map_jump_exchange_button'),
                 icon: LucideIcons.crown,
+                assetPath: GameAssets.btnRoyalCapital,
+                fallbackAssetPath: GameAssets.medalFounder,
                 tooltip: isArabic ? 'العاصمة الملكية' : 'Royal Capital',
                 accentColor: AppColors.goldBright,
                 onTap: widget.onJumpToExchangeTap,
@@ -673,12 +676,14 @@ class _HudCircleButton extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.assetPath,
+    this.fallbackAssetPath,
     this.accentColor = AppColors.goldBright,
     super.key,
   });
 
   final IconData icon;
   final String? assetPath;
+  final String? fallbackAssetPath;
   final String tooltip;
   final VoidCallback onTap;
   final Color accentColor;
@@ -720,11 +725,17 @@ class _HudCircleButton extends StatelessWidget {
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.medium,
                           errorBuilder:
-                              (BuildContext _, Object _, StackTrace? _) => Icon(
-                            icon,
-                            size: 16,
-                            color: accentColor,
-                          ),
+                              (BuildContext _, Object _, StackTrace? _) =>
+                                  fallbackAssetPath != null
+                                      ? Image.asset(
+                                          fallbackAssetPath!,
+                                          fit: BoxFit.contain,
+                                        )
+                                      : Icon(
+                                          icon,
+                                          size: 16,
+                                          color: accentColor,
+                                        ),
                         ),
                       )
                     : Icon(icon, size: 16, color: accentColor),

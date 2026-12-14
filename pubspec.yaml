@@ -90,6 +90,7 @@ flutter:
     - assets/images/bag/
     - assets/images/crystals/
     - assets/images/events/
+    - assets/images/ui_actions/
     - assets/audio/
 
 flutter_launcher_icons:
