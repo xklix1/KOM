@@ -5,6 +5,7 @@ import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/map/application/capital_controller.dart';
 import 'package:kom/features/map/domain/capital_models.dart';
+import 'package:kom/features/map/presentation/widgets/conquest_event_sheet.dart';
 import 'package:kom/features/map/presentation/royal_positions_screen.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -119,7 +120,10 @@ class RoyalCapitalRadialOverlay extends ConsumerWidget {
                 Positioned(
                   bottom: 12,
                   child: GestureDetector(
-                    onTap: () {},
+                    onTap: () {
+                      onDismiss();
+                      ConquestEventSheet.show(context, isArabic: isArabic);
+                    },
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
@@ -10,6 +11,9 @@ import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/events/application/events_controller.dart';
 import 'package:kom/features/events/domain/events_catalog.dart';
 import 'package:kom/features/events/domain/events_models.dart';
+import 'package:kom/features/map/application/world_map_controller.dart';
+import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:kom/features/map/presentation/widgets/conquest_event_sheet.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -124,6 +128,41 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
               ),
         ),
         actions: <Widget>[
+          TextButton.icon(
+            key: const Key('events_conquest_hub_btn'),
+            onPressed: () {
+              unawaited(
+                ConquestEventSheet.show(
+                  context,
+                  isArabic: isArabic,
+                  onJumpToCoord: (MapCoord coord) {
+                    unawaited(
+                      ref
+                          .read(worldMapControllerProvider.notifier)
+                          .jumpToCoord(coord, selectTile: true),
+                    );
+                    if (context.canPop()) {
+                      context.pop();
+                    }
+                    context.push('/world-map');
+                  },
+                ),
+              );
+            },
+            icon: const Icon(
+              LucideIcons.crown,
+              color: AppColors.goldBright,
+              size: 16,
+            ),
+            label: Text(
+              isArabic ? 'حرب العاصمة' : 'Conquest',
+              style: const TextStyle(
+                color: AppColors.goldBright,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
           IconButton(
             tooltip: isArabic ? 'تحديث' : 'Refresh',
             onPressed: state.isLoading

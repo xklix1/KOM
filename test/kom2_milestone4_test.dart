@@ -914,6 +914,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 120));
 
+        // Confirm bulk XP book dialog cleanly on 360x640 viewport.
+        expect(find.byKey(const Key('hero_bulk_xp_dialog')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hero_bulk_xp_confirm_btn')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
         // 3 Hero Skills are inspectable directly in HeroDetailSheet.
         final Finder skill0 = find.byKey(const Key('hero_skill_node_0'));
         await tester.ensureVisible(skill0);

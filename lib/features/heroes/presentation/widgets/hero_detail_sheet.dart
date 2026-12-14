@@ -8,6 +8,7 @@ import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/heroes/application/hero_controller.dart';
 import 'package:kom/features/heroes/domain/hero_catalog.dart';
 import 'package:kom/features/heroes/domain/hero_models.dart';
+import 'package:kom/features/heroes/presentation/widgets/hero_bulk_xp_dialog.dart';
 import 'package:kom/features/heroes/presentation/widgets/hero_living_stage.dart';
 import 'package:kom/features/heroes/presentation/widgets/hero_portrait_avatar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -386,16 +387,37 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                                                     heroState.xpBooksSmall >
                                                         0 &&
                                                     !heroState.isMutating
-                                                ? () => ref
-                                                    .read(
-                                                      heroControllerProvider
-                                                          .notifier,
-                                                    )
-                                                    .grantHeroXp(
-                                                      heroKey: hero.heroKey,
+                                                ? () async {
+                                                    final int? qty =
+                                                        await HeroBulkXpDialog
+                                                            .show(
+                                                      context,
+                                                      heroName: isArabic
+                                                          ? def.nameAr
+                                                          : def.nameEn,
                                                       bookItemKey:
                                                           'hero_xp_book_small',
-                                                    )
+                                                      ownedQuantity: heroState
+                                                          .xpBooksSmall,
+                                                      isArabic: isArabic,
+                                                    );
+                                                    if (qty != null &&
+                                                        qty > 0 &&
+                                                        context.mounted) {
+                                                      await ref
+                                                          .read(
+                                                            heroControllerProvider
+                                                                .notifier,
+                                                          )
+                                                          .grantHeroXp(
+                                                            heroKey:
+                                                                hero.heroKey,
+                                                            bookItemKey:
+                                                                'hero_xp_book_small',
+                                                            quantity: qty,
+                                                          );
+                                                    }
+                                                  }
                                                 : null,
                                           ),
                                         ),
@@ -414,16 +436,37 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                                                     heroState.xpBooksLarge >
                                                         0 &&
                                                     !heroState.isMutating
-                                                ? () => ref
-                                                    .read(
-                                                      heroControllerProvider
-                                                          .notifier,
-                                                    )
-                                                    .grantHeroXp(
-                                                      heroKey: hero.heroKey,
+                                                ? () async {
+                                                    final int? qty =
+                                                        await HeroBulkXpDialog
+                                                            .show(
+                                                      context,
+                                                      heroName: isArabic
+                                                          ? def.nameAr
+                                                          : def.nameEn,
                                                       bookItemKey:
                                                           'hero_xp_book_large',
-                                                    )
+                                                      ownedQuantity: heroState
+                                                          .xpBooksLarge,
+                                                      isArabic: isArabic,
+                                                    );
+                                                    if (qty != null &&
+                                                        qty > 0 &&
+                                                        context.mounted) {
+                                                      await ref
+                                                          .read(
+                                                            heroControllerProvider
+                                                                .notifier,
+                                                          )
+                                                          .grantHeroXp(
+                                                            heroKey:
+                                                                hero.heroKey,
+                                                            bookItemKey:
+                                                                'hero_xp_book_large',
+                                                            quantity: qty,
+                                                          );
+                                                    }
+                                                  }
                                                 : null,
                                           ),
                                         ),
@@ -1155,14 +1198,31 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                             !heroState.isMutating &&
                             (heroState.xpBooksSmall > 0 ||
                                 heroState.xpBooksLarge > 0)
-                        ? () => ref
-                            .read(heroControllerProvider.notifier)
-                            .grantHeroXp(
-                              heroKey: hero.heroKey,
-                              bookItemKey: heroState.xpBooksLarge > 0
-                                  ? 'hero_xp_book_large'
-                                  : 'hero_xp_book_small',
-                            )
+                        ? () async {
+                            final bool useLarge = heroState.xpBooksLarge > 0;
+                            final String bookKey = useLarge
+                                ? 'hero_xp_book_large'
+                                : 'hero_xp_book_small';
+                            final int owned = useLarge
+                                ? heroState.xpBooksLarge
+                                : heroState.xpBooksSmall;
+                            final int? qty = await HeroBulkXpDialog.show(
+                              context,
+                              heroName: isArabic ? def.nameAr : def.nameEn,
+                              bookItemKey: bookKey,
+                              ownedQuantity: owned,
+                              isArabic: isArabic,
+                            );
+                            if (qty != null && qty > 0 && context.mounted) {
+                              await ref
+                                  .read(heroControllerProvider.notifier)
+                                  .grantHeroXp(
+                                    heroKey: hero.heroKey,
+                                    bookItemKey: bookKey,
+                                    quantity: qty,
+                                  );
+                            }
+                          }
                         : null,
                     borderRadius: BorderRadius.circular(6),
                     child: Opacity(

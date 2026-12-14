@@ -44,9 +44,9 @@ class BarracksRecruitScreen extends ConsumerStatefulWidget {
 }
 
 class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
-  static const int _maxTrainBatch = 500;
   int _selectedTier = 1;
   int _quantity = 10;
+  int _currentMaxBatch = 500;
   late final TextEditingController _qtyController = TextEditingController(
     text: '$_quantity',
   );
@@ -112,7 +112,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
   }
 
   void _setQuantity(int next) {
-    final int clamped = next.clamp(0, _maxTrainBatch);
+    final int clamped = next.clamp(0, _currentMaxBatch);
     setState(() {
       _quantity = clamped;
     });
@@ -162,6 +162,14 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
     );
     final int bullionBalance = profile?.bullion ?? 0;
     final int barracksLevel = _barracksLevelFor(hqState);
+    final int hqLevel = profile?.hqLevel ?? 1;
+    final int batchResearchCap = sciBonuses.bps('mil_batch_training_cap');
+    final int maxBatch =
+        500 + (hqLevel * 120) + (math.max(1, barracksLevel) * 80) + batchResearchCap;
+    _currentMaxBatch = maxBatch;
+    if (_quantity > maxBatch) {
+      _quantity = maxBatch;
+    }
     final int scienceTrainBps =
         sciBonuses.bps('${widget.unitType.key}_train_speed_bps');
     final int totalTrainSpeedBps =
@@ -615,16 +623,16 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                 ),
                                 Expanded(
                                   child: Slider(
-                                    value: qty.toDouble(),
+                                    value: qty.toDouble().clamp(0, maxBatch.toDouble()),
                                     min: 0,
-                                    max: _maxTrainBatch.toDouble(),
+                                    max: maxBatch.toDouble(),
                                     activeColor: AppColors.goldBright,
                                     onChanged: (double v) =>
                                         _setQuantity(v.round()),
                                   ),
                                 ),
                                 OutlinedButton(
-                                  onPressed: qty < _maxTrainBatch
+                                  onPressed: qty < maxBatch
                                       ? () => _setQuantity(qty + 1)
                                       : null,
                                   style: OutlinedButton.styleFrom(
@@ -635,7 +643,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 SizedBox(
-                                  width: 88,
+                                  width: 96,
                                   child: TextField(
                                     key: const Key('recruit_quantity_field'),
                                     controller: _qtyController,
@@ -651,11 +659,11 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       isDense: true,
-                                      suffixText: '/$_maxTrainBatch',
+                                      suffixText: '/$maxBatch',
                                       contentPadding:
-                                          EdgeInsetsDirectional.symmetric(
+                                          const EdgeInsetsDirectional.symmetric(
                                         horizontal: 8,
                                         vertical: 8,
                                       ),
@@ -664,8 +672,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                       final int parsed =
                                           int.tryParse(v.trim()) ?? 0;
                                       setState(() {
-                                        _quantity =
-                                            parsed.clamp(0, _maxTrainBatch);
+                                        _quantity = parsed.clamp(0, maxBatch);
                                       });
                                     },
                                   ),
