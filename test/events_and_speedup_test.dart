@@ -25,8 +25,8 @@ class _FakeEventsRepo implements EventsRepository {
       cycleId: 100,
       periodSeconds: 14400,
       endsAtUtc: DateTime.now().toUtc().add(const Duration(hours: 2)),
-      minRankScore: 3000,
-      myScore: 3500,
+      minRankScore: 12000,
+      myScore: 13500,
       myRank: 2,
       claimedChests: const <int>{1},
       leaderboard: const <EventLeaderboardEntry>[
@@ -233,7 +233,7 @@ void main() {
         // Switch to Point Rewards & Rank Rewards tabs
         await tester.tap(find.byKey(const Key('event_tab_1')));
         await tester.pump();
-        expect(find.text('النقاط 9,000'), findsOneWidget);
+        expect(find.text('النقاط 36,000'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('event_tab_2')));
         await tester.pump();

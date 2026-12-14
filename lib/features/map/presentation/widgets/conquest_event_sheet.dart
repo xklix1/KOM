@@ -372,8 +372,8 @@ class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
                       ),
                       Text(
                         isArabic
-                            ? 'حدث أسبوعي • نافذة حرب 6 ساعات • صمود 60 دقيقة للفوز'
-                            : 'Weekly Event • 6h War Window • 60m Hold Wins',
+                            ? 'كل يوم إثنين 16:00 - 22:00 UTC • صمود 60 دقيقة للفوز'
+                            : 'Every Monday 16:00-22:00 UTC • 60m Hold Wins',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(

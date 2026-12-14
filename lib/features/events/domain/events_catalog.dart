@@ -176,16 +176,16 @@ final class EventsCatalog {
       titleAr: 'سباق البناء',
       titleEn: 'Construction Race',
       periodHours: 4,
-      minRankScore: 3000,
+      minRankScore: 12000,
       bannerAssetPath: GameAssets.eventBannerConstruction,
       fallbackBannerAssetPath: GameAssets.modernCityBase,
       ruleCardTitleAr: 'أبنية المدينة والترقيات',
       ruleCardTitleEn: 'City Construction & Upgrades',
       ruleDescriptionAr:
-          'تطوير وإنشاء أي مبنى داخل مدينتك يمنحك نقاطاً فور اكتمال الترقية (120 × مربع مستوى المبنى الجديد). يتكرر الحدث كل 4 ساعات. يجب بلوغ 3,000 نقطة للدخول في قائمة الترتيب.',
+          'تطوير وإنشاء أي مبنى داخل مدينتك يمنحك نقاطاً فور اكتمال الترقية (120 × مربع مستوى المبنى الجديد). يتكرر الحدث كل 4 ساعات. يجب بلوغ 12,000 نقطة للدخول في قائمة الترتيب.',
       ruleDescriptionEn:
-          'Upgrading any building in your city awards points upon completion (120 x new level squared). Resets every 4 hours. Reach 3,000 points to qualify for Top 15 ranking rewards.',
-      chests: _shortEventChests(const <int>[600, 1500, 3000, 5500, 9000]),
+          'Upgrading any building in your city awards points upon completion (120 x new level squared). Resets every 4 hours. Reach 12,000 points to qualify for Top 15 ranking rewards.',
+      chests: _shortEventChests(const <int>[2500, 6000, 12000, 22000, 36000]),
       rankTiers: _shortEventRankTiers(),
     ),
     EventDefinition(
@@ -193,16 +193,16 @@ final class EventsCatalog {
       titleAr: 'دار الحكمة',
       titleEn: 'House of Wisdom',
       periodHours: 6,
-      minRankScore: 4000,
+      minRankScore: 12000,
       bannerAssetPath: GameAssets.eventBannerWisdom,
       fallbackBannerAssetPath: GameAssets.buildingResearchCenter,
       ruleCardTitleAr: 'البحوث التقنية والعسكرية',
       ruleCardTitleEn: 'Technology & War Research',
       ruleDescriptionAr:
-          'إتمام أي بحث في مركز الأبحاث يمنحك نقاطاً حسب مستوى البحث المكتمل (220 × مربع مستوى البحث). يتكرر الحدث كل 6 ساعات. يجب بلوغ 4,000 نقطة للدخول في الترتيب.',
+          'إتمام أي بحث في مركز الأبحاث يمنحك نقاطاً حسب مستوى البحث المكتمل (220 × مربع مستوى البحث). يتكرر الحدث كل 6 ساعات. يجب بلوغ 12,000 نقطة للدخول في الترتيب.',
       ruleDescriptionEn:
-          'Completing any technology in the Research Center awards points based on the new level (220 x level squared). Resets every 6 hours. Reach 4,000 points to qualify for ranking rewards.',
-      chests: _shortEventChests(const <int>[800, 2000, 4000, 7500, 12000]),
+          'Completing any technology in the Research Center awards points based on the new level (220 x level squared). Resets every 6 hours. Reach 12,000 points to qualify for ranking rewards.',
+      chests: _shortEventChests(const <int>[2500, 6000, 12000, 22000, 36000]),
       rankTiers: _shortEventRankTiers(),
     ),
     EventDefinition(
@@ -210,16 +210,16 @@ final class EventsCatalog {
       titleAr: 'سباق التجنيد',
       titleEn: 'Troop Mobilization',
       periodHours: 8,
-      minRankScore: 5000,
+      minRankScore: 16000,
       bannerAssetPath: GameAssets.eventBannerTraining,
       fallbackBannerAssetPath: GameAssets.buildingWarMachinesBarracks,
       ruleCardTitleAr: 'تجنيد الحراس والمخترقين والآليات',
       ruleCardTitleEn: 'Recruit Troops Across Barracks',
       ruleDescriptionAr:
-          'تجنيد القوات في الثكنات يمنحك نقاطاً عن كل جندي جاهز حسب درجته (من 2 نقطة لـ T1 حتى 160 نقطة لـ T10). يتكرر الحدث كل 8 ساعات. يتطلب 5,000 نقطة لدخول الترتيب.',
+          'تجنيد القوات في الثكنات يمنحك نقاطاً عن كل جندي جاهز حسب درجته (من 2 نقطة لـ T1 حتى 160 نقطة لـ T10). يتكرر الحدث كل 8 ساعات. يتطلب 16,000 نقطة لدخول الترتيب.',
       ruleDescriptionEn:
-          'Recruiting troops across your barracks awards points per troop by tier (2 pts for T1 up to 160 pts for T10). Resets every 8 hours. Reach 5,000 points to qualify for Top 15.',
-      chests: _shortEventChests(const <int>[1000, 2500, 5000, 9000, 15000]),
+          'Recruiting troops across your barracks awards points per troop by tier (2 pts for T1 up to 160 pts for T10). Resets every 8 hours. Reach 16,000 points to qualify for Top 15.',
+      chests: _shortEventChests(const <int>[3500, 8500, 16000, 30000, 50000]),
       rankTiers: _shortEventRankTiers(),
     ),
     EventDefinition(
@@ -227,19 +227,19 @@ final class EventsCatalog {
       titleAr: 'التحدي القتالي',
       titleEn: 'PvP Kill Event',
       periodHours: 24,
-      minRankScore: 10000,
+      minRankScore: 35000,
       bannerAssetPath: GameAssets.eventBannerKillPvp,
       fallbackBannerAssetPath: GameAssets.unitWarMachinesT10,
       ruleCardTitleAr: 'قتل قوات اللاعبين (PvP فقط)',
       ruleCardTitleEn: 'Eliminate Enemy Player Troops (PvP Only)',
       ruleDescriptionAr:
-          'احصل على 18 نقطة عن كل جندي تقضي عليه من قوات اللاعبين المنافسين في الهجوم أو الحشد أو الدفاع. ملاحظة: قتال المتمردين (NPC) لا يُحتسب ضمن هذا الحدث. يتكرر الحدث كل 24 ساعة ويتطلب 10,000 نقطة لدخول الترتيب.',
+          'احصل على 18 نقطة عن كل جندي تقضي عليه من قوات اللاعبين المنافسين في الهجوم أو الحشد أو الدفاع. ملاحظة: قتال المتمردين (NPC) لا يُحتسب ضمن هذا الحدث. يتكرر الحدث كل 24 ساعة ويتطلب 35,000 نقطة لدخول الترتيب.',
       ruleDescriptionEn:
-          'Earn 18 points for every enemy player troop eliminated in PvP attacks, rallies, or city defense. Note: NPC Rebels do not count. Resets every 24 hours; 10,000 points required for Top 15.',
+          'Earn 18 points for every enemy player troop eliminated in PvP attacks, rallies, or city defense. Note: NPC Rebels do not count. Resets every 24 hours; 35,000 points required for Top 15.',
       chests: <EventChestSpec>[
         EventChestSpec(
           index: 1,
-          requiredScore: 2000,
+          requiredScore: 7500,
           chestAssetPath: GameAssets.eventChestTier1,
           fallbackAssetPath: 'assets/images/bag/crate_cash_5k.png',
           tierColor: const Color(0xFF22C55E),
@@ -250,7 +250,7 @@ final class EventsCatalog {
         ),
         EventChestSpec(
           index: 2,
-          requiredScore: 5000,
+          requiredScore: 18000,
           chestAssetPath: GameAssets.eventChestTier2,
           fallbackAssetPath: 'assets/images/bag/crate_food_5k.png',
           tierColor: AppColors.neonTechAccent,
@@ -261,7 +261,7 @@ final class EventsCatalog {
         ),
         EventChestSpec(
           index: 3,
-          requiredScore: 10000,
+          requiredScore: 35000,
           chestAssetPath: GameAssets.eventChestTier3,
           fallbackAssetPath: 'assets/images/bag/crate_iron_5k.png',
           tierColor: _epic,
@@ -273,7 +273,7 @@ final class EventsCatalog {
         ),
         EventChestSpec(
           index: 4,
-          requiredScore: 18000,
+          requiredScore: 65000,
           chestAssetPath: GameAssets.eventChestTier4,
           fallbackAssetPath: 'assets/images/bag/shield_4h.png',
           tierColor: const Color(0xFFEF4444),
@@ -285,7 +285,7 @@ final class EventsCatalog {
         ),
         EventChestSpec(
           index: 5,
-          requiredScore: 30000,
+          requiredScore: 100000,
           chestAssetPath: GameAssets.eventChestTier5,
           fallbackAssetPath: 'assets/images/bag/crystal_pouch_lv1.png',
           tierColor: _legendary,
