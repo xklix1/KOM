@@ -7,29 +7,29 @@
 
 -- 1. Register Military Batch Training Research Node (mil_batch_training)
 INSERT INTO public.science_tech_configs (
-  tech_key, branch_key, row_index, col_index,
-  name_ar, name_en, description_ar, description_en,
+  tech_key, branch_key, tier_row, col_slot,
+  name_ar, name_en, desc_ar, desc_en,
   max_level, required_center_level, prereq_tech_key, prereq_min_level,
   base_cost_cash, base_duration_secs, bonus_bps_per_level, power_per_level,
-  target_unit_type, sort_order
+  unit_scope, sort_order
 )
 VALUES (
-  'mil_batch_training', 'military', 2, 3,
+  'mil_batch_training', 'military', 3, 2,
   'توسعة دفعات التجنيد', 'Mass Conscription',
   'يزيد الحد الأقصى لعدد الجنود في دفعة التجنيد الواحدة +350 جندي لكل مستوى (+3,500 عند المستوى 10).',
   'Increases max troops trainable per batch by +350 per level (+3,500 at Lv.10).',
-  10, 4, 'mil_infantry_attack', 1,
+  10, 4, 'mil_combat_doctrine', 1,
   18000, 360, 350, 320,
   NULL, 28
 )
 ON CONFLICT (tech_key) DO UPDATE SET
   branch_key = EXCLUDED.branch_key,
-  row_index = EXCLUDED.row_index,
-  col_index = EXCLUDED.col_index,
+  tier_row = EXCLUDED.tier_row,
+  col_slot = EXCLUDED.col_slot,
   name_ar = EXCLUDED.name_ar,
   name_en = EXCLUDED.name_en,
-  description_ar = EXCLUDED.description_ar,
-  description_en = EXCLUDED.description_en,
+  desc_ar = EXCLUDED.desc_ar,
+  desc_en = EXCLUDED.desc_en,
   max_level = EXCLUDED.max_level,
   required_center_level = EXCLUDED.required_center_level,
   prereq_tech_key = EXCLUDED.prereq_tech_key,
@@ -38,6 +38,7 @@ ON CONFLICT (tech_key) DO UPDATE SET
   base_duration_secs = EXCLUDED.base_duration_secs,
   bonus_bps_per_level = EXCLUDED.bonus_bps_per_level,
   power_per_level = EXCLUDED.power_per_level,
+  unit_scope = EXCLUDED.unit_scope,
   sort_order = EXCLUDED.sort_order;
 
 -- 2. Conquerors Exponential Building Power Curve (HQ Lv.30 = 1,819,830, Research Center Lv.30 = 2,092,805)
