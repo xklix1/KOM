@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/features/research/domain/science_models.dart';
@@ -235,17 +236,34 @@ class _CircularScienceNode extends StatelessWidget {
                       ),
                     ),
                     child: Center(
-                      child: Icon(
-                        unlocked ? node.icon : LucideIcons.lock,
-                        size: medallionDiameter * 0.42,
-                        color: isActive
-                            ? AppColors.neonTechAccent
-                            : (unlocked
-                                ? (maxed
-                                    ? AppColors.goldBright
-                                    : node.branch.accentColor)
-                                : AppColors.textSecondary.withValues(alpha: 0.6)),
-                      ),
+                      child: unlocked
+                          ? Padding(
+                              padding: const EdgeInsets.all(7),
+                              child: Image.asset(
+                                GameAssets.researchNodeAsset(node.techKey),
+                                fit: BoxFit.contain,
+                                errorBuilder: (
+                                  BuildContext _,
+                                  Object _,
+                                  StackTrace? _,
+                                ) =>
+                                    Icon(
+                                  node.icon,
+                                  size: medallionDiameter * 0.42,
+                                  color: isActive
+                                      ? AppColors.neonTechAccent
+                                      : (maxed
+                                          ? AppColors.goldBright
+                                          : node.branch.accentColor),
+                                ),
+                              ),
+                            )
+                          : Icon(
+                              LucideIcons.lock,
+                              size: medallionDiameter * 0.40,
+                              color: AppColors.textSecondary
+                                  .withValues(alpha: 0.6),
+                            ),
                     ),
                   ),
                 ),

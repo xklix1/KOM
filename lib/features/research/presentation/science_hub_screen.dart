@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
@@ -265,10 +266,17 @@ class _ScienceHubScreenState extends ConsumerState<ScienceHubScreen> {
                     padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
                     child: ChoiceChip(
                       key: Key('science_branch_tab_$i'),
-                      avatar: Icon(
-                        br.icon,
-                        size: 15,
-                        color: selected ? AppColors.bgNightSky : br.accentColor,
+                      avatar: Image.asset(
+                        GameAssets.researchBranchAsset(br.key),
+                        width: 18,
+                        height: 18,
+                        fit: BoxFit.contain,
+                        errorBuilder:
+                            (BuildContext _, Object _, StackTrace? _) => Icon(
+                          br.icon,
+                          size: 15,
+                          color: selected ? AppColors.bgNightSky : br.accentColor,
+                        ),
                       ),
                       label: Text(br.localizedTitle(isArabic: isArabic)),
                       selected: selected,
@@ -410,10 +418,21 @@ class _InstituteRadialHub extends StatelessWidget {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: <Widget>[
-                                    const Icon(
-                                      LucideIcons.compass,
-                                      size: 20,
-                                      color: AppColors.goldBright,
+                                    Image.asset(
+                                      GameAssets.researchCore,
+                                      width: 34,
+                                      height: 34,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (
+                                        BuildContext _,
+                                        Object _,
+                                        StackTrace? _,
+                                      ) =>
+                                          const Icon(
+                                        LucideIcons.compass,
+                                        size: 20,
+                                        color: AppColors.goldBright,
+                                      ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -606,10 +625,18 @@ class _InstituteRadialHub extends StatelessWidget {
                       color: branch.accentColor.withValues(alpha: 0.8),
                     ),
                   ),
-                  child: Icon(
-                    branch.icon,
-                    size: medallionDiam * 0.44,
-                    color: branch.accentColor,
+                  child: Padding(
+                    padding: const EdgeInsets.all(7),
+                    child: Image.asset(
+                      GameAssets.researchBranchAsset(branch.key),
+                      fit: BoxFit.contain,
+                      errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                          Icon(
+                        branch.icon,
+                        size: medallionDiam * 0.44,
+                        color: branch.accentColor,
+                      ),
+                    ),
                   ),
                 ),
               ),

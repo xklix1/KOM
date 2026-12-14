@@ -635,8 +635,13 @@ class _ArchedPositionCard extends StatelessWidget {
               ),
               child: ClipOval(
                 child: Image.asset(
-                  assetPath,
+                  GameAssets.royalTitleAsset(slot.titleKey),
                   fit: BoxFit.cover,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      Image.asset(
+                    assetPath,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
             ),

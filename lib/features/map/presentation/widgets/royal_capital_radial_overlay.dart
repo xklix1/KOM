@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
@@ -69,7 +70,7 @@ class RoyalCapitalRadialOverlay extends ConsumerWidget {
                   top: 18,
                   start: 44,
                   child: _RadialMedallionButton(
-                    assetPath: 'assets/images/hud/dock_projects.png',
+                    assetPath: GameAssets.btnDetails,
                     label: isArabic ? 'تفاصيل' : 'Details',
                     onTap: () {
                       onDismiss();

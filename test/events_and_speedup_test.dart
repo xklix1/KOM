@@ -208,6 +208,15 @@ void main() {
 
         expect(find.byKey(const Key('events_center_screen')), findsOneWidget);
         expect(
+          find.byKey(const Key('event_banner_conquest_capital')),
+          findsOneWidget,
+        );
+        // Tap Construction Race banner card in Conquerors Events Hub to enter detail view
+        await tester.tap(find.byKey(const Key('event_banner_construction_race')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        expect(
           find.byKey(const Key('event_chip_construction_race')),
           findsOneWidget,
         );

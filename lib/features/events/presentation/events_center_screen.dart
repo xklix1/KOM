@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
@@ -32,6 +33,8 @@ class EventsCenterScreen extends ConsumerStatefulWidget {
 
 class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
   String _selectedEventKey = EventsCatalog.all.first.eventKey;
+  String? _openedEventKey;
+  int _hubTab = 0; // 0: الأحداث الجارية, 1: حرب العاصمة, 2: التقويم الأسبوعي
   int _activeTab = 0; // 0: تفاصيل الحدث, 1: جوائز النقاط, 2: جوائز الترتيب
   Timer? _countdownTicker;
 
@@ -114,55 +117,31 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
       },
     );
 
+    final bool inEventDetail = _openedEventKey != null;
+
     return Scaffold(
       key: const Key('events_center_screen'),
       backgroundColor: const Color(0xFF13110E),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1C1711),
         elevation: 0,
+        leading: inEventDetail
+            ? IconButton(
+                key: const Key('events_back_to_hub_btn'),
+                onPressed: () => setState(() => _openedEventKey = null),
+                icon: const Icon(LucideIcons.arrowRight),
+              )
+            : null,
         title: Text(
-          isArabic ? def.titleAr : def.titleEn,
+          inEventDetail
+              ? (isArabic ? def.titleAr : def.titleEn)
+              : (isArabic ? 'مركز الأحداث' : 'Events Center'),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: AppColors.goldBright,
                 fontWeight: FontWeight.w900,
               ),
         ),
         actions: <Widget>[
-          TextButton.icon(
-            key: const Key('events_conquest_hub_btn'),
-            onPressed: () {
-              unawaited(
-                ConquestEventSheet.show(
-                  context,
-                  isArabic: isArabic,
-                  onJumpToCoord: (MapCoord coord) {
-                    unawaited(
-                      ref
-                          .read(worldMapControllerProvider.notifier)
-                          .jumpToCoord(coord, selectTile: true),
-                    );
-                    if (context.canPop()) {
-                      context.pop();
-                    }
-                    context.push('/world-map');
-                  },
-                ),
-              );
-            },
-            icon: const Icon(
-              LucideIcons.crown,
-              color: AppColors.goldBright,
-              size: 16,
-            ),
-            label: Text(
-              isArabic ? 'حرب العاصمة' : 'Conquest',
-              style: const TextStyle(
-                color: AppColors.goldBright,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
           IconButton(
             tooltip: isArabic ? 'تحديث' : 'Refresh',
             onPressed: state.isLoading
@@ -173,7 +152,14 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: !inEventDetail
+          ? _buildConquerorsEventsHub(
+              context,
+              state: state,
+              nowUtc: nowUtc,
+              isArabic: isArabic,
+            )
+          : Column(
         children: <Widget>[
           // 1. Horizontal Event Selector Strip (4 Recurring Events)
           Container(
@@ -1133,6 +1119,497 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
       ),
     );
   }
+
+  Widget _buildConquerorsEventsHub(
+    BuildContext context, {
+    required EventsState state,
+    required DateTime nowUtc,
+    required bool isArabic,
+  }) {
+    final DateTime nextMon = computeNextMonday16Utc(nowUtc);
+    final bool conquestLive = !nowUtc.isBefore(nextMon) &&
+        nowUtc.isBefore(nextMon.add(const Duration(hours: 6)));
+    final Duration conquestRem = conquestLive
+        ? nextMon.add(const Duration(hours: 6)).difference(nowUtc)
+        : nextMon.difference(nowUtc);
+
+    String formatDayHms(Duration d) {
+      final int secs = d.inSeconds < 0 ? 0 : d.inSeconds;
+      final int days = secs ~/ 86400;
+      final String hms = _formatHms(Duration(seconds: secs % 86400));
+      return days > 0 ? '${days}D $hms' : hms;
+    }
+
+    return Column(
+      children: <Widget>[
+        // Conquerors-style 3-tab gold bar
+        Container(
+          color: const Color(0xFF1A1510),
+          child: Row(
+            children: <Widget>[
+              _buildHubTabBtn(
+                index: 0,
+                label: isArabic ? 'الأحداث الجارية' : 'Active Events',
+                badgeCount: EventsCatalog.all.fold<int>(0, (int sum, EventDefinition e) => sum + (state.statusFor(e.eventKey)?.claimableCountFor(e) ?? 0)),
+              ),
+              _buildHubTabBtn(
+                index: 1,
+                label: isArabic ? 'حرب العاصمة' : 'Capital War',
+                badgeCount: conquestLive ? 1 : 0,
+              ),
+              _buildHubTabBtn(
+                index: 2,
+                label: isArabic ? 'التقويم الأسبوعي' : 'Schedule',
+                badgeCount: 0,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _hubTab == 1
+              ? ConquestHubBody(
+                  isArabic: isArabic,
+                  onJumpToCoord: (MapCoord coord) {
+                    unawaited(
+                      ref
+                          .read(worldMapControllerProvider.notifier)
+                          .jumpToCoord(coord, selectTile: true),
+                    );
+                    if (context.canPop()) {
+                      context.pop();
+                    }
+                    context.push('/world-map');
+                  },
+                )
+              : _hubTab == 2
+                  ? _buildWeeklyCalendarTab(
+                      context,
+                      isArabic: isArabic,
+                      nextMondayUtc: nextMon,
+                    )
+                  : ListView(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        10,
+                        10,
+                        10,
+                        20,
+                      ),
+                      children: <Widget>[
+                        // 1. Featured Royal Capital Conquest Banner Card
+                        _buildHubBannerCard(
+                          context,
+                          cardKey: const Key('event_banner_conquest_capital'),
+                          title: isArabic
+                              ? 'حرب السيطرة على العاصمة والمدن'
+                              : 'Royal Capital & Cities Conquest',
+                          subtitle: conquestLive
+                              ? (isArabic
+                                  ? 'الحرب جارية الآن • المتبقي: ${formatDayHms(conquestRem)}'
+                                  : 'WAR LIVE • Ends in: ${formatDayHms(conquestRem)}')
+                              : (isArabic
+                                  ? 'سيبدأ الحدث قريباً: ${formatDayHms(conquestRem)}'
+                                  : 'Starts in: ${formatDayHms(conquestRem)}'),
+                          bannerPath: GameAssets.eventBannerConquestCapital,
+                          fallbackPath: GameAssets.eventBannerKillPvp,
+                          hasAlertDot: conquestLive,
+                          highlightGold: true,
+                          onTap: () => setState(() => _hubTab = 1),
+                        ),
+                        const SizedBox(height: 10),
+                        // 2. All 4 Recurring Competitive Event Banner Cards
+                        for (final EventDefinition ev in EventsCatalog.all) ...<Widget>[
+                          Builder(
+                            builder: (BuildContext _) {
+                              final ActiveEventStatus? st =
+                                  state.statusFor(ev.eventKey);
+                              final Duration rem = st != null
+                                  ? st.endsAtUtc.difference(nowUtc)
+                                  : Duration(hours: ev.periodHours);
+                              final int claimable =
+                                  st?.claimableCountFor(ev) ?? 0;
+                              return _buildHubBannerCard(
+                                context,
+                                cardKey: Key('event_banner_${ev.eventKey}'),
+                                title: isArabic ? ev.titleAr : ev.titleEn,
+                                subtitle: isArabic
+                                    ? 'الوقت المتبقي للحدث: ${_formatHms(rem)}'
+                                    : 'Time remaining: ${_formatHms(rem)}',
+                                bannerPath: ev.bannerAssetPath,
+                                fallbackPath: ev.fallbackBannerAssetPath,
+                                hasAlertDot: claimable > 0,
+                                scoreBadge: st != null && st.myScore > 0
+                                    ? (isArabic
+                                        ? 'نقاطك: ${NumberFormatter.compact(st.myScore)}'
+                                        : 'Score: ${NumberFormatter.compact(st.myScore)}')
+                                    : null,
+                                onTap: () => setState(() {
+                                  _selectedEventKey = ev.eventKey;
+                                  _openedEventKey = ev.eventKey;
+                                  _activeTab = 0;
+                                }),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHubTabBtn({
+    required int index,
+    required String label,
+    required int badgeCount,
+  }) {
+    final bool active = _hubTab == index;
+    return Expanded(
+      child: InkWell(
+        key: Key('events_hub_tab_$index'),
+        onTap: () => setState(() => _hubTab = index),
+        child: Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            vertical: 11,
+            horizontal: 6,
+          ),
+          decoration: BoxDecoration(
+            gradient: active
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[Color(0xFF4A381D), Color(0xFF281F12)],
+                  )
+                : null,
+            border: Border(
+              bottom: BorderSide(
+                color: active ? AppColors.goldBright : Colors.white12,
+                width: active ? 2.5 : 1,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color:
+                        active ? AppColors.goldBright : AppColors.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (badgeCount > 0) ...<Widget>[
+                const SizedBox(width: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD93025),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$badgeCount',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHubBannerCard(
+    BuildContext context, {
+    required Key cardKey,
+    required String title,
+    required String subtitle,
+    required String bannerPath,
+    required String fallbackPath,
+    required bool hasAlertDot,
+    required VoidCallback onTap,
+    bool highlightGold = false,
+    String? scoreBadge,
+  }) {
+    return GestureDetector(
+      key: cardKey,
+      onTap: onTap,
+      child: Container(
+        height: 138,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: highlightGold
+                ? AppColors.goldBright
+                : AppColors.goldBright.withValues(alpha: 0.45),
+            width: highlightGold ? 1.6 : 1.0,
+          ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.52),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            Image.asset(
+              bannerPath,
+              fit: BoxFit.cover,
+              errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                  Image.asset(
+                fallbackPath,
+                fit: BoxFit.cover,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                    Container(color: const Color(0xFF211B13)),
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Colors.black.withValues(alpha: 0.12),
+                    Colors.black.withValues(alpha: 0.35),
+                    const Color(0xE6100E0B),
+                  ],
+                ),
+              ),
+            ),
+            if (hasAlertDot)
+              PositionedDirectional(
+                top: 10,
+                end: 10,
+                child: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF3B30),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+            if (scoreBadge != null)
+              PositionedDirectional(
+                top: 10,
+                start: 10,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.goldBright.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  child: Text(
+                    scoreBadge,
+                    style: const TextStyle(
+                      color: AppColors.goldBright,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            PositionedDirectional(
+              bottom: 10,
+              start: 14,
+              end: 14,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                color: highlightGold
+                                    ? AppColors.goldBright
+                                    : Colors.white,
+                                fontWeight: FontWeight.w900,
+                                shadows: const <Shadow>[
+                                  Shadow(color: Colors.black, blurRadius: 8),
+                                ],
+                              ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.tabular(
+                            const TextStyle(
+                              color: Color(0xFF7BE88C),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              shadows: <Shadow>[
+                                Shadow(color: Colors.black, blurRadius: 6),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: AppColors.goldBright.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: const Icon(
+                      LucideIcons.chevronLeft,
+                      color: AppColors.goldBright,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWeeklyCalendarTab(
+    BuildContext context, {
+    required bool isArabic,
+    required DateTime nextMondayUtc,
+  }) {
+    final List<({String title, String cadence, String desc, Color color})>
+        entries = <({String title, String cadence, String desc, Color color})>[
+      (
+        title: isArabic
+            ? 'حرب السيطرة على العاصمة والمدن الأربع'
+            : 'Royal Capital & 4 Cities Conquest',
+        cadence: isArabic
+            ? 'كل يوم إثنين • 16:00 - 22:00 UTC'
+            : 'Every Monday • 16:00 - 22:00 UTC',
+        desc: isArabic
+            ? 'صمود 60 دقيقة متواصلة للفوز الفوري بالعرش والألقاب وبفات التحالف.'
+            : 'Hold continuously for 60 minutes to claim sovereignty and alliance buffs.',
+        color: AppColors.goldBright,
+      ),
+      (
+        title: isArabic ? 'سباق البناء' : 'Construction Race',
+        cadence: isArabic ? 'متكرر يومياً كل 4 ساعات' : 'Repeats every 4 hours',
+        desc: isArabic
+            ? 'ترقية مباني المدينة • الصناديق حتى 36,000 نقطة (الترتيب من 12,000).'
+            : 'Upgrade city buildings • Chests up to 36,000 pts (Rank from 12,000).',
+        color: const Color(0xFF64B5F6),
+      ),
+      (
+        title: isArabic ? 'دار الحكمة' : 'House of Wisdom',
+        cadence: isArabic ? 'متكرر يومياً كل 6 ساعات' : 'Repeats every 6 hours',
+        desc: isArabic
+            ? 'إتمام البحوث في المعهد • الصناديق حتى 36,000 نقطة (الترتيب من 12,000).'
+            : 'Complete institute research • Chests up to 36,000 pts (Rank from 12,000).',
+        color: const Color(0xFFB388FF),
+      ),
+      (
+        title: isArabic ? 'سباق التجنيد' : 'Troop Mobilization',
+        cadence: isArabic ? 'متكرر يومياً كل 8 ساعات' : 'Repeats every 8 hours',
+        desc: isArabic
+            ? 'تجنيد القوات في الثكنات • الصناديق حتى 50,000 نقطة (الترتيب من 16,000).'
+            : 'Recruit troops across barracks • Chests up to 50,000 pts (Rank from 16,000).',
+        color: const Color(0xFF7BE88C),
+      ),
+      (
+        title: isArabic ? 'التحدي القتالي (PvP)' : 'PvP Kill Event',
+        cadence: isArabic ? 'متكرر يومياً كل 24 ساعة' : 'Repeats every 24 hours',
+        desc: isArabic
+            ? 'قتل قوات اللاعبين فقط • الصناديق حتى 100,000 نقطة (الترتيب من 35,000).'
+            : 'Eliminate player troops only • Chests up to 100,000 pts (Rank from 35,000).',
+        color: const Color(0xFFFF6B6B),
+      ),
+    ];
+
+    return ListView.separated(
+      padding: const EdgeInsetsDirectional.all(12),
+      itemCount: entries.length,
+      separatorBuilder: (BuildContext _, int _) => const SizedBox(height: 10),
+      itemBuilder: (BuildContext context, int i) {
+        final item = entries[i];
+        return Container(
+          padding: const EdgeInsetsDirectional.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A1612),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: item.color.withValues(alpha: 0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: item.color,
+                            fontWeight: FontWeight.w900,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                item.cadence,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                item.desc,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _EventRewardItemTile extends StatelessWidget {
@@ -1218,4 +1695,5 @@ class _EventRewardItemTile extends StatelessWidget {
       ),
     );
   }
+
 }

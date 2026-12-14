@@ -232,6 +232,115 @@ final class GameAssets {
       'assets/images/events/banner_training.jpg';
   static const String eventBannerKillPvp =
       'assets/images/events/banner_kill_pvp.jpg';
+  static const String eventBannerConquestCapital =
+      'assets/images/events/banner_conquest_capital.jpg';
+  static const String eventBannerCityNorthEcon =
+      'assets/images/events/banner_city_north_econ.jpg';
+  static const String eventBannerCityEastMil =
+      'assets/images/events/banner_city_east_mil.jpg';
+  static const String eventBannerCityWestDef =
+      'assets/images/events/banner_city_west_def.jpg';
+  static const String eventBannerCitySouthLog =
+      'assets/images/events/banner_city_south_log.jpg';
+
+  // Royal Research Institute illustrated assets (CONQUEST_RESEARCH_TITLES_ASSETS_SPEC.md).
+  static const String researchCore =
+      'assets/images/research/research_core.png';
+  static const String researchBranchMilitary =
+      'assets/images/research/branch_military.png';
+  static const String researchBranchDefense =
+      'assets/images/research/branch_defense.png';
+  static const String researchBranchArtOfWar =
+      'assets/images/research/branch_art_of_war.png';
+  static const String researchBranchSupport =
+      'assets/images/research/branch_support.png';
+  static const String researchBranchEconomy =
+      'assets/images/research/branch_economy.png';
+
+  static String conquestBannerForSite(String siteKey) {
+    switch (siteKey.trim().toLowerCase()) {
+      case 'royal_capital':
+        return eventBannerConquestCapital;
+      case 'city_north_econ':
+        return eventBannerCityNorthEcon;
+      case 'city_east_mil':
+        return eventBannerCityEastMil;
+      case 'city_west_def':
+        return eventBannerCityWestDef;
+      case 'city_south_log':
+        return eventBannerCitySouthLog;
+      default:
+        return eventBannerConquestCapital;
+    }
+  }
+
+  static String researchBranchAsset(String branchKey) {
+    switch (branchKey.trim().toLowerCase()) {
+      case 'military':
+        return researchBranchMilitary;
+      case 'defense':
+        return researchBranchDefense;
+      case 'art_of_war':
+        return researchBranchArtOfWar;
+      case 'support':
+        return researchBranchSupport;
+      case 'economy':
+      case 'development':
+      default:
+        return researchBranchEconomy;
+    }
+  }
+
+  static String researchNodeAsset(String techKey) {
+    final String k = techKey.trim().toLowerCase();
+    if (k == 'mil_batch_training') {
+      return 'assets/images/research/node_batch_training.png';
+    }
+    if (k.contains('leadership') ||
+        k.contains('march_slot') ||
+        k.contains('legion')) {
+      return 'assets/images/research/node_march_slot.png';
+    }
+    if (k.contains('doctrine')) {
+      return 'assets/images/research/node_doctrine.png';
+    }
+    if (k.contains('infantry') || k.contains('guards')) {
+      return 'assets/images/research/node_infantry.png';
+    }
+    if (k.contains('sniper') || k.contains('hacker')) {
+      return 'assets/images/research/node_snipers.png';
+    }
+    if (k.contains('war_machine') || k.contains('media')) {
+      return 'assets/images/research/node_war_machines.png';
+    }
+    if (k.contains('cargo')) {
+      return 'assets/images/research/node_cargo.png';
+    }
+    if (k.startsWith('aow_') || k.contains('debuff') || k.contains('sabotage')) {
+      return 'assets/images/research/node_debuff.png';
+    }
+    if (k.contains('trap') || k.contains('anti_')) {
+      return 'assets/images/research/node_traps.png';
+    }
+    if (k.startsWith('def_') || k.contains('wall') || k.contains('fortress')) {
+      return 'assets/images/research/node_wall_fortress.png';
+    }
+    if (k.contains('hosp') || k.contains('heal')) {
+      return 'assets/images/research/node_hospital.png';
+    }
+    if (k.contains('gather') || k.contains('supply')) {
+      return 'assets/images/research/node_gather_speed.png';
+    }
+    if (k.contains('march') || k.contains('return') || k.contains('rally')) {
+      return 'assets/images/research/node_march_speed.png';
+    }
+    return 'assets/images/research/node_economy_build.png';
+  }
+
+  static String royalTitleAsset(String titleKey) {
+    final String clean = titleKey.trim().toLowerCase();
+    return 'assets/images/titles/title_$clean.png';
+  }
   static const String eventChestTier1 =
       'assets/images/events/chest_tier1_green.png';
   static const String eventChestTier2 =

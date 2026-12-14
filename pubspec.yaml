@@ -91,6 +91,8 @@ flutter:
     - assets/images/crystals/
     - assets/images/events/
     - assets/images/ui_actions/
+    - assets/images/research/
+    - assets/images/titles/
     - assets/audio/
 
 flutter_launcher_icons:

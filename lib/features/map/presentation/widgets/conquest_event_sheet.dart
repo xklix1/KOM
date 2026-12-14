@@ -107,38 +107,41 @@ class ConquestSiteInfo {
   }
 }
 
-/// Weekly Royal Capital & 4 Regional Cities Conquest Event Hub.
-class ConquestEventSheet extends ConsumerStatefulWidget {
-  const ConquestEventSheet({
+/// Computes the exact upcoming Monday 16:00 UTC window cleanly in Dart so the
+/// countdown is ALWAYS live and accurate (never `--:--:--`).
+DateTime computeNextMonday16Utc(DateTime fromUtc) {
+  final DateTime utc = fromUtc.toUtc();
+  final DateTime mondayStart = DateTime.utc(
+    utc.year,
+    utc.month,
+    utc.day - (utc.weekday - DateTime.monday),
+    16,
+  );
+  if (!utc.isBefore(mondayStart.add(const Duration(hours: 6)))) {
+    return mondayStart.add(const Duration(days: 7));
+  }
+  return mondayStart;
+}
+
+/// Reusable luxury full-bleed banner Conquest Hub body, embedded directly in
+/// the Events Center tab AND inside [ConquestEventSheet].
+class ConquestHubBody extends ConsumerStatefulWidget {
+  const ConquestHubBody({
     required this.isArabic,
     this.onJumpToCoord,
+    this.closeSheetOnAction = false,
     super.key,
   });
 
   final bool isArabic;
   final ValueChanged<MapCoord>? onJumpToCoord;
-
-  static Future<void> show(
-    BuildContext context, {
-    required bool isArabic,
-    ValueChanged<MapCoord>? onJumpToCoord,
-  }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext _) => ConquestEventSheet(
-        isArabic: isArabic,
-        onJumpToCoord: onJumpToCoord,
-      ),
-    );
-  }
+  final bool closeSheetOnAction;
 
   @override
-  ConsumerState<ConquestEventSheet> createState() => _ConquestEventSheetState();
+  ConsumerState<ConquestHubBody> createState() => _ConquestHubBodyState();
 }
 
-class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
+class _ConquestHubBodyState extends ConsumerState<ConquestHubBody> {
   List<ConquestSiteInfo> _sites = _defaultSites;
   bool _isLoading = true;
   bool _isTogglingAdmin = false;
@@ -254,7 +257,7 @@ class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
         }
       }
     } on Object {
-      // Fallback to default schedule cleanly in offline / test mode.
+      // Fallback to default schedule with live Monday 16:00 UTC countdown.
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -287,8 +290,7 @@ class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
     }
   }
 
-  String _formatCountdown(DateTime? target, DateTime nowUtc) {
-    if (target == null) return '--:--:--';
+  String _formatCountdown(DateTime target, DateTime nowUtc) {
     final int secs = target.difference(nowUtc).inSeconds;
     if (secs <= 0) return '00:00:00';
     final int days = secs ~/ 86400;
@@ -298,7 +300,7 @@ class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
     final String hms = '${h.toString().padLeft(2, '0')}:'
         '${m.toString().padLeft(2, '0')}:'
         '${s.toString().padLeft(2, '0')}';
-    return days > 0 ? '${days}d $hms' : hms;
+    return days > 0 ? '${days}D $hms' : hms;
   }
 
   String _formatMmSs(int totalSecs) {
@@ -312,25 +314,474 @@ class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
   Widget build(BuildContext context) {
     final bool isArabic = widget.isArabic;
     final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
-    final bool isAdmin = _isAdmin;
     final bool anyWarActive = _sites.any((ConquestSiteInfo s) => s.isWar);
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Schedule bar + optional Admin War Toggle
+        Container(
+          margin: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: <Color>[Color(0xFF282015), Color(0xFF17130E)],
+            ),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AppColors.goldBright.withValues(alpha: 0.55),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Image.asset(
+                GameAssets.btnRoyalCapital,
+                width: 26,
+                height: 26,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                    const Icon(
+                  LucideIcons.crown,
+                  color: AppColors.goldBright,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  isArabic
+                      ? 'كل يوم إثنين 16:00 - 22:00 UTC • صمود 60 دقيقة للفوز'
+                      : 'Every Monday 16:00-22:00 UTC • 60m Continuous Hold Wins',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppColors.goldBright,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+              if (_isAdmin)
+                ElevatedButton(
+                  onPressed: _isTogglingAdmin
+                      ? null
+                      : () => unawaited(_adminToggleWar(!anyWarActive)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: anyWarActive
+                        ? const Color(0xFF1F4E79)
+                        : const Color(0xFFB83232),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: const Size(0, 30),
+                  ),
+                  child: Text(
+                    anyWarActive
+                        ? (isArabic ? 'إنهاء الحرب' : 'End War')
+                        : (isArabic ? 'فتح الحرب' : 'Start War'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_isLoading)
+          const LinearProgressIndicator(
+            minHeight: 2,
+            color: AppColors.goldBright,
+            backgroundColor: Colors.white12,
+          ),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 16),
+            itemCount: _sites.length,
+            separatorBuilder: (BuildContext _, int _) =>
+                const SizedBox(height: 12),
+            itemBuilder: (BuildContext context, int index) {
+              return _buildCinematicSiteCard(
+                context,
+                site: _sites[index],
+                nowUtc: nowUtc,
+                isArabic: isArabic,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCinematicSiteCard(
+    BuildContext context, {
+    required ConquestSiteInfo site,
+    required DateTime nowUtc,
+    required bool isArabic,
+  }) {
+    final DateTime fallbackMon = computeNextMonday16Utc(nowUtc);
+    final DateTime effStarts = site.warStartsAt ?? fallbackMon;
+    final DateTime effEnds =
+        site.warEndsAt ?? effStarts.add(const Duration(hours: 6));
+
+    final String countdown = site.isWar
+        ? (isArabic
+            ? 'نهاية الحرب: ${_formatCountdown(effEnds, nowUtc)}'
+            : 'War Ends: ${_formatCountdown(effEnds, nowUtc)}')
+        : (isArabic
+            ? 'سيبدأ الحدث قريباً: ${_formatCountdown(effStarts, nowUtc)}'
+            : 'Starts in: ${_formatCountdown(effStarts, nowUtc)}');
+
+    final double holdProgress = site.holdRequiredSecs > 0
+        ? (site.currentHoldSecs / site.holdRequiredSecs).clamp(0.0, 1.0)
+        : 0.0;
+
+    final String bannerPath = GameAssets.conquestBannerForSite(site.siteKey);
+    final String fallbackBanner = site.isCapital
+        ? GameAssets.eventBannerKillPvp
+        : GameAssets.eventBannerConstruction;
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: site.isCapital
+              ? AppColors.goldBright
+              : (site.isWar
+                  ? const Color(0xFFFF5252)
+                  : AppColors.goldBright.withValues(alpha: 0.42)),
+          width: site.isCapital ? 1.6 : 1.1,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Full-bleed Conquerors-style Cinematic Banner Header
+          SizedBox(
+            height: site.isCapital ? 148 : 118,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                Image.asset(
+                  bannerPath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      Image.asset(
+                    fallbackBanner,
+                    fit: BoxFit.cover,
+                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                        Container(color: const Color(0xFF1F1A14)),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        Colors.black.withValues(alpha: 0.25),
+                        const Color(0xFF12100D).withValues(alpha: 0.92),
+                      ],
+                    ),
+                  ),
+                ),
+                // Top-start status pill
+                PositionedDirectional(
+                  top: 10,
+                  start: 10,
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: site.isWar
+                          ? const Color(0xD88B1E1E)
+                          : const Color(0xD815334F),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: site.isWar
+                            ? const Color(0xFFFF6B6B)
+                            : const Color(0xFF64B5F6),
+                      ),
+                    ),
+                    child: Text(
+                      site.isWar
+                          ? (isArabic ? 'حرب مفتوحة الآن' : 'WAR LIVE NOW')
+                          : (isArabic ? 'درع سلام' : 'PEACE SHIELD'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+                // Top-end coords badge
+                PositionedDirectional(
+                  top: 10,
+                  end: 10,
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppColors.goldBright.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Text(
+                      'K1 (${site.tileX}, ${site.tileY})',
+                      style: AppTypography.tabular(
+                        const TextStyle(
+                          color: AppColors.goldBright,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Bottom title + green countdown (matching Conquerors screenshot)
+                PositionedDirectional(
+                  bottom: 10,
+                  start: 12,
+                  end: 12,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        isArabic ? site.nameAr : site.nameEn,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(
+                              color: site.isCapital
+                                  ? AppColors.goldBright
+                                  : Colors.white,
+                              fontWeight: FontWeight.w900,
+                              shadows: const <Shadow>[
+                                Shadow(color: Colors.black, blurRadius: 8),
+                              ],
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        countdown,
+                        style: AppTypography.tabular(
+                          const TextStyle(
+                            color: Color(0xFF7BE88C),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            shadows: <Shadow>[
+                              Shadow(color: Colors.black, blurRadius: 6),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Lower luxury info strip + actions
+          Container(
+            color: const Color(0xFF171410),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  isArabic ? site.buffAr : site.buffEn,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFFE6C87E),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                if (site.rulerName != null &&
+                    site.rulerName!.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    isArabic
+                        ? 'الحاكم الحالي: ${site.rulerAllianceTag != null ? '[${site.rulerAllianceTag}] ' : ''}${site.rulerName}'
+                        : 'Current Ruler: ${site.rulerAllianceTag != null ? '[${site.rulerAllianceTag}] ' : ''}${site.rulerName}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                  ),
+                ],
+                if (site.isWar && site.occupyingLeaderName != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          isArabic
+                              ? 'المسيطر حالياً: [${site.occupyingAllianceTag ?? ''}] ${site.occupyingLeaderName}'
+                              : 'Occupying: [${site.occupyingAllianceTag ?? ''}] ${site.occupyingLeaderName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: const Color(0xFFFFC107),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                      ),
+                      Text(
+                        '${_formatMmSs(site.currentHoldSecs)} / ${_formatMmSs(site.holdRequiredSecs)}',
+                        style: AppTypography.tabular(
+                          Theme.of(context).textTheme.labelSmall!.copyWith(
+                                color: const Color(0xFFFFC107),
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: holdProgress,
+                      minHeight: 6,
+                      backgroundColor: Colors.white12,
+                      color: const Color(0xFFFFC107),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          if (widget.closeSheetOnAction) {
+                            Navigator.of(context).pop();
+                          }
+                          widget.onJumpToCoord?.call(site.coord);
+                        },
+                        icon: const Icon(LucideIcons.mapPin, size: 15),
+                        label: Text(
+                          isArabic ? 'عرض على الخريطة' : 'Locate on Map',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.goldBright,
+                          side: BorderSide(
+                            color: AppColors.goldBright.withValues(alpha: 0.65),
+                          ),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            vertical: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (site.isWar) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            if (widget.closeSheetOnAction) {
+                              Navigator.of(context).pop();
+                            }
+                            unawaited(
+                              MarchDispatchSheet.show(
+                                context,
+                                targetCoord: site.coord,
+                                targetLabel:
+                                    isArabic ? site.nameAr : site.nameEn,
+                                marchType: MarchType.attack,
+                              ),
+                            );
+                          },
+                          icon: const Icon(LucideIcons.swords, size: 15),
+                          label: Text(
+                            isArabic ? 'هجوم' : 'Attack',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFB83232),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Modal wrapper opened when tapping the Royal Capital status banner on the World Map.
+class ConquestEventSheet extends StatelessWidget {
+  const ConquestEventSheet({
+    required this.isArabic,
+    this.onJumpToCoord,
+    super.key,
+  });
+
+  final bool isArabic;
+  final ValueChanged<MapCoord>? onJumpToCoord;
+
+  static Future<void> show(
+    BuildContext context, {
+    required bool isArabic,
+    ValueChanged<MapCoord>? onJumpToCoord,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext _) => ConquestEventSheet(
+        isArabic: isArabic,
+        onJumpToCoord: onJumpToCoord,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
       top: false,
       child: Container(
         key: const Key('conquest_event_sheet'),
-        height: MediaQuery.sizeOf(context).height * 0.84,
+        height: MediaQuery.sizeOf(context).height * 0.86,
         margin: const EdgeInsetsDirectional.fromSTEB(10, 0, 10, 10),
-        padding: const EdgeInsetsDirectional.all(14),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              Color(0xFF1A1F2C),
-              Color(0xFF0E121B),
-            ],
-          ),
+          color: const Color(0xFF13110E),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: AppColors.goldBright.withValues(alpha: 0.72),
@@ -338,344 +789,42 @@ class _ConquestEventSheetState extends ConsumerState<ConquestEventSheet> {
           ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            // Header
-            Row(
-              children: <Widget>[
-                Image.asset(
-                  GameAssets.btnRoyalCapital,
-                  width: 32,
-                  height: 32,
-                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                      const Icon(
-                    LucideIcons.crown,
-                    color: AppColors.goldBright,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        isArabic
-                            ? 'حرب السيطرة على العاصمة والمدن'
-                            : 'Royal Capital & Cities Conquest',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: AppColors.goldBright,
-                              fontWeight: FontWeight.w900,
-                            ),
-                      ),
-                      Text(
-                        isArabic
-                            ? 'كل يوم إثنين 16:00 - 22:00 UTC • صمود 60 دقيقة للفوز'
-                            : 'Every Monday 16:00-22:00 UTC • 60m Hold Wins',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isAdmin)
-                  TextButton(
-                    onPressed: _isTogglingAdmin
-                        ? null
-                        : () => unawaited(_adminToggleWar(!anyWarActive)),
-                    style: TextButton.styleFrom(
-                      foregroundColor: anyWarActive
-                          ? const Color(0xFF90CAF9)
-                          : const Color(0xFFFF7A7A),
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                    ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 4),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
                     child: Text(
-                      anyWarActive
-                          ? (isArabic ? 'إنهاء الحرب' : 'End War')
-                          : (isArabic ? 'فتح الحرب' : 'Start War'),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      isArabic
+                          ? 'حرب السيطرة على العاصمة والمدن'
+                          : 'Royal Capital & Cities Conquest',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppColors.goldBright,
+                            fontWeight: FontWeight.w900,
+                          ),
                     ),
                   ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
-                    LucideIcons.x,
-                    color: AppColors.textSecondary,
-                    size: 20,
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      LucideIcons.x,
+                      color: AppColors.textSecondary,
+                      size: 20,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            if (_isLoading)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                color: AppColors.goldBright,
-                backgroundColor: Colors.white12,
+                ],
               ),
-
+            ),
             Expanded(
-              child: ListView.separated(
-                itemCount: _sites.length,
-                separatorBuilder: (BuildContext _, int _) =>
-                    const SizedBox(height: 10),
-                itemBuilder: (BuildContext context, int index) {
-                  return _buildSiteCard(
-                    context,
-                    site: _sites[index],
-                    nowUtc: nowUtc,
-                    isArabic: isArabic,
-                  );
-                },
+              child: ConquestHubBody(
+                isArabic: isArabic,
+                onJumpToCoord: onJumpToCoord,
+                closeSheetOnAction: true,
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSiteCard(
-    BuildContext context, {
-    required ConquestSiteInfo site,
-    required DateTime nowUtc,
-    required bool isArabic,
-  }) {
-    final Color borderCol = site.isCapital
-        ? AppColors.goldBright
-        : (site.isWar
-            ? const Color(0xFFE05252)
-            : const Color(0xFF42A5F5).withValues(alpha: 0.55));
-    final String timerLabel = site.isWar
-        ? (isArabic
-            ? 'نهاية الحرب: ${_formatCountdown(site.warEndsAt, nowUtc)}'
-            : 'War Ends: ${_formatCountdown(site.warEndsAt, nowUtc)}')
-        : (isArabic
-            ? 'الحرب القادمة: ${_formatCountdown(site.warStartsAt, nowUtc)}'
-            : 'Next War: ${_formatCountdown(site.warStartsAt, nowUtc)}');
-    final double holdProgress = site.holdRequiredSecs > 0
-        ? (site.currentHoldSecs / site.holdRequiredSecs).clamp(0.0, 1.0)
-        : 0.0;
-
-    return Container(
-      padding: const EdgeInsetsDirectional.all(12),
-      decoration: BoxDecoration(
-        color: site.isCapital
-            ? const Color(0xFF221E18)
-            : const Color(0xFF151A25),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderCol.withValues(alpha: site.isCapital ? 0.85 : 0.55),
-          width: site.isCapital ? 1.5 : 1.0,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                site.isCapital ? LucideIcons.crown : LucideIcons.castle,
-                color: site.isCapital
-                    ? AppColors.goldBright
-                    : const Color(0xFF70C4FF),
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isArabic ? site.nameAr : site.nameEn,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: site.isWar
-                      ? const Color(0xFF5A1A1A)
-                      : const Color(0xFF17334D),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: site.isWar
-                        ? const Color(0xFFFF6B6B)
-                        : const Color(0xFF5EC2FF),
-                  ),
-                ),
-                child: Text(
-                  site.isWar
-                      ? (isArabic ? 'حرب مفتوحة' : 'WAR LIVE')
-                      : (isArabic ? 'درع سلام' : 'PEACE'),
-                  style: TextStyle(
-                    color: site.isWar
-                        ? const Color(0xFFFFA5A5)
-                        : const Color(0xFF90CAF9),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            isArabic ? site.buffAr : site.buffEn,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF7BE88C),
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text(
-                'K1 (${site.tileX}, ${site.tileY})',
-                style: AppTypography.tabular(
-                  Theme.of(context).textTheme.labelSmall!.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                ),
-              ),
-              Text(
-                timerLabel,
-                style: AppTypography.tabular(
-                  Theme.of(context).textTheme.labelSmall!.copyWith(
-                        color: AppColors.goldBright,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            ],
-          ),
-          if (site.rulerName != null && site.rulerName!.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 4),
-            Text(
-              isArabic
-                  ? 'الحاكم الحالي: ${site.rulerAllianceTag != null ? '[${site.rulerAllianceTag}] ' : ''}${site.rulerName}'
-                  : 'Current Ruler: ${site.rulerAllianceTag != null ? '[${site.rulerAllianceTag}] ' : ''}${site.rulerName}',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-            ),
-          ],
-          if (site.isWar && site.occupyingLeaderName != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    isArabic
-                        ? 'المسيطر حالياً: [${site.occupyingAllianceTag ?? ''}] ${site.occupyingLeaderName}'
-                        : 'Occupying: [${site.occupyingAllianceTag ?? ''}] ${site.occupyingLeaderName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFFFFC107),
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-                Text(
-                  '${_formatMmSs(site.currentHoldSecs)} / ${_formatMmSs(site.holdRequiredSecs)}',
-                  style: AppTypography.tabular(
-                    Theme.of(context).textTheme.labelSmall!.copyWith(
-                          color: const Color(0xFFFFC107),
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: holdProgress,
-                minHeight: 6,
-                backgroundColor: Colors.white12,
-                color: const Color(0xFFFFC107),
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    widget.onJumpToCoord?.call(site.coord);
-                  },
-                  icon: const Icon(LucideIcons.mapPin, size: 15),
-                  label: Text(
-                    isArabic ? 'عرض على الخريطة' : 'Locate',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.goldBright,
-                    side: BorderSide(
-                      color: AppColors.goldBright.withValues(alpha: 0.6),
-                    ),
-                    padding: const EdgeInsetsDirectional.symmetric(vertical: 8),
-                  ),
-                ),
-              ),
-              if (site.isWar) ...<Widget>[
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      unawaited(
-                        MarchDispatchSheet.show(
-                          context,
-                          targetCoord: site.coord,
-                          targetLabel: isArabic ? site.nameAr : site.nameEn,
-                          marchType: MarchType.attack,
-                        ),
-                      );
-                    },
-                    icon: const Icon(LucideIcons.swords, size: 15),
-                    label: Text(
-                      isArabic ? 'هجوم' : 'Attack',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFB83232),
-                      foregroundColor: Colors.white,
-                      padding:
-                          const EdgeInsetsDirectional.symmetric(vertical: 8),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
       ),
     );
   }
