@@ -274,16 +274,10 @@ class WorldMapFlameGame extends FlameGame {
       (WorldMapTile a, WorldMapTile b) =>
           (a.y * 1000 + a.x).compareTo(b.y * 1000 + b.x),
     );
-    final bool thinDenseMap = _tilesByKey.length > 24;
 
+    // Render all non-empty tiles consistently regardless of whether a filter
+    // is active (never hide real database tiles behind spacing or thinning).
     for (final WorldMapTile tile in clutterCandidates) {
-      if (blockedNodes.contains(tile.coordKey)) {
-        continue;
-      }
-      if (thinDenseMap &&
-          (WorldMapGeography.hashCoord(tile.x, tile.y, salt: 53) % 10) >= 6) {
-        continue;
-      }
       keepKeys.add(tile.coordKey);
       reserveAround(tile.x, tile.y);
     }
@@ -320,6 +314,87 @@ class WorldMapFlameGame extends FlameGame {
       w * 0.5 + (u - v) * hw,
       h * 0.5 + (u + v) * hh,
     );
+  }
+
+  /// Returns the live fractional tile coordinate of a march at [nowUtc].
+  Offset liveTilePositionForMarch(WorldMarch march, DateTime nowUtc) {
+    if (march.isGathering || march.status == 'camping') {
+      return Offset(march.target.x.toDouble(), march.target.y.toDouble());
+    }
+    final double p = march.progressAt(nowUtc).clamp(0.0, 1.0);
+    final double fromX = march.isReturning
+        ? march.target.x.toDouble()
+        : march.origin.x.toDouble();
+    final double fromY = march.isReturning
+        ? march.target.y.toDouble()
+        : march.origin.y.toDouble();
+    final double toX = march.isReturning
+        ? march.origin.x.toDouble()
+        : march.target.x.toDouble();
+    final double toY = march.isReturning
+        ? march.origin.y.toDouble()
+        : march.target.y.toDouble();
+    return Offset(
+      fromX + (toX - fromX) * p,
+      fromY + (toY - fromY) * p,
+    );
+  }
+
+  /// Centers the camera smoothly on a fractional tile coordinate (used when
+  /// focusing an active moving march).
+  void centerOnFractionalCoord(double tx, double ty) {
+    _cameraCenterX = tx.clamp(
+      WorldMapConfig.minCoord.toDouble(),
+      WorldMapConfig.maxCoord.toDouble(),
+    );
+    _cameraCenterY = ty.clamp(
+      WorldMapConfig.minCoord.toDouble(),
+      WorldMapConfig.maxCoord.toDouble(),
+    );
+  }
+
+  /// Hit-tests active marches near [localPos] (prioritizing moving/returning
+  /// marches first, and preferring the current player's own marches).
+  WorldMarch? hitTestActiveMarch(
+    Offset localPos,
+    DateTime nowUtc, {
+    String? preferredOwnerUserId,
+    double hitRadius = 42.0,
+    double? viewportWidth,
+    double? viewportHeight,
+  }) {
+    WorldMarch? bestMatch;
+    double bestScore = double.infinity;
+
+    for (final WorldMarch march in _activeMarches) {
+      if (!march.isActive) {
+        continue;
+      }
+      // For stationary gathering/camping marches, let normal tile tap handle
+      // the tile unless it's actively moving (marching/returning).
+      if (!march.isMarching && !march.isReturning) {
+        continue;
+      }
+      final Offset tilePos = liveTilePositionForMarch(march, nowUtc);
+      final Offset screenPos = tileCenterToScreen(
+        tilePos.dx,
+        tilePos.dy,
+        viewportWidth: viewportWidth,
+        viewportHeight: viewportHeight,
+      );
+      final double dist = (screenPos - localPos).distance;
+      if (dist <= hitRadius) {
+        final bool isOwn = preferredOwnerUserId != null &&
+            preferredOwnerUserId.isNotEmpty &&
+            march.ownerUserId == preferredOwnerUserId;
+        final double score = isOwn ? dist * 0.5 : dist;
+        if (score < bestScore) {
+          bestScore = score;
+          bestMatch = march;
+        }
+      }
+    }
+    return bestMatch;
   }
 
   void panByScreenDelta(Offset delta) {

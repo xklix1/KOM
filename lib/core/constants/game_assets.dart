@@ -212,6 +212,12 @@ final class GameAssets {
   static const String btnReinforce =
       'assets/images/ui_actions/btn_reinforce.png';
   static const String btnRecall = 'assets/images/ui_actions/btn_recall.png';
+  static const String btnMarchTarget =
+      'assets/images/ui_actions/btn_march_target.png';
+  static const String btnMarchTroops =
+      'assets/images/ui_actions/btn_march_troops.png';
+  static const String btnMarchSpeedup =
+      'assets/images/ui_actions/btn_march_speedup.png';
   static const String btnContinentMap =
       'assets/images/ui_actions/btn_continent_map.png';
   static const String btnRoyalCapital =
@@ -589,6 +595,8 @@ final class GameAssets {
     'speedup_60m',
     'speedup_3h',
     'speedup_8h',
+    'march_speedup_25',
+    'march_speedup_50',
     'shield_4h',
     'shield_8h',
     'shield_24h',

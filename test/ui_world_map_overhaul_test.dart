@@ -695,9 +695,16 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  group('Assets — 48 Bag & Crystal Sprite Slices', () {
-    test('all 24 bag items and 24 crystal assets resolve and exist on disk', () {
-      expect(GameAssets.bagItemAssetKeys.length, 24);
+  group('Assets — Bag, Crystal & March Action Sprites', () {
+    test('all 26 bag items, 24 crystal assets, and march action PNGs resolve and exist on disk', () {
+      expect(GameAssets.bagItemAssetKeys.length, 26);
+      for (final String uiPath in const <String>[
+        GameAssets.btnMarchTarget,
+        GameAssets.btnMarchTroops,
+        GameAssets.btnMarchSpeedup,
+      ]) {
+        expect(File(uiPath).existsSync(), isTrue, reason: 'Missing $uiPath');
+      }
       for (final String key in GameAssets.bagItemAssetKeys) {
         final String? path = GameAssets.bagItemAsset(key);
         expect(path, 'assets/images/bag/$key.png');

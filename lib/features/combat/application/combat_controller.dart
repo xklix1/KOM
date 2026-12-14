@@ -475,6 +475,32 @@ class CombatController extends StateNotifier<CombatState> {
     );
   }
 
+  Future<bool> speedupMarch({
+    required String marchId,
+    required String itemKey,
+    bool buyWithBullion = false,
+  }) async {
+    final String pctLabel = itemKey == 'march_speedup_50' ? '50%' : '25%';
+    return _runMutation(
+      successMessage: 'تم تسريع المسيرة بنسبة $pctLabel بنجاح.',
+      action: (CombatRepository repo) async {
+        if (repo is! MarchSpeedupCombatRepository) {
+          throw const CombatActionException(
+            message: 'ميزة تسريع المسيرة غير مفعّلة في هذا الوضع.',
+          );
+        }
+        final MarchSpeedupCombatRepository speedRepo =
+            repo as MarchSpeedupCombatRepository;
+        await speedRepo.speedupMarch(
+          marchId: marchId,
+          itemKey: itemKey,
+          buyWithBullion: buyWithBullion,
+          idempotencyKey: UuidGenerator.v4(),
+        );
+      },
+    );
+  }
+
   Future<bool> resolveDueMarchesNow() async {
     return _runMutation(
       successMessage: 'تمت مزامنة نتائج العمليات والتقارير.',

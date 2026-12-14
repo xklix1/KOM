@@ -162,11 +162,21 @@ abstract interface class Phase1CombatRepository {
   });
 }
 
+abstract interface class MarchSpeedupCombatRepository {
+  Future<void> speedupMarch({
+    required String marchId,
+    required String itemKey,
+    required bool buyWithBullion,
+    required String idempotencyKey,
+  });
+}
+
 class SupabaseCombatRepository
     implements
         CombatRepository,
         InstantTrainingCombatRepository,
-        Phase1CombatRepository {
+        Phase1CombatRepository,
+        MarchSpeedupCombatRepository {
   SupabaseCombatRepository(this._client);
 
   final SupabaseClient _client;
@@ -504,6 +514,26 @@ class SupabaseCombatRepository
         'recall_world_march',
         params: <String, Object?>{
           'p_march_id': marchId,
+          'p_idempotency_key': idempotencyKey,
+        },
+      );
+    });
+  }
+
+  @override
+  Future<void> speedupMarch({
+    required String marchId,
+    required String itemKey,
+    required bool buyWithBullion,
+    required String idempotencyKey,
+  }) async {
+    await _guard(() async {
+      await _client.rpc<Object?>(
+        'speedup_world_march',
+        params: <String, Object?>{
+          'p_march_id': marchId,
+          'p_item_key': itemKey,
+          'p_buy_with_bullion': buyWithBullion,
           'p_idempotency_key': idempotencyKey,
         },
       );

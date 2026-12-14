@@ -25,11 +25,13 @@ import 'package:kom/features/map/application/capital_controller.dart';
 import 'package:kom/features/map/application/world_map_controller.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
 import 'package:kom/features/map/presentation/flame/world_map_flame_game.dart';
+import 'package:kom/features/map/presentation/widgets/commander_profile_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/coordinate_jump_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/royal_capital_radial_overlay.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_hud.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_marches_drawer.dart';
 import 'package:kom/features/map/presentation/widgets/world_map_radar_sheet.dart';
+import 'package:kom/features/map/presentation/widgets/world_march_radial_overlay.dart';
 import 'package:kom/features/map/presentation/widgets/world_minimap_dialog.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_detail_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_radial_overlay.dart';
@@ -48,6 +50,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   double _scaleStartZoom = 1.0;
   bool _showCapitalRadial = false;
   MapCoord? _activeRadialCoord;
+  String? _activeRadialMarchId;
 
   @override
   void initState() {
@@ -147,9 +150,35 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   }
 
   Future<void> _handleTileTap(TapUpDetails details) async {
+    final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
+    final WorldMapState mapState = ref.read(worldMapControllerProvider);
+    final CombatState combatState = ref.read(combatControllerProvider);
+    final String? currentUserId = combatState.resolvedUserId ??
+        (mapState.currentUserId.isNotEmpty ? mapState.currentUserId : null);
+
+    // 1. Check if the player tapped directly on a moving/returning march sprite
+    final WorldMarch? tappedMarch = _flameGame.hitTestActiveMarch(
+      details.localPosition,
+      nowUtc,
+      preferredOwnerUserId: currentUserId,
+    );
+    if (tappedMarch != null) {
+      final Offset livePos =
+          _flameGame.liveTilePositionForMarch(tappedMarch, nowUtc);
+      _flameGame.cancelRelocationCamera();
+      _flameGame.centerOnFractionalCoord(livePos.dx, livePos.dy);
+      if (mounted) {
+        setState(() {
+          _showCapitalRadial = false;
+          _activeRadialCoord = null;
+          _activeRadialMarchId = tappedMarch.id;
+        });
+      }
+      return;
+    }
+
     final MapCoord coord = _flameGame.screenToTileCoord(details.localPosition);
-    final WorldMapTile tappedTile =
-        ref.read(worldMapControllerProvider).tileAt(coord.x, coord.y);
+    final WorldMapTile tappedTile = mapState.tileAt(coord.x, coord.y);
     if (coord == WorldMapConfig.exchangeCoord ||
         tappedTile.tileType == WorldTileType.globalExchange) {
       await ref.read(worldMapControllerProvider.notifier).jumpToCoord(
@@ -160,6 +189,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
       if (mounted) {
         setState(() {
           _activeRadialCoord = null;
+          _activeRadialMarchId = null;
           _showCapitalRadial = true;
         });
       }
@@ -177,6 +207,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     if (mounted) {
       setState(() {
         _showCapitalRadial = false;
+        _activeRadialMarchId = null;
         _activeRadialCoord = coord;
       });
     }
@@ -235,13 +266,23 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
 
   void _handleLocateMarch(WorldMarch march) {
     final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
+    final Offset livePos = _flameGame.liveTilePositionForMarch(march, nowUtc);
     final MapCoord liveCoord = liveCoordForMarch(march, nowUtc);
+    _flameGame.cancelRelocationCamera();
+    _flameGame.centerOnFractionalCoord(livePos.dx, livePos.dy);
     unawaited(
       ref.read(worldMapControllerProvider.notifier).jumpToCoord(
             liveCoord,
             selectTile: false,
           ),
     );
+    if (mounted) {
+      setState(() {
+        _showCapitalRadial = false;
+        _activeRadialCoord = null;
+        _activeRadialMarchId = march.id;
+      });
+    }
   }
 
   void _handleOpenMarchDetails(WorldMarch march) {
@@ -395,9 +436,12 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             onScaleStart: (ScaleStartDetails _) {
               _scaleStartZoom = mapState.zoom;
               _flameGame.cancelRelocationCamera();
-              if (_activeRadialCoord != null || _showCapitalRadial) {
+              if (_activeRadialCoord != null ||
+                  _activeRadialMarchId != null ||
+                  _showCapitalRadial) {
                 setState(() {
                   _activeRadialCoord = null;
+                  _activeRadialMarchId = null;
                   _showCapitalRadial = false;
                 });
               }
@@ -438,6 +482,53 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                 ),
               ),
             )
+          else if (_activeRadialMarchId != null)
+            Builder(
+              builder: (BuildContext context) {
+                WorldMarch? selectedMarch;
+                for (final WorldMarch m in continentMarches) {
+                  if (m.id == _activeRadialMarchId) {
+                    selectedMarch = m;
+                    break;
+                  }
+                }
+                if (selectedMarch == null) {
+                  for (final WorldMarch m in ownActiveMarches) {
+                    if (m.id == _activeRadialMarchId) {
+                      selectedMarch = m;
+                      break;
+                    }
+                  }
+                }
+                if (selectedMarch == null || !selectedMarch.isActive) {
+                  return const SizedBox.shrink();
+                }
+                final WorldMarch march = selectedMarch;
+                final bool isOwn = currentUserId == null ||
+                    currentUserId.isEmpty ||
+                    march.ownerUserId == currentUserId;
+                return WorldMarchRadialOverlay(
+                  march: march,
+                  isArabic: isArabic,
+                  isOwnMarch: isOwn,
+                  onDismiss: () => setState(() => _activeRadialMarchId = null),
+                  onRecall: () => unawaited(_handleRecallMarch(march)),
+                  onJumpToTarget: () {
+                    final MapCoord dest =
+                        march.isReturning ? march.origin : march.target;
+                    unawaited(_jumpAndOpenDetail(dest));
+                  },
+                  onOpenTroopDetails: () => _handleOpenMarchDetails(march),
+                  onSpeedupCompleted: () {
+                    unawaited(
+                      ref
+                          .read(combatControllerProvider.notifier)
+                          .resolveDueMarchesSilently(),
+                    );
+                  },
+                );
+              },
+            )
           else if (_activeRadialCoord != null)
             Builder(
               builder: (BuildContext context) {
@@ -446,9 +537,33 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                   coord: radialTarget,
                   isArabic: isArabic,
                   onDismiss: () => setState(() => _activeRadialCoord = null),
-                  onOpenDetails: () => unawaited(
-                    WorldTileDetailSheet.show(context, coord: radialTarget),
-                  ),
+                  onOpenDetails: () {
+                    final WorldMapTile tile =
+                        mapState.tileAt(radialTarget.x, radialTarget.y);
+                    if (tile.tileType == WorldTileType.playerHq) {
+                      final bool isMyHq =
+                          tile.isOwnedBy(mapState.currentUserId) ||
+                          radialTarget == mapState.myHqCoord;
+                      final bool isSameAlliance = !isMyHq &&
+                          myAllianceTag != null &&
+                          myAllianceTag.isNotEmpty &&
+                          tile.allianceTag == myAllianceTag;
+                      unawaited(
+                        CommanderProfileSheet.show(
+                          context,
+                          tile: tile,
+                          isMyHq: isMyHq,
+                          isSameAlliance: isSameAlliance,
+                          isArabic: isArabic,
+                          serverNowUtc: nowUtc,
+                        ),
+                      );
+                    } else {
+                      unawaited(
+                        WorldTileDetailSheet.show(context, coord: radialTarget),
+                      );
+                    }
+                  },
                 );
               },
             ),

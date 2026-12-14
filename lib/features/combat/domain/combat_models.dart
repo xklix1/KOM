@@ -328,6 +328,10 @@ class WorldMarch {
         oil: lootOil,
       );
 
+  bool get isMarching => status == 'marching';
+
+  bool get isReturning => status == 'returning';
+
   bool get isGathering => status == 'gathering';
 
   bool get isCamping => status == 'camping';
