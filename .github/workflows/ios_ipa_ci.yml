@@ -12,6 +12,15 @@ on:
           - ad-hoc
           - development
           - app-store-connect
+      macos_runner:
+        description: "macOS runner pool (use macos-15-intel when arm64 is congested)"
+        required: false
+        default: "macos-15-intel"
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+          - macos-latest
 
 concurrency:
   group: ios-ipa-${{ github.ref }}
@@ -43,7 +52,7 @@ jobs:
 
   build_and_verify_ios:
     name: Build iOS & Verify IPA
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
     needs: quality_gates
     timeout-minutes: 45
     steps:
