@@ -43,7 +43,7 @@ jobs:
 
   build_and_verify_ios:
     name: Build iOS & Verify IPA
-    runs-on: macos-latest
+    runs-on: macos-14
     needs: quality_gates
     timeout-minutes: 45
     steps:
