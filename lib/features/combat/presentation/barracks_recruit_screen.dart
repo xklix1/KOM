@@ -223,8 +223,9 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
         bullionBalance >= instantBullionCost;
 
     return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
+      backgroundColor: const Color(0xFF080D18),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF0E1626),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -237,11 +238,12 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
             ),
             Text(
               isArabic
-                  ? 'المستوى $barracksLevel · جاهز: ${NumberFormatter.compact(totalReadyClass)}'
-                  : 'Lv.$barracksLevel · Ready: ${NumberFormatter.compact(totalReadyClass)}',
+                  ? 'المستوى $barracksLevel • جاهز: ${NumberFormatter.compact(totalReadyClass)} • الحد الأقصى: ${NumberFormatter.compact(maxBatch)}'
+                  : 'Lv.$barracksLevel • Ready: ${NumberFormatter.compact(totalReadyClass)} • Max Batch: ${NumberFormatter.compact(maxBatch)}',
               style: textTheme.labelSmall?.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.neonTechAccent,
                 fontSize: 10.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -293,161 +295,227 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      // 1. Conquerors Single-Barracks Hero Showcase + Left/Right Stats
+                      // 1. AAA Holographic Tactical Armory Showcase Stage
                       Container(
-                        padding: const EdgeInsetsDirectional.all(12),
+                        padding: const EdgeInsetsDirectional.all(14),
                         decoration: BoxDecoration(
                           gradient: RadialGradient(
-                            center: Alignment.center,
-                            radius: 0.9,
+                            center: const Alignment(0, -0.35),
+                            radius: 1.0,
                             colors: <Color>[
-                              widget.unitType.accentColor.withValues(alpha: 0.16),
-                              const Color(0xFF141822),
-                              AppColors.bgNightSky,
+                              widget.unitType.accentColor.withValues(alpha: 0.22),
+                              const Color(0xFF10192A),
+                              const Color(0xFF0A101C),
                             ],
                           ),
-                          borderRadius: AppRadii.cardLargeRadius,
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+                            color: AppColors.neonTechAccent.withValues(alpha: 0.48),
+                            width: 1.3,
                           ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: widget.unitType.accentColor
+                                  .withValues(alpha: 0.14),
+                              blurRadius: 18,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
+                            // Unit Title + Tier + Owned Pill
                             Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: <Widget>[
-                                Flexible(
-                                  child: Text(
-                                    'T$_selectedTier · ${spec.localizedName(isArabic: isArabic)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.titleMedium?.copyWith(
-                                      color: AppColors.goldBright,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
                                 Container(
-                                  padding: const EdgeInsetsDirectional.symmetric(
+                                  padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.hudPanelDark,
-                                    borderRadius: AppRadii.pillRadius,
+                                    gradient: const LinearGradient(
+                                      colors: <Color>[
+                                        AppColors.goldPrimary,
+                                        AppColors.goldBright,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'T$_selectedTier',
+                                    style: AppTypography.tabular(
+                                      textTheme.labelSmall!.copyWith(
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        spec.localizedName(isArabic: isArabic),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.titleMedium?.copyWith(
+                                          color: AppColors.textPrimary,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      Text(
+                                        spec.localizedWeapon(isArabic: isArabic),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: AppColors.neonTechAccent,
+                                          fontSize: 10.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsetsDirectional.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0A111D),
+                                    borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: widget.unitType.accentColor
-                                          .withValues(alpha: 0.55),
+                                      color: AppColors.goldPrimary
+                                          .withValues(alpha: 0.6),
                                     ),
                                   ),
                                   child: Text(
                                     isArabic
-                                        ? 'المتوفر: ${NumberFormatter.compact(stack?.readyCount ?? 0)}'
+                                        ? 'لديك: ${NumberFormatter.compact(stack?.readyCount ?? 0)}'
                                         : 'Owned: ${NumberFormatter.compact(stack?.readyCount ?? 0)}',
                                     style: AppTypography.tabular(
                                       textTheme.labelSmall!.copyWith(
-                                        color: AppColors.textPrimary,
-                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.goldBright,
+                                        fontWeight: FontWeight.w900,
                                       ),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
+                            const SizedBox(height: 12),
+
+                            // Centered Holographic Pedestal + Large Unit Art
+                            Center(
+                              child: Stack(
+                                alignment: Alignment.bottomCenter,
+                                children: <Widget>[
+                                  Container(
+                                    width: 170,
+                                    height: 28,
+                                    margin: const EdgeInsets.only(bottom: 2),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(90),
+                                      border: Border.all(
+                                        color: AppColors.neonTechAccent
+                                            .withValues(alpha: 0.65),
+                                        width: 1.6,
+                                      ),
+                                      gradient: RadialGradient(
+                                        colors: <Color>[
+                                          AppColors.goldBright
+                                              .withValues(alpha: 0.25),
+                                          AppColors.neonTechAccent
+                                              .withValues(alpha: 0.16),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: UnitTierAvatar(
+                                      unitType: widget.unitType,
+                                      tier: _selectedTier,
+                                      size: 128,
+                                      showTierBadge: false,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             const SizedBox(height: 10),
+
+                            // Clean 2-Column Tactical Stat Bars
                             Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: <Widget>[
-                                // Left Column Stats (Attack & Vitality)
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: <Widget>[
-                                      _StatBarBlock(
-                                        label: isArabic ? 'الهجوم' : 'Attack',
-                                        value: stats.attack,
-                                        ratio: stats.attack /
-                                            math.max(1, maxStats.attack),
-                                        color: const Color(0xFF4ADE80),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _StatBarBlock(
-                                        label: isArabic ? 'الحيوية' : 'Vitality',
-                                        value: stats.vitality,
-                                        ratio: stats.vitality /
-                                            math.max(1, maxStats.vitality),
-                                        color: const Color(0xFFF59E0B),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _StatBarBlock(
-                                        label: isArabic ? 'القوة' : 'Power',
-                                        value: stats.power,
-                                        ratio: stats.power /
-                                            math.max(1, maxStats.power),
-                                        color: AppColors.goldBright,
-                                      ),
-                                    ],
+                                  child: _StatBarBlock(
+                                    label: isArabic ? 'الهجوم' : 'Attack',
+                                    value: stats.attack,
+                                    ratio: stats.attack /
+                                        math.max(1, maxStats.attack),
+                                    color: const Color(0xFF4ADE80),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                // Centered Large Unit Illustration
-                                SizedBox(
-                                  width: 108,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      UnitTierAvatar(
-                                        unitType: widget.unitType,
-                                        tier: _selectedTier,
-                                        size: 100,
-                                        showTierBadge: true,
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        spec.localizedWeapon(isArabic: isArabic),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: textTheme.labelSmall?.copyWith(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 9.5,
-                                        ),
-                                      ),
-                                    ],
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatBarBlock(
+                                    label: isArabic ? 'الدفاع' : 'Defense',
+                                    value: stats.defense,
+                                    ratio: stats.defense /
+                                        math.max(1, maxStats.defense),
+                                    color: const Color(0xFF38BDF8),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                // Right Column Stats (Defense & Speed & Load)
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: <Widget>[
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: <Widget>[
-                                      _StatBarBlock(
-                                        label: isArabic ? 'الدفاع' : 'Defense',
-                                        value: stats.defense,
-                                        ratio: stats.defense /
-                                            math.max(1, maxStats.defense),
-                                        color: const Color(0xFF38BDF8),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _StatBarBlock(
-                                        label: isArabic ? 'السرعة' : 'Speed',
-                                        value: stats.speed,
-                                        ratio: stats.speed /
-                                            math.max(1, maxStats.speed),
-                                        color: const Color(0xFFC084FC),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _StatBarBlock(
-                                        label: isArabic ? 'الحمولة' : 'Load',
-                                        value: stats.loadCapacity,
-                                        ratio: stats.loadCapacity /
-                                            math.max(1, maxStats.loadCapacity),
-                                        color: const Color(0xFF94A3B8),
-                                      ),
-                                    ],
+                                  child: _StatBarBlock(
+                                    label: isArabic ? 'الحيوية' : 'Vitality',
+                                    value: stats.vitality,
+                                    ratio: stats.vitality /
+                                        math.max(1, maxStats.vitality),
+                                    color: const Color(0xFFF59E0B),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatBarBlock(
+                                    label: isArabic ? 'السرعة' : 'Speed',
+                                    value: stats.speed,
+                                    ratio: stats.speed /
+                                        math.max(1, maxStats.speed),
+                                    color: const Color(0xFFC084FC),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: _StatBarBlock(
+                                    label: isArabic ? 'القوة' : 'Power',
+                                    value: stats.power,
+                                    ratio: stats.power /
+                                        math.max(1, maxStats.power),
+                                    color: AppColors.goldBright,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _StatBarBlock(
+                                    label: isArabic ? 'الحمولة' : 'Load',
+                                    value: stats.loadCapacity,
+                                    ratio: stats.loadCapacity /
+                                        math.max(1, maxStats.loadCapacity),
+                                    color: const Color(0xFF94A3B8),
                                   ),
                                 ),
                               ],
@@ -484,9 +552,9 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                       ),
                       const SizedBox(height: 10),
 
-                      // 2. Circular T1..T10 Tier Selector Strip
+                      // 2. Illustrated T1..T10 Tactical Tier Card Ribbon
                       SizedBox(
-                        height: 68,
+                        height: 76,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: CombatCatalog.maxTier,
@@ -503,59 +571,78 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                             return InkWell(
                               key: Key('recruit_tier_chip_$tier'),
                               onTap: () => setState(() => _selectedTier = tier),
-                              borderRadius: BorderRadius.circular(32),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Container(
-                                    width: 48,
-                                    height: 48,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: selected
-                                          ? AppColors.goldPrimary
-                                              .withValues(alpha: 0.25)
-                                          : AppColors.hudPanelDark,
-                                      border: Border.all(
-                                        color: selected
-                                            ? AppColors.goldBright
-                                            : unlocked
-                                                ? AppColors.borderGoldDark
-                                                : Colors.white24,
-                                        width: selected ? 2.2 : 1.1,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Stack(
+                              borderRadius: BorderRadius.circular(11),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                width: 64,
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  gradient: selected
+                                      ? const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: <Color>[
+                                            Color(0xFF1D4E6E),
+                                            Color(0xFF0E1B2D),
+                                          ],
+                                        )
+                                      : const LinearGradient(
+                                          colors: <Color>[
+                                            Color(0xFF121A28),
+                                            Color(0xFF0C121E),
+                                          ],
+                                        ),
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(
+                                    color: selected
+                                        ? AppColors.goldBright
+                                        : unlocked
+                                            ? AppColors.neonTechAccent
+                                                .withValues(alpha: 0.35)
+                                            : Colors.white12,
+                                    width: selected ? 1.8 : 1.0,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    Stack(
                                       alignment: Alignment.center,
                                       children: <Widget>[
-                                        Text(
-                                          'T$tier',
-                                          style: AppTypography.tabular(
-                                            textTheme.labelMedium!.copyWith(
-                                              color: selected
-                                                  ? AppColors.goldBright
-                                                  : unlocked
-                                                      ? AppColors.textPrimary
-                                                      : AppColors.textSecondary,
-                                              fontWeight: FontWeight.w900,
-                                            ),
+                                        Opacity(
+                                          opacity: unlocked ? 1.0 : 0.4,
+                                          child: UnitTierAvatar(
+                                            unitType: widget.unitType,
+                                            tier: tier,
+                                            size: 42,
+                                            showTierBadge: false,
                                           ),
                                         ),
                                         if (!unlocked)
-                                          const Positioned(
-                                            bottom: 2,
-                                            right: 2,
-                                            child: Icon(
-                                              LucideIcons.lock,
-                                              size: 11,
-                                              color: AppColors.statusWarning,
-                                            ),
+                                          const Icon(
+                                            LucideIcons.lock,
+                                            size: 16,
+                                            color: AppColors.statusWarning,
                                           ),
                                       ],
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'T$tier',
+                                      style: AppTypography.tabular(
+                                        textTheme.labelSmall!.copyWith(
+                                          color: selected
+                                              ? AppColors.goldBright
+                                              : unlocked
+                                                  ? AppColors.textPrimary
+                                                  : AppColors.textSecondary,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 10.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             );
                           },

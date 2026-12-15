@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
   Ban,
   Coins,
+  Crown,
   Flame,
   MessageSquareWarning,
   Users,
 } from 'lucide-react';
 import { formatNumber, formatUtcDateTime } from '../lib/format';
+import { supabaseClient } from '../lib/supabase';
 import type { DashboardSummary, Locale } from '../types/admin';
 
 interface OverviewSectionProps {
@@ -18,6 +21,36 @@ interface OverviewSectionProps {
 export function OverviewSection({ locale, summary }: OverviewSectionProps) {
   const isArabic = locale === 'ar';
   const sys = summary.systemSettings;
+  const [conquestBusy, setConquestBusy] = useState(false);
+  const [conquestNote, setConquestNote] = useState<string | null>(null);
+
+  const handleToggleConquest = async (openNow: boolean) => {
+    setConquestBusy(true);
+    setConquestNote(null);
+    try {
+      const { error } = await supabaseClient.rpc('admin_toggle_conquest_war', {
+        p_open_war: openNow,
+        p_duration_hours: 6,
+      });
+      if (error) {
+        setConquestNote(error.message);
+      } else {
+        setConquestNote(
+          openNow
+            ? isArabic
+              ? 'تم فتح حرب العاصمة الملكية والمدن الـ 4 لمدة 6 ساعات!'
+              : 'Royal Capital & 4 Cities Conquest War opened for 6 hours!'
+            : isArabic
+              ? 'تم إنهاء حرب العاصمة وتفعيل درع السلام.'
+              : 'Conquest War ended and peace shield activated.',
+        );
+      }
+    } catch (err) {
+      setConquestNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      setConquestBusy(false);
+    }
+  };
 
   const cards = [
     {
@@ -83,6 +116,45 @@ export function OverviewSection({ locale, summary }: OverviewSectionProps) {
             <div className="kpi-value">{card.value}</div>
           </div>
         ))}
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Crown size={18} color="var(--gold-bright)" />
+            <span>
+              {isArabic
+                ? 'التحكم المباشر في حرب العاصمة الملكية'
+                : 'Live Ops: Royal Capital Conquest Control'}
+            </span>
+          </h2>
+          <span className="badge badge-info">
+            {isArabic ? 'حدث أسبوعي (الإثنين UTC)' : 'Weekly Event (Mon UTC)'}
+          </span>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={conquestBusy}
+            onClick={() => void handleToggleConquest(true)}
+          >
+            {isArabic ? 'فتح حرب العاصمة الآن (6 ساعات)' : 'Open Conquest War Now (6h)'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={conquestBusy}
+            onClick={() => void handleToggleConquest(false)}
+          >
+            {isArabic ? 'إنهاء الحرب وتفعيل الدرع' : 'End War & Activate Peace Shield'}
+          </button>
+        </div>
+        {conquestNote && (
+          <div style={{ marginTop: 10, fontSize: 13, color: 'var(--gold-bright)' }}>
+            {conquestNote}
+          </div>
+        )}
       </div>
 
       <div className="card">

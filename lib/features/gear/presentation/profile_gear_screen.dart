@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -227,6 +228,17 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                             children: <Widget>[
                               if (profile != null) ...<Widget>[
                                 if (_activeTab == 0) ...<Widget>[
+                                  // Option B Top Tactical Commander Identity Banner
+                                  _TacticalOptionBHeaderCard(
+                                    profile: profile,
+                                    hqLevel: effectiveHqLevel,
+                                    allianceTag: allianceTag,
+                                    isArabic: isArabic,
+                                    onEditNameTap: openEditNameDialog,
+                                    onCustomizeTap: openCustomizeSheet,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  // Option B Center Chamber: Commander flanked by glowing Gear Slots
                                   CommanderChamberShowcase(
                                     profile: profile,
                                     hqLevel: effectiveHqLevel,
@@ -267,6 +279,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                                     },
                                   ),
                                   const SizedBox(height: 8),
+                                  // Option B Lower Combat Power & Dossier Stats Card
                                   _ConquerorsCompactIdentityStrip(
                                     profile: profile,
                                     hqLevel: effectiveHqLevel,
@@ -275,7 +288,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                                     onEditNameTap: openEditNameDialog,
                                     onPowerTap: openCommanderPower,
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 10),
                                   _FeaturedMedalsShowcaseRow(
                                     profile: profile,
                                     hqLevel: effectiveHqLevel,
@@ -347,14 +360,19 @@ class _ConquerorsCompactIdentityStrip extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 10,
-        vertical: 8,
+        horizontal: 12,
+        vertical: 10,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF191610),
-        borderRadius: AppRadii.cardRadius,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF131D2E), Color(0xFF0A101B)],
+        ),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.borderGoldDark.withValues(alpha: 0.65),
+          color: AppColors.neonTechAccent.withValues(alpha: 0.45),
+          width: 1.2,
         ),
       ),
       child: Column(
@@ -742,6 +760,221 @@ class _BottomBarAction extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Option B Top Tactical Commander Identity Banner (Avatar + Lv + Name + VIP Crest).
+class _TacticalOptionBHeaderCard extends StatelessWidget {
+  const _TacticalOptionBHeaderCard({
+    required this.profile,
+    required this.hqLevel,
+    required this.isArabic,
+    required this.onEditNameTap,
+    required this.onCustomizeTap,
+    this.allianceTag,
+  });
+
+  final PlayerProfile profile;
+  final int hqLevel;
+  final String? allianceTag;
+  final bool isArabic;
+  final VoidCallback onEditNameTap;
+  final VoidCallback onCustomizeTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ProfileAvatarOption avatar = GearCatalog.avatarById(profile.avatarId);
+    final ProfileTitleOption title = GearCatalog.titleByKey(profile.titleKey);
+    final ProfileFrameOption frame = GearCatalog.frameByKey(profile.frameKey);
+    final int vipTier = profile.vipLevel.clamp(1, 15);
+
+    return Container(
+      key: const Key('profile_option_b_header'),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: <Color>[Color(0xFF172336), Color(0xFF0D1422)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.goldPrimary.withValues(alpha: 0.72),
+          width: 1.4,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.neonTechAccent.withValues(alpha: 0.10),
+            blurRadius: 14,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          GestureDetector(
+            onTap: onCustomizeTap,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: frame.borderColor, width: 2.0),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: frame.glowColor.withValues(alpha: 0.3),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      avatar.assetPath ?? GameAssets.hudExecAvatar,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -6,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B111C),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: AppColors.goldBright),
+                      ),
+                      child: Text(
+                        'HQ $hqLevel',
+                        style: AppTypography.tabular(
+                          textTheme.labelSmall!.copyWith(
+                            color: AppColors.goldBright,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                InkWell(
+                  onTap: onEditNameTap,
+                  child: Row(
+                    children: <Widget>[
+                      if (allianceTag != null && allianceTag!.isNotEmpty) ...<Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.neonTechAccent.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: AppColors.neonTechAccent.withValues(alpha: 0.65),
+                            ),
+                          ),
+                          child: Text(
+                            '[$allianceTag]',
+                            style: AppTypography.tabular(
+                              textTheme.labelSmall!.copyWith(
+                                color: AppColors.neonTechAccent,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(
+                          profile.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Icon(
+                        LucideIcons.pencil,
+                        size: 13,
+                        color: AppColors.goldBright,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[
+                            AppColors.goldPrimary,
+                            AppColors.goldBright,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'VIP $vipTier',
+                        style: AppTypography.tabular(
+                          textTheme.labelSmall!.copyWith(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        isArabic ? title.labelAr : title.labelEn,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.goldBright,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
