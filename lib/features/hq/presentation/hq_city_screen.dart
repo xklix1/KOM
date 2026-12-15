@@ -23,6 +23,9 @@ import 'package:kom/features/chat/application/chat_controller.dart';
 import 'package:kom/features/chat/domain/chat_models.dart';
 import 'package:kom/features/combat/application/combat_controller.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
+import 'package:kom/features/events/application/events_controller.dart';
+import 'package:kom/features/events/domain/events_catalog.dart';
+import 'package:kom/features/events/domain/events_models.dart';
 import 'package:kom/features/gear/application/gear_controller.dart'
     hide ValueChanged;
 import 'package:kom/features/gear/domain/gear_models.dart';
@@ -335,6 +338,16 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     profile: effectiveProfile,
                     hqLevel: hqState.parentHqLevel,
                     activeUpgrade: activeUpgrade,
+                    eventsBadgeCount: EventsCatalog.all.fold<int>(
+                      0,
+                      (int sum, EventDefinition e) =>
+                          sum +
+                          (ref
+                                  .watch(eventsControllerProvider)
+                                  .statusFor(e.eventKey)
+                                  ?.claimableCountFor(e) ??
+                              0),
+                    ),
                     serverNowUtc: serverNowUtc,
                     isArabic: isArabic,
                     readyUnitsCount: combatState.totalReadyUnits,

@@ -87,6 +87,23 @@ abstract class AllianceRepository {
     required String idempotencyKey,
   });
 
+  Future<AllianceMutationResult> setMemberRank({
+    required String targetUserId,
+    required AllianceRole newRank,
+  });
+
+  Future<AllianceMutationResult> transferLeadership({
+    required String targetUserId,
+  });
+
+  Future<AllianceMutationResult> kickMember({
+    required String targetUserId,
+  });
+
+  Future<AllianceMutationResult> updateAnnouncement({
+    required String description,
+  });
+
   Stream<void> watchAllianceChanges(String userId, String? allianceId);
 
   Future<void> disposeRealtime();
@@ -651,13 +668,69 @@ class SupabaseAllianceRepository
     if (msg.startsWith('INVALID_PROJECT_KEY')) {
       return 'معرّف المشروع السيادي غير معتمد في الخادم.';
     }
+    if (msg.startsWith('LEADER_MUST_TRANSFER')) {
+      return 'لا يمكن لزعيم التحالف (R5) المغادرة قبل نقل القيادة لعضو آخر أولاً.';
+    }
+    if (msg.startsWith('INSUFFICIENT_RANK')) {
+      return 'رتبتك الحالية داخل التحالف لا تتيح تنفيذ هذا الإجراء.';
+    }
+    if (msg.startsWith('LEADER_ONLY')) {
+      return 'هذا الإجراء مخصص لزعيم التحالف (R5) فقط.';
+    }
+    if (msg.startsWith('MEMBER_NOT_FOUND')) {
+      return 'اللاعب المحدد لم يعد عضواً في التحالف.';
+    }
     if (msg.contains('PGRST202') ||
         msg.contains('Could not find the function') ||
         msg.contains('does not exist')) {
-      return 'نظام التحالفات غير محدث في قاعدة البيانات — يرجى تطبيق ملف ترقية Step 5.4 في Supabase.';
+      return 'نظام التحالفات غير محدث في قاعدة البيانات — يرجى تطبيق ملف ترقية Step 6.28 في Supabase.';
     }
     return msg;
   }
+
+  @override
+  Future<AllianceMutationResult> setMemberRank({
+    required String targetUserId,
+    required AllianceRole newRank,
+  }) =>
+      _invokeRpc(
+        rpcName: 'set_alliance_member_rank',
+        params: <String, Object?>{
+          'p_target_user_id': targetUserId,
+          'p_new_rank': newRank.dbValue,
+        },
+        fallbackError: 'تعذر تعديل رتبة العضو داخل التحالف.',
+      );
+
+  @override
+  Future<AllianceMutationResult> transferLeadership({
+    required String targetUserId,
+  }) =>
+      _invokeRpc(
+        rpcName: 'transfer_alliance_leadership',
+        params: <String, Object?>{'p_target_user_id': targetUserId},
+        fallbackError: 'تعذر نقل قيادة التحالف.',
+      );
+
+  @override
+  Future<AllianceMutationResult> kickMember({
+    required String targetUserId,
+  }) =>
+      _invokeRpc(
+        rpcName: 'kick_alliance_member',
+        params: <String, Object?>{'p_target_user_id': targetUserId},
+        fallbackError: 'تعذر طرد العضو من التحالف.',
+      );
+
+  @override
+  Future<AllianceMutationResult> updateAnnouncement({
+    required String description,
+  }) =>
+      _invokeRpc(
+        rpcName: 'update_alliance_announcement',
+        params: <String, Object?>{'p_description': description},
+        fallbackError: 'تعذر تحديث إعلان التحالف.',
+      );
 
   @override
   Future<AllianceWarHubSnapshot> fetchWarHub() async {

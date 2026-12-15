@@ -374,8 +374,8 @@ class _FakeWorldMapRepository implements WorldMapRepository {
       ownerPower: 3900,
     ),
     const WorldMapTile(
-      x: 100,
-      y: 100,
+      x: 300,
+      y: 300,
       tileType: WorldTileType.globalExchange,
       level: 30,
       ownerName: 'البورصة العالمية',
@@ -534,12 +534,12 @@ void main() {
     expect(topLeft.maxY, 6);
 
     final MapViewportBounds bottomRight = MapViewportBounds.centeredAt(
-      const MapCoord(x: 199, y: 199),
+      const MapCoord(x: 599, y: 599),
     );
-    expect(bottomRight.minX, 193);
-    expect(bottomRight.minY, 193);
-    expect(bottomRight.maxX, 199);
-    expect(bottomRight.maxY, 199);
+    expect(bottomRight.minX, 593);
+    expect(bottomRight.minY, 593);
+    expect(bottomRight.maxX, 599);
+    expect(bottomRight.maxY, 599);
 
     expect(WorldTileType.fromKey('global_exchange'), WorldTileType.globalExchange);
     expect(WorldTileType.fromKey('player_hq'), WorldTileType.playerHq);
@@ -571,7 +571,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('(100, 100)'), findsWidgets);
+      expect(find.text('(300, 300)'), findsWidgets);
       expect(find.byType(RoyalCapitalRadialOverlay), findsOneWidget);
       await tester.tap(find.text('تفاصيل'));
       await tester.pump();

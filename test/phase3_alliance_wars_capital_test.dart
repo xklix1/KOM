@@ -110,6 +110,31 @@ class _FakePhase3AllianceRepo
   }
 
   @override
+  Future<AllianceMutationResult> setMemberRank({
+    required String targetUserId,
+    required AllianceRole newRank,
+  }) async =>
+      const AllianceMutationResult(success: true);
+
+  @override
+  Future<AllianceMutationResult> transferLeadership({
+    required String targetUserId,
+  }) async =>
+      const AllianceMutationResult(success: true);
+
+  @override
+  Future<AllianceMutationResult> kickMember({
+    required String targetUserId,
+  }) async =>
+      const AllianceMutationResult(success: true);
+
+  @override
+  Future<AllianceMutationResult> updateAnnouncement({
+    required String description,
+  }) async =>
+      const AllianceMutationResult(success: true);
+
+  @override
   Future<void> declareAllianceWar(String targetAllianceId) async {
     wars.add(
       AllianceWarInfo(

@@ -256,31 +256,138 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      // Stats Summary Anchor
+                      // Option B Tactical Stat-Bar & Quick Skill Strip Card
                       KeyedSubtree(
                         key: _statsSectionKey,
-                        child: KomPanelCard(
-                          padding: AppSpacing.compactPadding,
-                          borderColor: _selectedSectionMode == 0
-                              ? AppColors.goldBright
-                              : AppColors.borderGoldDark,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        child: Container(
+                          padding: const EdgeInsetsDirectional.all(12),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: <Color>[
+                                Color(0xFF141E2F),
+                                Color(0xFF0C121E),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: _selectedSectionMode == 0
+                                  ? AppColors.neonTechAccent
+                                      .withValues(alpha: 0.75)
+                                  : AppColors.goldPrimary
+                                      .withValues(alpha: 0.45),
+                              width: 1.3,
+                            ),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: AppColors.neonTechAccent
+                                    .withValues(alpha: 0.08),
+                                blurRadius: 12,
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
-                              _HeroStatPill(
-                                label: isArabic ? 'القوة' : 'Power',
-                                value: NumberFormatter.compact(heroPower),
-                                color: AppColors.goldBright,
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: _HeroStatPill(
+                                      label: isArabic ? 'قوة البطل' : 'POWER',
+                                      value: NumberFormatter.compact(heroPower),
+                                      color: AppColors.goldBright,
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 26,
+                                    color: Colors.white12,
+                                  ),
+                                  Expanded(
+                                    child: _HeroStatPill(
+                                      label:
+                                          isArabic ? 'سعة المسيرة' : 'MARCH CAP',
+                                      value:
+                                          '+${NumberFormatter.compact(totalMarchCapBonus)}',
+                                      color: AppColors.statusSuccess,
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 1,
+                                    height: 26,
+                                    color: Colors.white12,
+                                  ),
+                                  Expanded(
+                                    child: _HeroStatPill(
+                                      label: isArabic ? 'الفئة' : 'CLASS',
+                                      value:
+                                          def.unitClass.label(isArabic: isArabic),
+                                      color: accent,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              _HeroStatPill(
-                                label: isArabic ? 'سعة المسيرة' : 'March Cap',
-                                value: '+${NumberFormatter.compact(totalMarchCapBonus)}',
-                                color: AppColors.statusSuccess,
+                              const SizedBox(height: 10),
+                              // Tactical glowing attribute bars (ATK / DEF / HP / LEAD)
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: _TacticalStatBar(
+                                      label: isArabic ? 'الهجوم' : 'ATK',
+                                      percent: (0.28 +
+                                              hero.level * 0.008 +
+                                              hero.stars * 0.06)
+                                          .clamp(0.12, 1.0),
+                                      valueText:
+                                          '+${(hero.level * 1.4 + hero.stars * 6).toStringAsFixed(1)}%',
+                                      color: AppColors.goldBright,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _TacticalStatBar(
+                                      label: isArabic ? 'الدفاع' : 'DEF',
+                                      percent: (0.24 +
+                                              hero.level * 0.007 +
+                                              hero.stars * 0.055)
+                                          .clamp(0.12, 1.0),
+                                      valueText:
+                                          '+${(hero.level * 1.2 + hero.stars * 5).toStringAsFixed(1)}%',
+                                      color: AppColors.neonTechAccent,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              _HeroStatPill(
-                                label: isArabic ? 'الفئة' : 'Class',
-                                value: def.unitClass.label(isArabic: isArabic),
-                                color: accent,
+                              const SizedBox(height: 7),
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: _TacticalStatBar(
+                                      label: isArabic ? 'الحيوية' : 'HP',
+                                      percent: (0.26 +
+                                              hero.level * 0.0075 +
+                                              hero.stars * 0.05)
+                                          .clamp(0.12, 1.0),
+                                      valueText:
+                                          '+${(hero.level * 1.3 + hero.stars * 4.5).toStringAsFixed(1)}%',
+                                      color: AppColors.statusSuccess,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _TacticalStatBar(
+                                      label: isArabic ? 'القيادة' : 'LEAD',
+                                      percent: (0.22 +
+                                              hero.level * 0.008 +
+                                              hero.stars * 0.06)
+                                          .clamp(0.12, 1.0),
+                                      valueText:
+                                          '${hero.stars}/5',
+                                      color: const Color(0xFFB36BFF),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -748,30 +855,36 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
     required Color accent,
   }) {
     return Container(
-      height: 50,
+      height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFF1F1C14), Color(0xFF0E131E)],
+          colors: <Color>[Color(0xFF151F30), Color(0xFF0C121E)],
         ),
         border: Border(
-          bottom: BorderSide(color: AppColors.goldPrimary, width: 1.5),
+          bottom: BorderSide(
+            color: AppColors.goldPrimary.withValues(alpha: 0.75),
+            width: 1.4,
+          ),
         ),
       ),
       child: Row(
         children: <Widget>[
           InkWell(
             onTap: () => Navigator.of(context).maybePop(),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(10),
             child: Container(
-              width: 38,
+              width: 36,
               height: 36,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF2B2313),
-                border: Border.all(color: AppColors.goldBright, width: 1.4),
+                borderRadius: BorderRadius.circular(10),
+                color: const Color(0xFF1B273A),
+                border: Border.all(
+                  color: AppColors.goldPrimary.withValues(alpha: 0.8),
+                  width: 1.2,
+                ),
               ),
               child: const Icon(
                 LucideIcons.arrowLeft,
@@ -782,15 +895,31 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              '${isArabic ? def.titleAr : def.titleEn} · ${isArabic ? def.nameAr : def.nameEn}',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.goldBright,
-                    fontWeight: FontWeight.w800,
-                  ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text(
+                  isArabic ? def.nameAr : def.nameEn,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w900,
+                      ),
+                ),
+                Text(
+                  '${isArabic ? def.titleAr : def.titleEn} • ${def.rarity.label(isArabic: isArabic)}',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: def.rarity.color,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 10.5,
+                      ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 10),
@@ -798,8 +927,8 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(10),
+              color: accent.withValues(alpha: 0.16),
               border: Border.all(color: accent, width: 1.2),
             ),
             child: Icon(def.unitClass.icon, size: 17, color: accent),
@@ -1862,6 +1991,74 @@ class _HeroSkillCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _TacticalStatBar extends StatelessWidget {
+  const _TacticalStatBar({
+    required this.label,
+    required this.percent,
+    required this.valueText,
+    required this.color,
+  });
+
+  final String label;
+  final double percent;
+  final String valueText;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Text(
+              label,
+              style: textTheme.labelSmall?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w800,
+                fontSize: 10.5,
+              ),
+            ),
+            Text(
+              valueText,
+              style: AppTypography.tabular(
+                textTheme.labelSmall!.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 10.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 6,
+            color: Colors.white.withValues(alpha: 0.08),
+            alignment: AlignmentDirectional.centerStart,
+            child: FractionallySizedBox(
+              widthFactor: percent.clamp(0.05, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: <Color>[color.withValues(alpha: 0.7), color],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

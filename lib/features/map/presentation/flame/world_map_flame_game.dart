@@ -872,9 +872,7 @@ class WorldMapGridComponent extends Component
     );
 
     final bool isPlaza = WorldMapGeography.isCapitalPlaza(x, y);
-    final bool isWater = WorldMapGeography.isWaterway(x, y);
     final bool isRoad = WorldMapGeography.isRoad(x, y);
-    final bool isBridge = WorldMapGeography.isBridge(x, y);
 
     if (isPlaza) {
       final Rect plazaRect =
@@ -890,52 +888,21 @@ class WorldMapGridComponent extends Component
             ],
           ).createShader(plazaRect),
       );
-    } else if (isWater) {
-      // Continuous connected river stream across neighboring water cells (no blue dots or slashes)
-      final Paint bankPaint = Paint()
-        ..color = const Color(0xFF3E4E2D).withValues(alpha: 0.72)
-        ..strokeWidth = hh * 1.18
-        ..strokeCap = StrokeCap.round;
-      final Paint streamPaint = Paint()
-        ..color = const Color(0xFF174E6B).withValues(alpha: 0.88)
-        ..strokeWidth = hh * 0.78
-        ..strokeCap = StrokeCap.round;
-
-      final List<Offset> neighborOffsets = <Offset>[];
-      if (WorldMapGeography.isWaterway(x + 1, y)) {
-        neighborOffsets.add(Offset(center.dx + hw * 0.52, center.dy + hh * 0.52));
-      }
-      if (WorldMapGeography.isWaterway(x - 1, y)) {
-        neighborOffsets.add(Offset(center.dx - hw * 0.52, center.dy - hh * 0.52));
-      }
-      if (WorldMapGeography.isWaterway(x, y + 1)) {
-        neighborOffsets.add(Offset(center.dx - hw * 0.52, center.dy + hh * 0.52));
-      }
-      if (WorldMapGeography.isWaterway(x, y - 1)) {
-        neighborOffsets.add(Offset(center.dx + hw * 0.52, center.dy - hh * 0.52));
-      }
-
-      for (final Offset edgePt in neighborOffsets) {
-        canvas.drawLine(center, edgePt, bankPaint);
-      }
-      for (final Offset edgePt in neighborOffsets) {
-        canvas.drawLine(center, edgePt, streamPaint);
-      }
     }
 
     if (isRoad) {
-      final bool horizontalAlongX = y == 100;
-      final bool horizontalAlongY = x == 100;
+      final bool horizontalAlongX = y == WorldMapConfig.centerY;
+      final bool horizontalAlongY = x == WorldMapConfig.centerX;
 
       if (horizontalAlongX) {
         final Offset a = Offset(center.dx - hw * 0.52, center.dy - hh * 0.52);
         final Offset b = Offset(center.dx + hw * 0.52, center.dy + hh * 0.52);
-        _drawPavedSegment(canvas, a, b, hw * 0.24, isBridge: isBridge);
+        _drawPavedSegment(canvas, a, b, hw * 0.24, isBridge: false);
       }
       if (horizontalAlongY) {
         final Offset a = Offset(center.dx + hw * 0.52, center.dy - hh * 0.52);
         final Offset b = Offset(center.dx - hw * 0.52, center.dy + hh * 0.52);
-        _drawPavedSegment(canvas, a, b, hw * 0.24, isBridge: isBridge);
+        _drawPavedSegment(canvas, a, b, hw * 0.24, isBridge: false);
       }
     }
   }

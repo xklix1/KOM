@@ -8,21 +8,21 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 final class WorldMapConfig {
   const WorldMapConfig._();
 
-  static const int gridSize = 200;
+  static const int gridSize = 600;
   static const int minCoord = 0;
-  static const int maxCoord = 199;
-  static const int centerX = 100;
-  static const int centerY = 100;
+  static const int maxCoord = 599;
+  static const int centerX = 300;
+  static const int centerY = 300;
   static const int defaultViewportRadius = 6;
   static const int maxCachedTiles = 750;
   static const double minZoom = 0.25;
   static const double maxZoom = 1.75;
   static const MapCoord exchangeCoord = MapCoord(x: centerX, y: centerY);
   static const List<MapCoord> regionalCityCoords = <MapCoord>[
-    MapCoord(x: 50, y: 50),
-    MapCoord(x: 150, y: 50),
-    MapCoord(x: 50, y: 150),
     MapCoord(x: 150, y: 150),
+    MapCoord(x: 450, y: 150),
+    MapCoord(x: 150, y: 450),
+    MapCoord(x: 450, y: 450),
   ];
 
   /// Expands fetched viewport radius smoothly as the player zooms out,

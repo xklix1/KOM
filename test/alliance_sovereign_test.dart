@@ -106,7 +106,7 @@ class _FakeAllianceRepository implements AllianceRepository {
           displayName: _profile.displayName,
           accountCode: _profile.accountCode,
           powerScore: _profile.powerScore,
-          role: AllianceRole.leader,
+          role: AllianceRole.r5,
           joinedAt: simulatedNowUtc,
         ),
       );
@@ -134,7 +134,7 @@ class _FakeAllianceRepository implements AllianceRepository {
         displayName: _profile.displayName,
         accountCode: _profile.accountCode,
         powerScore: _profile.powerScore,
-        role: AllianceRole.member,
+        role: AllianceRole.r1,
       ),
     );
     return AllianceMutationResult(
@@ -157,6 +157,31 @@ class _FakeAllianceRepository implements AllianceRepository {
       serverNowUtc: simulatedNowUtc,
     );
   }
+
+  @override
+  Future<AllianceMutationResult> setMemberRank({
+    required String targetUserId,
+    required AllianceRole newRank,
+  }) async =>
+      AllianceMutationResult(success: true, serverNowUtc: simulatedNowUtc);
+
+  @override
+  Future<AllianceMutationResult> transferLeadership({
+    required String targetUserId,
+  }) async =>
+      AllianceMutationResult(success: true, serverNowUtc: simulatedNowUtc);
+
+  @override
+  Future<AllianceMutationResult> kickMember({
+    required String targetUserId,
+  }) async =>
+      AllianceMutationResult(success: true, serverNowUtc: simulatedNowUtc);
+
+  @override
+  Future<AllianceMutationResult> updateAnnouncement({
+    required String description,
+  }) async =>
+      AllianceMutationResult(success: true, serverNowUtc: simulatedNowUtc);
 
   @override
   Future<AllianceMutationResult> donateToTreasury({
@@ -683,7 +708,7 @@ void main() {
               displayName: 'مجموعة المجد',
               accountCode: 'KOM-P1',
               powerScore: 25000,
-              role: AllianceRole.leader,
+              role: AllianceRole.r5,
             ),
           ],
         );

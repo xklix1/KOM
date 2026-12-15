@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/heroes/application/hero_controller.dart';
@@ -244,14 +245,16 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
           children: <Widget>[
             if (heroState.isOffline) const KomOfflineBanner(),
 
-            // 1. Conquerors Class Filter Ribbon (All + 4 Military Unit Classes)
+            // 1. Tactical Command Class Filter Ribbon (All + 4 Military Unit Classes)
             Container(
-              padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 10, 7),
               decoration: BoxDecoration(
-                color: const Color(0xFF14110B),
+                gradient: const LinearGradient(
+                  colors: <Color>[Color(0xFF101826), Color(0xFF0A0F19)],
+                ),
                 border: Border(
                   bottom: BorderSide(
-                    color: AppColors.borderGoldDark.withValues(alpha: 0.45),
+                    color: AppColors.neonTechAccent.withValues(alpha: 0.28),
                   ),
                 ),
               ),
@@ -570,16 +573,16 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
                 ),
               ),
 
-            // 4. Clean 4-Column Conquerors Hero Grid
+            // 4. AAA 3-Column Tactical Rarity Hero Grid
             Expanded(
               child: GridView.builder(
                 key: const Key('heroes_grid_view'),
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 16),
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 18),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.67,
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 9,
+                  mainAxisSpacing: 11,
+                  childAspectRatio: 0.64,
                 ),
                 itemCount: visible.length,
                 itemBuilder: (BuildContext context, int index) {
@@ -631,17 +634,20 @@ class _ClassFilterTab extends StatelessWidget {
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             gradient: selected
-                ? const LinearGradient(
-                    colors: <Color>[Color(0xFF534525), Color(0xFF2B2312)],
+                ? LinearGradient(
+                    colors: <Color>[
+                      accent.withValues(alpha: 0.3),
+                      const Color(0xFF121C2C),
+                    ],
                   )
                 : null,
-            color: selected ? null : const Color(0xFF1F1B13),
-            borderRadius: AppRadii.chipRadius,
+            color: selected ? null : const Color(0xFF121A28),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(
               color: selected
-                  ? AppColors.goldBright
-                  : AppColors.borderGoldDark.withValues(alpha: 0.4),
-              width: selected ? 1.3 : 1.0,
+                  ? accent
+                  : Colors.white.withValues(alpha: 0.12),
+              width: selected ? 1.4 : 1.0,
             ),
           ),
           child: Center(
@@ -693,36 +699,38 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
     final HeroDefinition def = hero.definition;
     final TextTheme textTheme = Theme.of(context).textTheme;
     final bool canRecruit = !hero.isUnlocked && hero.canRecruit(genericShards);
+    final Color rarityColor = def.rarity.color;
     final Color frameColor =
-        hero.isUnlocked ? AppColors.goldBright : Colors.white24;
+        hero.isUnlocked ? rarityColor : Colors.white24;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadii.cardRadius,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF14110B),
-                  borderRadius: AppRadii.chipRadius,
-                  border: Border.all(
-                    color: frameColor,
-                    width: hero.isUnlocked ? 1.5 : 1.0,
-                  ),
-                  boxShadow: hero.isUnlocked
-                      ? <BoxShadow>[
-                          BoxShadow(
-                            color: def.rarity.color.withValues(alpha: 0.22),
-                            blurRadius: 8,
-                          ),
-                        ]
-                      : null,
-                ),
-                clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(11),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF0E1522),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: frameColor.withValues(alpha: hero.isUnlocked ? 0.9 : 0.3),
+              width: hero.isUnlocked ? 1.6 : 1.0,
+            ),
+            boxShadow: hero.isUnlocked
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: rarityColor.withValues(alpha: 0.24),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : null,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
@@ -734,9 +742,9 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
                               BlendMode.dst,
                             )
                           : const ColorFilter.matrix(<double>[
-                              0.35, 0.35, 0.30, 0, 0,
-                              0.25, 0.35, 0.25, 0, 0,
-                              0.20, 0.25, 0.30, 0, 0,
+                              0.32, 0.32, 0.28, 0, 0,
+                              0.24, 0.32, 0.24, 0, 0,
+                              0.20, 0.24, 0.28, 0, 0,
                               0,    0,    0,    1, 0,
                             ]),
                       child: Image.asset(
@@ -754,14 +762,14 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
                           alignment: Alignment.center,
                           child: Icon(
                             def.icon,
-                            size: 32,
+                            size: 34,
                             color: def.accentColor,
                           ),
                         ),
                       ),
                     ),
 
-                    // Subtle bottom gradient for stars readability
+                    // Dramatic bottom scrim for stars & power legibility
                     const Positioned.fill(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -769,50 +777,86 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: <Color>[
+                              Color(0x33070B14),
                               Colors.transparent,
-                              Color(0xBB07090E),
+                              Color(0xE0080D18),
                             ],
-                            stops: <double>[0.58, 1.0],
+                            stops: <double>[0.0, 0.45, 1.0],
                           ),
+                        ),
+                      ),
+                    ),
+
+                    // Top-start Class Crest Badge
+                    PositionedDirectional(
+                      top: 5,
+                      start: 5,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC0A101B),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: def.unitClass.accentColor
+                                .withValues(alpha: 0.85),
+                            width: 1.1,
+                          ),
+                        ),
+                        child: Icon(
+                          def.unitClass.icon,
+                          size: 12,
+                          color: def.unitClass.accentColor,
                         ),
                       ),
                     ),
 
                     // Top-end Level or Lock badge
                     PositionedDirectional(
-                      top: 3,
-                      end: 4,
+                      top: 5,
+                      end: 5,
                       child: Container(
                         padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
+                          horizontal: 5,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.72),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          hero.isUnlocked ? '${hero.level}' : '🔒',
-                          style: AppTypography.tabular(
-                            textTheme.labelSmall!.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10,
-                            ),
+                          color: const Color(0xCC0A101B),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: hero.isUnlocked
+                                ? AppColors.goldPrimary.withValues(alpha: 0.65)
+                                : Colors.white24,
                           ),
                         ),
+                        child: hero.isUnlocked
+                            ? Text(
+                                'LV ${hero.level}',
+                                style: AppTypography.tabular(
+                                  textTheme.labelSmall!.copyWith(
+                                    color: AppColors.goldBright,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 9.5,
+                                  ),
+                                ),
+                              )
+                            : const Icon(
+                                LucideIcons.lock,
+                                size: 11,
+                                color: Colors.white60,
+                              ),
                       ),
                     ),
 
-                    // Garrison or Recruitable Top-Start Indicator
+                    // Garrison or Recruitable indicator below class crest
                     if (hero.isGarrison)
                       PositionedDirectional(
-                        top: 3,
-                        start: 3,
+                        top: 30,
+                        start: 5,
                         child: Container(
                           padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: 4,
-                            vertical: 1,
+                            horizontal: 5,
+                            vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.neonTechAccent,
@@ -830,60 +874,47 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
                       )
                     else if (canRecruit)
                       PositionedDirectional(
-                        top: 3,
-                        start: 3,
+                        top: 30,
+                        start: 5,
                         child: Container(
                           padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: 4,
-                            vertical: 1,
+                            horizontal: 5,
+                            vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.statusSuccess,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            isArabic ? 'جديد!' : 'NEW',
+                            isArabic ? 'جديد' : 'NEW',
                             style: textTheme.labelSmall?.copyWith(
                               color: AppColors.bgNightSky,
                               fontWeight: FontWeight.w900,
-                              fontSize: 8,
+                              fontSize: 8.5,
                             ),
                           ),
                         ),
                       ),
 
-                    // Bottom bar: Class crest + 5 Stars
+                    // Bottom Star Row over Portrait
                     PositionedDirectional(
-                      bottom: 3,
-                      start: 3,
-                      end: 3,
+                      bottom: 4,
+                      start: 4,
+                      end: 4,
                       child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
-                          Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: const Color(0xFF1F1910),
-                              border: Border.all(
-                                color: def.unitClass.accentColor,
-                                width: 0.9,
-                              ),
-                            ),
-                            child: Icon(
-                              def.unitClass.icon,
-                              size: 9.5,
-                              color: def.unitClass.accentColor,
-                            ),
-                          ),
-                          const Spacer(),
                           for (int i = 1; i <= HeroCatalog.maxStars; i++)
-                            Icon(
-                              LucideIcons.star,
-                              size: 9,
-                              color: hero.isUnlocked && i <= hero.stars
-                                  ? AppColors.goldBright
-                                  : Colors.white24,
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 0.8),
+                              child: Icon(
+                                LucideIcons.star,
+                                size: 10.5,
+                                color: hero.isUnlocked && i <= hero.stars
+                                    ? AppColors.goldBright
+                                    : Colors.white24,
+                              ),
                             ),
                         ],
                       ),
@@ -891,22 +922,67 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              isArabic ? def.nameAr : def.nameEn,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: textTheme.labelSmall?.copyWith(
-                color: hero.isUnlocked
-                    ? const Color(0xFFD6BE84)
-                    : AppColors.textSecondary,
-                fontWeight: FontWeight.w800,
-                fontSize: 10.5,
+
+              // Tactical Footer Strip: Name + Power + Glowing Rarity Accent Bar
+              Container(
+                padding: const EdgeInsetsDirectional.fromSTEB(5, 4, 5, 4),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF101928),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      isArabic ? def.nameAr : def.nameEn,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: hero.isUnlocked
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      hero.isUnlocked
+                          ? (isArabic
+                              ? 'قوة ${NumberFormatter.compact(hero.powerScore)}'
+                              : 'PWR ${NumberFormatter.compact(hero.powerScore)}')
+                          : '${hero.availableShards(genericShards)}/${hero.requiredShardsForNextAction}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.tabular(
+                        textTheme.labelSmall!.copyWith(
+                          color: hero.isUnlocked
+                              ? AppColors.goldBright
+                              : (canRecruit
+                                  ? AppColors.statusSuccess
+                                  : AppColors.textSecondary),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 9.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Container(
+                height: 3,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: <Color>[
+                      frameColor.withValues(alpha: 0.35),
+                      frameColor,
+                      frameColor.withValues(alpha: 0.35),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

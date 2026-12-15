@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:kom/features/map/domain/world_map_models.dart';
 
 enum WorldBiomeRegion {
   capitalCore(
@@ -88,42 +89,30 @@ final class WorldMapGeography {
   }
 
   static bool isCapitalPlaza(int x, int y) =>
-      x >= 99 && x <= 101 && y >= 99 && y <= 101;
+      x >= WorldMapConfig.centerX - 1 &&
+      x <= WorldMapConfig.centerX + 1 &&
+      y >= WorldMapConfig.centerY - 1 &&
+      y <= WorldMapConfig.centerY + 1;
 
   static bool isCardinalHighway(int x, int y) {
     if (isCapitalPlaza(x, y)) {
       return false;
     }
-    return x == 100 || y == 100;
+    return x == WorldMapConfig.centerX || y == WorldMapConfig.centerY;
   }
 
   static bool isRingBoulevard(int x, int y) {
-    final int chebyshev = math.max((x - 100).abs(), (y - 100).abs());
+    final int chebyshev = math.max(
+      (x - WorldMapConfig.centerX).abs(),
+      (y - WorldMapConfig.centerY).abs(),
+    );
     return chebyshev == 12;
   }
 
   static bool isRoad(int x, int y) => isCardinalHighway(x, y);
 
-  static bool isWaterway(int x, int y) {
-    if (isCapitalPlaza(x, y)) {
-      return false;
-    }
-    // Winding moonlit channels spanning the continent with bridges at highways
-    final double waveNorth = 54.0 + 4.5 * math.sin((x - 100) * 0.14);
-    final double waveSouth = 148.0 + 4.5 * math.cos((x - 100) * 0.12);
-    if ((y - waveNorth).abs() < 1.15) {
-      return true;
-    }
-    if ((y - waveSouth).abs() < 1.25) {
-      return true;
-    }
-    // Western harbor canal around x ~ 44
-    final double canalWest = 44.0 + 3.5 * math.sin((y - 100) * 0.15);
-    if ((x - canalWest).abs() < 1.1) {
-      return true;
-    }
-    return false;
-  }
+  /// Procedural blue waterways removed in favor of the new living terrain artwork.
+  static bool isWaterway(int x, int y) => false;
 
   static bool isBridge(int x, int y) => isRoad(x, y) && isWaterway(x, y);
 

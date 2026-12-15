@@ -116,6 +116,18 @@ final class BagCatalog {
       sortOrder: 21,
     ),
     BagItemDefinition(
+      itemKey: 'crate_cash_100k',
+      category: BagItemCategory.resource,
+      nameAr: 'خزينة كاش (100,000)',
+      nameEn: 'Cash Treasury (100K)',
+      descriptionAr: 'يمنح 100,000 كاش فوري لخزينة الإمبراطورية.',
+      descriptionEn: 'Grants 100,000 Cash immediately to your treasury.',
+      effectType: 'grant_cash',
+      effectValue: 100000,
+      rarity: BagItemRarity.epic,
+      sortOrder: 22,
+    ),
+    BagItemDefinition(
       itemKey: 'crate_food_5k',
       category: BagItemCategory.resource,
       nameAr: 'إمداد غذاء (5,000)',

@@ -14,6 +14,7 @@ import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/features/alliance/application/alliance_controller.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_members_roster_tab.dart';
 import 'package:kom/features/alliance/presentation/widgets/alliance_wars_tab.dart';
 import 'package:kom/features/alliance/presentation/widgets/sovereign_projects_tab.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
@@ -414,19 +415,23 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
     final String userId = profile?.id ?? '';
 
     final AllianceMember? leader = state.members.cast<AllianceMember?>().firstWhere(
-          (AllianceMember? m) => m?.role == AllianceRole.leader,
+          (AllianceMember? m) => m?.role == AllianceRole.r5,
           orElse: () => state.members.isNotEmpty ? state.members.first : null,
         );
+    final AllianceMember? myMember = state.members.cast<AllianceMember?>().firstWhere(
+          (AllianceMember? m) => m?.userId == userId,
+          orElse: () => null,
+        );
+    final bool canEditAnnouncement =
+        alliance.leaderId == userId || (myMember?.role.isOfficerOrAbove ?? false);
     final String leaderName = leader?.displayName ?? (isArabic ? 'القائد' : 'Leader');
     final int activeProjectCount =
         state.projects.values.where((p) => p.isActive).length;
-    final AllianceMember? recentMember =
-        state.members.isNotEmpty ? state.members.last : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // 1. Conquerors Crest Shield Header Card
+        // 1. Tactical Command + Royal Gold Alliance Header Card
         Container(
           key: const Key('alliance_summary_card'),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
@@ -434,14 +439,17 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: <Color>[Color(0xFF211C14), Color(0xFF12161E)],
+              colors: <Color>[Color(0xFF172133), Color(0xFF0E141F)],
             ),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.borderGoldDark, width: 1.4),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.goldPrimary.withValues(alpha: 0.7),
+              width: 1.4,
+            ),
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 12,
+                color: Colors.black.withValues(alpha: 0.5),
+                blurRadius: 14,
                 offset: const Offset(0, 4),
               ),
             ],
@@ -455,14 +463,63 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.goldPrimary.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.goldBright),
+                          ),
+                          child: Text(
+                            '[${alliance.tag}]',
+                            style: AppTypography.tabular(
+                              textTheme.labelSmall!.copyWith(
+                                color: AppColors.goldBright,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '[${alliance.tag}] ${alliance.name}',
+                            alliance.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.titleMedium?.copyWith(
-                              color: AppColors.goldBright,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: <Widget>[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.asset(
+                            AllianceRole.r5.badgeAsset,
+                            width: 18,
+                            height: 18,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            isArabic
+                                ? 'R5 زعيم الحلف: $leaderName'
+                                : 'R5 Leader: $leaderName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.goldBright,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -471,42 +528,34 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                     const SizedBox(height: 3),
                     Text(
                       isArabic
-                          ? 'زعيم الحلف: $leaderName'
-                          : 'Leader: $leaderName',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFFD6CBB5),
-                      ),
-                    ),
-                    Text(
-                      isArabic
                           ? 'المشاريع السيادية النشطة: $activeProjectCount/5'
                           : 'Active Sovereign Projects: $activeProjectCount/5',
                       style: textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFFA7B1C2),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Divider(
                         height: 1,
-                        color: Color(0xFF3E3422),
+                        color: Color(0xFF28354B),
                       ),
                     ),
-                    _ConquerorsInfoRow(
-                      icon: LucideIcons.messageSquare,
-                      label: isArabic ? 'العربية' : 'EN / AR',
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        _ConquerorsInfoRow(
+                          icon: LucideIcons.users,
+                          label: '${alliance.memberCount}/${alliance.maxMembers}',
+                        ),
+                        _ConquerorsInfoRow(
+                          icon: LucideIcons.swords,
+                          label: NumberFormatter.compact(alliance.totalPower),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    _ConquerorsInfoRow(
-                      icon: LucideIcons.users,
-                      label: '${alliance.memberCount}/${alliance.maxMembers}',
-                    ),
-                    const SizedBox(height: 3),
-                    _ConquerorsInfoRow(
-                      icon: LucideIcons.swords,
-                      label: NumberFormatter.compact(alliance.totalPower),
-                    ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
@@ -532,13 +581,13 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                 children: <Widget>[
                   Image.asset(
                     GameAssets.hudAllianceCrest,
-                    width: 98,
-                    height: 108,
+                    width: 88,
+                    height: 96,
                     fit: BoxFit.contain,
                     errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
                         const Icon(
                       LucideIcons.shield,
-                      size: 72,
+                      size: 64,
                       color: AppColors.goldBright,
                     ),
                   ),
@@ -558,7 +607,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                         color: const Color(0xFF1A1F2B),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+                          color: AppColors.statusDanger.withValues(alpha: 0.55),
                         ),
                       ),
                       child: Row(
@@ -588,105 +637,80 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
           ),
         ),
 
-        const SizedBox(height: 10),
-        // 2. Four Heraldic Emblems Strip
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: <Widget>[
-            _HeraldicEmblemSlot(
-              assetPath: GameAssets.hudAllianceEmblem,
-              fallbackIcon: LucideIcons.crown,
-              tint: AppColors.goldBright,
-              tooltip: isArabic ? 'السيادة' : 'Sovereignty',
-            ),
-            _HeraldicEmblemSlot(
-              assetPath: GameAssets.hudPower,
-              fallbackIcon: LucideIcons.swords,
-              tint: AppColors.neonTechAccent,
-              tooltip: isArabic ? 'قوة الحلف' : 'Alliance Power',
-            ),
-            _HeraldicEmblemSlot(
-              assetPath: GameAssets.hudBullion,
-              fallbackIcon: LucideIcons.coins,
-              tint: AppColors.goldPrimary,
-              tooltip: isArabic ? 'الخزينة' : 'Treasury',
-            ),
-            _HeraldicEmblemSlot(
-              assetPath: GameAssets.hudVip,
-              fallbackIcon: LucideIcons.shieldCheck,
-              tint: AppColors.statusSuccess,
-              tooltip: isArabic ? 'شرف الحلف' : 'Honor',
-            ),
-          ],
-        ),
-
         const SizedBox(height: 8),
-        // 3. Activity Ticker Strip
+        // 2. Announcement / Bulletin Strip (R5/R4 can edit)
         InkWell(
-          onTap: () => _openMembersRosterSheet(context, state, isArabic),
-          borderRadius: BorderRadius.circular(18),
+          onTap: canEditAnnouncement
+              ? () => _showEditAnnouncementDialog(context, alliance, isArabic)
+              : () => setState(() => _selectedTab = 3),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF0E131D),
-              borderRadius: BorderRadius.circular(18),
+              color: const Color(0xFF0E1522),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppColors.borderGoldDark.withValues(alpha: 0.65),
+                color: AppColors.neonTechAccent.withValues(alpha: 0.35),
               ),
             ),
             child: Row(
               children: <Widget>[
                 Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0xFF2B2313),
+                    color: AppColors.goldPrimary.withValues(alpha: 0.16),
                   ),
                   child: const Icon(
                     LucideIcons.megaphone,
-                    size: 12,
+                    size: 13,
                     color: AppColors.goldBright,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    recentMember != null
-                        ? (isArabic
-                            ? 'الأمير ${recentMember.displayName} ضمن صفوف الحلف'
-                            : 'Commander ${recentMember.displayName} stands in the Alliance')
-                        : (alliance.description.isNotEmpty
-                            ? alliance.description
-                            : (isArabic
-                                ? 'التحالف جاهز لتنفيذ المشاريع والحشود'
-                                : 'Alliance ready for rallies and sovereign funding')),
-                    maxLines: 1,
+                    alliance.description.isNotEmpty
+                        ? alliance.description
+                        : (isArabic
+                            ? 'التحالف جاهز لتنفيذ المشاريع والحشود — اضغط لإدارة الأعضاء'
+                            : 'Alliance ready for rallies and sovereign projects'),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.statusSuccess,
-                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const Icon(
-                  LucideIcons.chevronRight,
-                  size: 16,
-                  color: AppColors.goldBright,
-                ),
+                if (canEditAnnouncement)
+                  const Icon(
+                    LucideIcons.pencil,
+                    size: 14,
+                    color: AppColors.goldBright,
+                  )
+                else
+                  const Icon(
+                    LucideIcons.chevronLeft,
+                    size: 16,
+                    color: AppColors.neonTechAccent,
+                  ),
               ],
             ),
           ),
         ),
 
         const SizedBox(height: 10),
-        // 4. Hub Mode Switcher (keeps exact test keys)
+        // 3. Tactical 4-Tab Switcher (Hub | Members R1-R5 | Sovereign | Wars)
         Container(
           padding: const EdgeInsetsDirectional.all(4),
           decoration: BoxDecoration(
-            color: AppColors.bgNightSky,
-            borderRadius: AppRadii.cardRadius,
-            border: Border.all(color: AppColors.borderGoldDark),
+            color: const Color(0xFF0B111C),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AppColors.goldPrimary.withValues(alpha: 0.45),
+            ),
           ),
           child: Row(
             children: <Widget>[
@@ -694,27 +718,39 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                 child: _TabPill(
                   key: const Key('alliance_tab_overview'),
                   icon: LucideIcons.landmark,
-                  label: isArabic ? 'بوابة الحلف والخزينة' : 'Hub & Treasury',
+                  label: isArabic ? 'المقر' : 'Hub',
                   selected: _selectedTab == 0,
                   onTap: () => setState(() => _selectedTab = 0),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
+              Expanded(
+                child: _TabPill(
+                  key: const Key('alliance_tab_members'),
+                  icon: LucideIcons.users,
+                  label: isArabic
+                      ? 'الأعضاء (${state.members.length})'
+                      : 'Roster (${state.members.length})',
+                  selected: _selectedTab == 3,
+                  onTap: () => setState(() => _selectedTab = 3),
+                ),
+              ),
+              const SizedBox(width: 3),
               Expanded(
                 child: _TabPill(
                   key: const Key('alliance_tab_sovereign'),
                   icon: LucideIcons.crown,
-                  label: isArabic ? 'المشاريع السيادية (5)' : 'Sovereign Projects (5)',
+                  label: isArabic ? 'المشاريع' : 'Projects',
                   selected: _selectedTab == 1,
                   onTap: () => setState(() => _selectedTab = 1),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 3),
               Expanded(
                 child: _TabPill(
                   key: const Key('alliance_tab_wars'),
                   icon: LucideIcons.swords,
-                  label: isArabic ? 'القاعدة والحروب' : 'Base & Wars',
+                  label: isArabic ? 'الحروب' : 'Wars',
                   selected: _selectedTab == 2,
                   onTap: () => setState(() => _selectedTab = 2),
                 ),
@@ -731,6 +767,30 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
             profile: profile,
             activeProjectCount: activeProjectCount,
             isArabic: isArabic,
+          )
+        else if (_selectedTab == 3)
+          AllianceMembersRosterTab(
+            alliance: alliance,
+            members: state.members,
+            currentUserId: userId,
+            serverNowUtc: serverNowUtc,
+            isArabic: isArabic,
+            isSubmitting: state.isSubmitting,
+            onSetRank: (String targetUserId, AllianceRole newRank) async {
+              await ref
+                  .read(allianceControllerProvider.notifier)
+                  .setMemberRank(targetUserId: targetUserId, newRank: newRank);
+            },
+            onTransferLeadership: (String targetUserId) async {
+              await ref
+                  .read(allianceControllerProvider.notifier)
+                  .transferLeadership(targetUserId);
+            },
+            onKickMember: (String targetUserId) async {
+              await ref
+                  .read(allianceControllerProvider.notifier)
+                  .kickMember(targetUserId);
+            },
           )
         else if (_selectedTab == 1)
           SovereignProjectsTab(
@@ -763,7 +823,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
             canManageWar: alliance.leaderId == userId ||
                 state.members.any(
                   (AllianceMember m) =>
-                      m.userId == userId && m.role != AllianceRole.member,
+                      m.userId == userId && m.role.isOfficerOrAbove,
                 ),
             directory: state.directory,
             isArabic: isArabic,
@@ -902,60 +962,66 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(
-          isArabic ? 'قائمة أعضاء التحالف' : 'Alliance Roster',
-          style: textTheme.titleSmall?.copyWith(color: AppColors.goldBright),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: state.members.length,
-          separatorBuilder: (BuildContext _, int _) =>
-              const SizedBox(height: AppSpacing.xs),
-          itemBuilder: (BuildContext context, int index) {
-            final AllianceMember m = state.members[index];
-            final bool isLeader = m.role == AllianceRole.leader;
-            return KomPanelCard(
-              padding: AppSpacing.compactPadding,
-              startAccentColor:
-                  isLeader ? AppColors.goldBright : AppColors.neonTechAccent,
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          '${m.displayName} (${m.role.label(isArabic: isArabic)})',
-                          style: textTheme.titleSmall?.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isArabic
-                              ? 'المساهمة: ${NumberFormatter.compact(m.contributedCash)} كاش | ${m.contributedDarkMatter} مادة مظلمة'
-                              : 'Contributed: ${NumberFormatter.compact(m.contributedCash)} Cash | ${m.contributedDarkMatter} DM',
-                          style: AppTypography.tabular(textTheme.bodySmall!),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    isArabic
-                        ? 'قوة ${NumberFormatter.compact(m.powerScore)}'
-                        : 'Power ${NumberFormatter.compact(m.powerScore)}',
-                    style: AppTypography.tabular(
-                      textTheme.labelMedium!.copyWith(
-                        color: AppColors.goldBright,
-                      ),
-                    ),
-                  ),
-                ],
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _selectedTab = 3),
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: AlignmentDirectional.centerStart,
+                end: AlignmentDirectional.centerEnd,
+                colors: <Color>[Color(0xFF172336), Color(0xFF0E1522)],
               ),
-            );
-          },
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.goldPrimary.withValues(alpha: 0.65),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    AllianceRole.r5.badgeAsset,
+                    width: 34,
+                    height: 34,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        isArabic
+                            ? 'قائمة الأعضاء والرتب (R5 – R1)'
+                            : 'Alliance Members & Ranks (R5 - R1)',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: AppColors.goldBright,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        isArabic
+                            ? '${state.members.length} عضو — ترقية، تنزيل، نقل قيادة، وعرض البروفايل'
+                            : '${state.members.length} members — manage ranks, transfer R5 & view profiles',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  LucideIcons.chevronLeft,
+                  size: 18,
+                  color: AppColors.goldBright,
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -1011,7 +1077,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
           _BottomHubNavBtn(
             icon: LucideIcons.users,
             label: isArabic ? 'الأعضاء' : 'Members',
-            onTap: () => _openMembersRosterSheet(context, state, isArabic),
+            onTap: () => setState(() => _selectedTab = 3),
           ),
           _BottomHubNavBtn(
             icon: LucideIcons.settings,
@@ -1023,73 +1089,59 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
     );
   }
 
-  void _openMembersRosterSheet(
+  Future<void> _showEditAnnouncementDialog(
     BuildContext context,
-    AllianceState state,
+    AllianceInfo alliance,
     bool isArabic,
-  ) {
-    showModalBottomSheet<void>(
+  ) async {
+    final TextEditingController ctrl =
+        TextEditingController(text: alliance.description);
+    final bool? saved = await showDialog<bool>(
       context: context,
-      backgroundColor: AppColors.hudPanelElevated,
-      builder: (BuildContext ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: AppSpacing.pagePadding,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  isArabic ? 'أعضاء التحالف (${state.members.length})' : 'Members (${state.members.length})',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(color: AppColors.goldBright),
-                ),
-                const SizedBox(height: 10),
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: state.members.length,
-                    separatorBuilder: (BuildContext _, int _) =>
-                        const SizedBox(height: 6),
-                    itemBuilder: (BuildContext _, int idx) {
-                      final AllianceMember m = state.members[idx];
-                      return ListTile(
-                        dense: true,
-                        tileColor: AppColors.hudPanelDark,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: AppRadii.cardRadius,
-                          side: BorderSide(
-                            color: AppColors.borderGoldDark.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        title: Text(
-                          '${m.displayName} · ${m.role.label(isArabic: isArabic)}',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        trailing: Text(
-                          NumberFormatter.compact(m.powerScore),
-                          style: AppTypography.tabular(
-                            const TextStyle(
-                              color: AppColors.goldBright,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF131B2A),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: AppColors.goldPrimary),
+          ),
+          title: Text(
+            isArabic ? 'تعديل إعلان التحالف' : 'Edit Alliance Announcement',
+            style: const TextStyle(color: AppColors.goldBright),
+          ),
+          content: TextField(
+            controller: ctrl,
+            maxLength: 240,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: isArabic
+                  ? 'اكتب رسالة أو تعليمات التحالف للأعضاء...'
+                  : 'Write alliance announcement...',
             ),
           ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.goldPrimary,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(isArabic ? 'حفظ' : 'Save'),
+            ),
+          ],
         );
       },
     );
+    if (saved == true && mounted) {
+      await ref
+          .read(allianceControllerProvider.notifier)
+          .updateAnnouncement(ctrl.text);
+    }
+    ctrl.dispose();
   }
 
   Future<void> _confirmLeave(BuildContext context, bool isArabic) async {
@@ -1250,54 +1302,6 @@ class _ConquerorsInfoRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _HeraldicEmblemSlot extends StatelessWidget {
-  const _HeraldicEmblemSlot({
-    required this.assetPath,
-    required this.fallbackIcon,
-    required this.tint,
-    required this.tooltip,
-  });
-
-  final String assetPath;
-  final IconData fallbackIcon;
-  final Color tint;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Container(
-        width: 54,
-        height: 54,
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const RadialGradient(
-            colors: <Color>[Color(0xFF282012), Color(0xFF0E121B)],
-          ),
-          border: Border.all(
-            color: AppColors.borderGoldDark.withValues(alpha: 0.8),
-            width: 1.4,
-          ),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: tint.withValues(alpha: 0.16),
-              blurRadius: 8,
-            ),
-          ],
-        ),
-        child: Image.asset(
-          assetPath,
-          fit: BoxFit.contain,
-          errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-              Icon(fallbackIcon, size: 22, color: tint),
-        ),
-      ),
     );
   }
 }

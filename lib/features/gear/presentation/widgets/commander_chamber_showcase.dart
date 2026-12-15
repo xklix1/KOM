@@ -96,16 +96,28 @@ class CommanderChamberShowcase extends StatelessWidget {
     final List<GearSlotDefinition> rightSlots = activeDefs.sublist(4, 8);
 
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 6, 10),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[
-            Color(0xFF1A1610),
-            Color(0xFF100E0A),
+            Color(0xFF131D2E),
+            Color(0xFF0A101B),
           ],
         ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.goldPrimary.withValues(alpha: 0.55),
+          width: 1.3,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.neonTechAccent.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

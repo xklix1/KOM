@@ -341,6 +341,23 @@ final class GameAssets {
     final String clean = titleKey.trim().toLowerCase();
     return 'assets/images/titles/title_$clean.png';
   }
+
+  static String allianceRankAsset(String rankCode) {
+    switch (rankCode.trim().toLowerCase()) {
+      case 'r5':
+      case 'leader':
+        return 'assets/images/alliance/rank_r5.png';
+      case 'r4':
+      case 'officer':
+        return 'assets/images/alliance/rank_r4.png';
+      case 'r3':
+        return 'assets/images/alliance/rank_r3.png';
+      case 'r2':
+        return 'assets/images/alliance/rank_r2.png';
+      default:
+        return 'assets/images/alliance/rank_r1.png';
+    }
+  }
   static const String eventChestTier1 =
       'assets/images/events/chest_tier1_green.png';
   static const String eventChestTier2 =
@@ -741,6 +758,9 @@ final class GameAssets {
 
   static String? bagItemAsset(String itemKey) {
     final String clean = itemKey.trim().toLowerCase();
+    if (clean == 'crate_cash_100k') {
+      return 'assets/images/bag/crate_cash_25k.png';
+    }
     if (bagItemAssetKeys.contains(clean)) {
       return 'assets/images/bag/$clean.png';
     }

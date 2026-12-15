@@ -293,6 +293,50 @@ class AllianceController extends StateNotifier<AllianceState> {
     );
   }
 
+  Future<bool> setMemberRank({
+    required String targetUserId,
+    required AllianceRole newRank,
+  }) async {
+    return _runMutation(
+      action: (AllianceRepository repo) => repo.setMemberRank(
+        targetUserId: targetUserId,
+        newRank: newRank,
+      ),
+      successFeedback: (AllianceMutationResult _) =>
+          'تم تعديل رتبة العضو إلى ${newRank.code} بنجاح.',
+    );
+  }
+
+  Future<bool> transferLeadership(String targetUserId) async {
+    return _runMutation(
+      action: (AllianceRepository repo) => repo.transferLeadership(
+        targetUserId: targetUserId,
+      ),
+      successFeedback: (AllianceMutationResult _) =>
+          'تم نقل قيادة التحالف (R5) بنجاح وأصبحت رتبتك R4.',
+    );
+  }
+
+  Future<bool> kickMember(String targetUserId) async {
+    return _runMutation(
+      action: (AllianceRepository repo) => repo.kickMember(
+        targetUserId: targetUserId,
+      ),
+      successFeedback: (AllianceMutationResult _) =>
+          'تمت إزالة العضو من التحالف بنجاح.',
+    );
+  }
+
+  Future<bool> updateAnnouncement(String description) async {
+    return _runMutation(
+      action: (AllianceRepository repo) => repo.updateAnnouncement(
+        description: description.trim(),
+      ),
+      successFeedback: (AllianceMutationResult _) =>
+          'تم تحديث إعلان التحالف بنجاح.',
+    );
+  }
+
   Future<bool> _runMutation({
     required Future<AllianceMutationResult> Function(AllianceRepository repo)
         action,

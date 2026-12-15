@@ -170,8 +170,8 @@ class RoyalCapitalRadialOverlay extends ConsumerWidget {
                             children: <Widget>[
                               Text(
                                 isArabic
-                                    ? 'العاصمة الملكية (100,100)'
-                                    : 'Royal Capital (100,100)',
+                                    ? 'العاصمة الملكية (300,300)'
+                                    : 'Royal Capital (300,300)',
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleSmall

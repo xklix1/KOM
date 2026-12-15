@@ -1,24 +1,68 @@
+import 'package:kom/core/constants/game_assets.dart';
+
 enum AllianceRole {
-  leader,
-  officer,
-  member;
+  r5,
+  r4,
+  r3,
+  r2,
+  r1;
 
   static AllianceRole parse(String? raw) {
     switch (raw?.trim().toLowerCase()) {
+      case 'r5':
       case 'leader':
-        return AllianceRole.leader;
+        return AllianceRole.r5;
+      case 'r4':
       case 'officer':
-        return AllianceRole.officer;
+        return AllianceRole.r4;
+      case 'r3':
+        return AllianceRole.r3;
+      case 'r2':
+        return AllianceRole.r2;
+      case 'r1':
+      case 'member':
       default:
-        return AllianceRole.member;
+        return AllianceRole.r1;
     }
+  }
+
+  String get code => name.toUpperCase();
+
+  String get dbValue => name;
+
+  int get weight => switch (this) {
+        AllianceRole.r5 => 5,
+        AllianceRole.r4 => 4,
+        AllianceRole.r3 => 3,
+        AllianceRole.r2 => 2,
+        AllianceRole.r1 => 1,
+      };
+
+  bool get isLeader => this == AllianceRole.r5;
+
+  bool get isOfficerOrAbove => weight >= 4;
+
+  bool canManage(AllianceRole target) => isOfficerOrAbove && weight > target.weight;
+
+  String get badgeAsset => GameAssets.allianceRankAsset(dbValue);
+
+  String shortTitle({required bool isArabic}) {
+    return switch (this) {
+      AllianceRole.r5 => isArabic ? 'زعيم التحالف' : 'Commander',
+      AllianceRole.r4 => isArabic ? 'نواب القادة' : 'Officers',
+      AllianceRole.r3 => isArabic ? 'نخبة التحالف' : 'Elites',
+      AllianceRole.r2 => isArabic ? 'محاربون مخضرمون' : 'Veterans',
+      AllianceRole.r1 => isArabic ? 'مجندون جدد' : 'Recruits',
+    };
   }
 
   String label({required bool isArabic}) {
     return switch (this) {
-      AllianceRole.leader => isArabic ? 'رئيس التحالف' : 'Leader',
-      AllianceRole.officer => isArabic ? 'نائب تنفيذ' : 'Officer',
-      AllianceRole.member => isArabic ? 'عضو مساهم' : 'Member',
+      AllianceRole.r5 => isArabic ? 'R5 • زعيم التحالف' : 'R5 • Leader',
+      AllianceRole.r4 => isArabic ? 'R4 • نائب وقائد' : 'R4 • Officer',
+      AllianceRole.r3 => isArabic ? 'R3 • نخبة' : 'R3 • Elite',
+      AllianceRole.r2 => isArabic ? 'R2 • محارب' : 'R2 • Veteran',
+      AllianceRole.r1 => isArabic ? 'R1 • مجند' : 'R1 • Recruit',
     };
   }
 }
@@ -114,7 +158,7 @@ class AllianceMember {
     required this.displayName,
     required this.accountCode,
     this.powerScore = 0,
-    this.role = AllianceRole.member,
+    this.role = AllianceRole.r1,
     this.contributedCash = 0,
     this.contributedDarkMatter = 0,
     this.joinedAt,

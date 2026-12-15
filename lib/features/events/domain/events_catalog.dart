@@ -16,15 +16,6 @@ final class EventsCatalog {
   static const Color _epic = Color(0xFFB36BFF);
   static const Color _legendary = AppColors.goldBright;
 
-  static EventRewardEntry _bullion(int qty) => EventRewardEntry(
-        labelAr: '$qty سبيكة',
-        labelEn: '$qty Bullion',
-        quantity: qty,
-        assetPath: GameAssets.hudBullion,
-        rarityColor: _legendary,
-        isBullion: true,
-      );
-
   static EventRewardEntry _item(
     String key,
     int qty,
@@ -47,10 +38,10 @@ final class EventsCatalog {
         index: 1,
         requiredScore: thresholds[0],
         chestAssetPath: GameAssets.eventChestTier1,
-        fallbackAssetPath: 'assets/images/bag/crate_cash_5k.png',
+        fallbackAssetPath: 'assets/images/bag/crate_cash_25k.png',
         tierColor: const Color(0xFF22C55E),
         rewards: <EventRewardEntry>[
-          _item('crate_cash_5k', 1, 'صندوق نقد 5K', '5K Cash Crate', _common),
+          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
           _item('speedup_5m', 2, 'تسريع 5 د', '5m Speedup', _common),
         ],
       ),
@@ -95,7 +86,7 @@ final class EventsCatalog {
         fallbackAssetPath: 'assets/images/bag/crate_cash_25k.png',
         tierColor: _legendary,
         rewards: <EventRewardEntry>[
-          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _epic),
+          _item('crate_cash_100k', 1, 'خزينة نقد 100K', '100K Cash Treasury', _epic),
           _item('speedup_15m', 3, 'تسريع 15 د', '15m Speedup', _rare),
           _item(
             'hero_xp_book_small',
@@ -117,10 +108,10 @@ final class EventsCatalog {
         minRank: 1,
         maxRank: 1,
         rewards: <EventRewardEntry>[
-          _bullion(150),
+          _item('crate_cash_100k', 2, 'خزينة نقد 100K', '100K Cash Treasury', _legendary),
           _item('speedup_60m', 2, 'تسريع 60 د', '60m Speedup', _epic),
           _item('crystal_pouch_lv1', 1, 'كيس كريستال', 'Crystal Pouch', _epic),
-          _item('crate_cash_25k', 2, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+          _item('hero_xp_book_small', 2, 'كتاب خبرة بطل', 'Hero XP Book', _epic),
         ],
       ),
       EventRankTierSpec(
@@ -129,10 +120,10 @@ final class EventsCatalog {
         minRank: 2,
         maxRank: 2,
         rewards: <EventRewardEntry>[
-          _bullion(100),
+          _item('crate_cash_100k', 1, 'خزينة نقد 100K', '100K Cash Treasury', _epic),
           _item('speedup_60m', 1, 'تسريع 60 د', '60m Speedup', _epic),
           _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
-          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+          _item('hero_xp_book_small', 1, 'كتاب خبرة بطل', 'Hero XP Book', _epic),
         ],
       ),
       EventRankTierSpec(
@@ -141,9 +132,9 @@ final class EventsCatalog {
         minRank: 3,
         maxRank: 3,
         rewards: <EventRewardEntry>[
-          _bullion(60),
-          _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
-          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+          _item('crate_cash_25k', 2, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+          _item('speedup_15m', 3, 'تسريع 15 د', '15m Speedup', _rare),
+          _item('vip_points_100', 1, 'نقاط VIP 100', '100 VIP Pts', _epic),
         ],
       ),
       EventRankTierSpec(
@@ -152,9 +143,9 @@ final class EventsCatalog {
         minRank: 4,
         maxRank: 10,
         rewards: <EventRewardEntry>[
-          _bullion(30),
+          _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
           _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
-          _item('crate_cash_5k', 1, 'صندوق نقد 5K', '5K Cash Crate', _common),
+          _item('crate_food_5k', 2, 'صندوق غذاء 5K', '5K Food Crate', _common),
         ],
       ),
       EventRankTierSpec(
@@ -163,7 +154,7 @@ final class EventsCatalog {
         minRank: 11,
         maxRank: 15,
         rewards: <EventRewardEntry>[
-          _bullion(15),
+          _item('crate_cash_5k', 2, 'صندوق نقد 5K', '5K Cash Crate', _common),
           _item('speedup_5m', 2, 'تسريع 5 د', '5m Speedup', _common),
         ],
       ),
@@ -244,7 +235,7 @@ final class EventsCatalog {
           fallbackAssetPath: 'assets/images/bag/crate_cash_5k.png',
           tierColor: const Color(0xFF22C55E),
           rewards: <EventRewardEntry>[
-            _item('crate_cash_5k', 2, 'صندوق نقد 5K', '5K Cash Crate', _common),
+            _item('crate_cash_25k', 2, 'صندوق نقد 25K', '25K Cash Crate', _rare),
             _item('speedup_5m', 2, 'تسريع 5 د', '5m Speedup', _common),
           ],
         ),
@@ -278,7 +269,7 @@ final class EventsCatalog {
           fallbackAssetPath: 'assets/images/bag/shield_4h.png',
           tierColor: const Color(0xFFEF4444),
           rewards: <EventRewardEntry>[
-            _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+            _item('crate_cash_100k', 1, 'خزينة نقد 100K', '100K Cash Treasury', _epic),
             _item('shield_4h', 1, 'درع سلام 4 س', '4h Peace Shield', _epic),
             _item('speedup_15m', 3, 'تسريع 15 د', '15m Speedup', _rare),
           ],
@@ -309,7 +300,7 @@ final class EventsCatalog {
           minRank: 1,
           maxRank: 1,
           rewards: <EventRewardEntry>[
-            _bullion(300),
+            _item('crate_cash_100k', 3, 'خزينة نقد 100K', '100K Cash Treasury', _legendary),
             _item('speedup_3h', 1, 'تسريع 3 س', '3h Speedup', _legendary),
             _item('hero_shard_generic', 2, 'شظايا بطل', 'Hero Shards', _epic),
             _item(
@@ -328,7 +319,7 @@ final class EventsCatalog {
           minRank: 2,
           maxRank: 2,
           rewards: <EventRewardEntry>[
-            _bullion(200),
+            _item('crate_cash_100k', 2, 'خزينة نقد 100K', '100K Cash Treasury', _epic),
             _item('speedup_60m', 2, 'تسريع 60 د', '60m Speedup', _epic),
             _item('hero_shard_generic', 1, 'شظية بطل', 'Hero Shard', _epic),
             _item(
@@ -346,9 +337,10 @@ final class EventsCatalog {
           minRank: 3,
           maxRank: 3,
           rewards: <EventRewardEntry>[
-            _bullion(120),
+            _item('crate_cash_100k', 1, 'خزينة نقد 100K', '100K Cash Treasury', _epic),
             _item('speedup_60m', 1, 'تسريع 60 د', '60m Speedup', _epic),
             _item('hero_shard_generic', 1, 'شظية بطل', 'Hero Shard', _epic),
+            _item('march_speedup_50', 1, 'تسريع مسيرة 50%', '50% March Speedup', _epic),
           ],
         ),
         EventRankTierSpec(
@@ -357,9 +349,9 @@ final class EventsCatalog {
           minRank: 4,
           maxRank: 10,
           rewards: <EventRewardEntry>[
-            _bullion(60),
+            _item('crate_cash_25k', 2, 'صندوق نقد 25K', '25K Cash Crate', _rare),
             _item('speedup_15m', 2, 'تسريع 15 د', '15m Speedup', _rare),
-            _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
+            _item('march_speedup_25', 1, 'تسريع مسيرة 25%', '25% March Speedup', _rare),
           ],
         ),
         EventRankTierSpec(
@@ -368,7 +360,7 @@ final class EventsCatalog {
           minRank: 11,
           maxRank: 15,
           rewards: <EventRewardEntry>[
-            _bullion(30),
+            _item('crate_cash_25k', 1, 'صندوق نقد 25K', '25K Cash Crate', _rare),
             _item('speedup_5m', 3, 'تسريع 5 د', '5m Speedup', _common),
           ],
         ),

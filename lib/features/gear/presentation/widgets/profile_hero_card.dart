@@ -4,7 +4,6 @@ import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
-import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -48,10 +47,27 @@ class ProfileHeroCard extends StatelessWidget {
     final ProfileTitleOption title = GearCatalog.titleByKey(profile.titleKey);
     final ProfileFrameOption frame = GearCatalog.frameByKey(profile.frameKey);
 
-    return KomPanelCard(
-      elevated: true,
-      borderColor: frame.borderColor,
-      startAccentColor: frame.borderColor,
+    return Container(
+      padding: const EdgeInsetsDirectional.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF152033), Color(0xFF0B111C)],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: frame.borderColor.withValues(alpha: 0.8),
+          width: 1.5,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: frame.glowColor.withValues(alpha: 0.16),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

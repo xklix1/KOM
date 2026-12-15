@@ -164,16 +164,13 @@ void main() {
       for (final EventDefinition def in EventsCatalog.all) {
         expect(def.chests.length, 5);
         expect(def.rankTiers.length, 5);
-        // Zero bullion inflation inside milestone chests
+        // Zero bullion in milestone chests AND ranking rewards (premium paid currency only)
         for (final EventChestSpec c in def.chests) {
           expect(c.rewards.any((EventRewardEntry r) => r.isBullion), isFalse);
         }
-        final EventRewardEntry rank1Bullion = def.rankTiers.first.rewards
-            .firstWhere((EventRewardEntry r) => r.isBullion);
-        if (def.eventKey == 'pvp_kill_event') {
-          expect(rank1Bullion.quantity, 300);
-        } else {
-          expect(rank1Bullion.quantity, 150);
+        for (final EventRankTierSpec tier in def.rankTiers) {
+          expect(tier.rewards, isNotEmpty);
+          expect(tier.rewards.any((EventRewardEntry r) => r.isBullion), isFalse);
         }
       }
     });

@@ -151,8 +151,8 @@ class _ConquestHubBodyState extends ConsumerState<ConquestHubBody> {
   static const List<ConquestSiteInfo> _defaultSites = <ConquestSiteInfo>[
     ConquestSiteInfo(
       siteKey: 'royal_capital',
-      tileX: 100,
-      tileY: 100,
+      tileX: 300,
+      tileY: 300,
       tileType: 'global_exchange',
       nameAr: 'العاصمة الملكية',
       nameEn: 'Royal Capital',
@@ -164,8 +164,8 @@ class _ConquestHubBodyState extends ConsumerState<ConquestHubBody> {
     ),
     ConquestSiteInfo(
       siteKey: 'city_north_econ',
-      tileX: 50,
-      tileY: 50,
+      tileX: 150,
+      tileY: 150,
       tileType: 'regional_city',
       nameAr: 'مدينة الشمال الاقتصادية',
       nameEn: 'Northern Economic City',
@@ -177,8 +177,8 @@ class _ConquestHubBodyState extends ConsumerState<ConquestHubBody> {
     ),
     ConquestSiteInfo(
       siteKey: 'city_east_mil',
-      tileX: 150,
-      tileY: 50,
+      tileX: 450,
+      tileY: 150,
       tileType: 'regional_city',
       nameAr: 'مدينة الشرق العسكرية',
       nameEn: 'Eastern Military City',
@@ -190,8 +190,8 @@ class _ConquestHubBodyState extends ConsumerState<ConquestHubBody> {
     ),
     ConquestSiteInfo(
       siteKey: 'city_west_def',
-      tileX: 50,
-      tileY: 150,
+      tileX: 150,
+      tileY: 450,
       tileType: 'regional_city',
       nameAr: 'مدينة الغرب الدفاعية',
       nameEn: 'Western Fortress City',
@@ -203,8 +203,8 @@ class _ConquestHubBodyState extends ConsumerState<ConquestHubBody> {
     ),
     ConquestSiteInfo(
       siteKey: 'city_south_log',
-      tileX: 150,
-      tileY: 150,
+      tileX: 450,
+      tileY: 450,
       tileType: 'regional_city',
       nameAr: 'مدينة الجنوب اللوجستية',
       nameEn: 'Southern Logistics City',

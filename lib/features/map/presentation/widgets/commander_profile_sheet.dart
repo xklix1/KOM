@@ -228,18 +228,18 @@ class _CommanderProfileSheetState extends State<CommanderProfileSheet> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[
-              Color(0xFF1C2230),
-              Color(0xFF10141D),
+              Color(0xFF141E2F),
+              Color(0xFF0A0F19),
             ],
           ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: AppColors.goldBright.withValues(alpha: 0.72),
-            width: 1.4,
+            color: AppColors.goldPrimary.withValues(alpha: 0.85),
+            width: 1.5,
           ),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.65),
+              color: AppColors.neonTechAccent.withValues(alpha: 0.12),
               blurRadius: 20,
               offset: const Offset(0, -4),
             ),
@@ -370,22 +370,43 @@ class _CommanderProfileSheetState extends State<CommanderProfileSheet> {
                         const SizedBox(height: 4),
                         if (_profile.allianceTag != null &&
                             _profile.allianceTag!.isNotEmpty)
-                          Text(
-                            _profile.allianceName != null &&
-                                    _profile.allianceName!.isNotEmpty
-                                ? '[${_profile.allianceTag}] ${_profile.allianceName}'
-                                : '[${_profile.allianceTag}]',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium
-                                ?.copyWith(
-                                  color: widget.isSameAlliance
-                                      ? const Color(0xFF66D9A5)
-                                      : const Color(0xFF6BB7FF),
-                                  fontWeight: FontWeight.w700,
+                          Row(
+                            children: <Widget>[
+                              if (_profile.allianceRole != null &&
+                                  _profile.allianceRole!.isNotEmpty) ...<Widget>[
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Image.asset(
+                                    GameAssets.allianceRankAsset(
+                                      _profile.allianceRole!,
+                                    ),
+                                    width: 18,
+                                    height: 18,
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
+                                const SizedBox(width: 5),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  _profile.allianceName != null &&
+                                          _profile.allianceName!.isNotEmpty
+                                      ? '[${_profile.allianceTag}] ${_profile.allianceName}'
+                                      : '[${_profile.allianceTag}]',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.copyWith(
+                                        color: widget.isSameAlliance
+                                            ? const Color(0xFF66D9A5)
+                                            : AppColors.neonTechAccent,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                              ),
+                            ],
                           )
                         else
                           Text(

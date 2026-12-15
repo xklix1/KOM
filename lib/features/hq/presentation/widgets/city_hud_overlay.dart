@@ -49,6 +49,7 @@ class CityHudOverlay extends StatelessWidget {
     this.unreadReportsCount = 0,
     this.activeMarchesCount = 0,
     this.activeRalliesCount = 0,
+    this.eventsBadgeCount = 0,
     this.totalAccruedCash = 0,
     this.totalAccruedBundle,
     this.onCollectAllTap,
@@ -68,6 +69,7 @@ class CityHudOverlay extends StatelessWidget {
   final int unreadReportsCount;
   final int activeMarchesCount;
   final int activeRalliesCount;
+  final int eventsBadgeCount;
   final int bagBadgeCount;
   final bool showDailyVipBadge;
   final int totalAccruedCash;
@@ -290,6 +292,7 @@ class CityHudOverlay extends StatelessWidget {
                 label: isArabic ? 'الأحداث' : 'Events',
                 tooltip: isArabic ? 'مركز الأحداث' : 'Events Center',
                 accentColor: AppColors.goldBright,
+                badgeCount: eventsBadgeCount,
                 onTap: onRefreshTap,
               ),
             ],
