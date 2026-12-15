@@ -244,25 +244,29 @@ class _BattleReportDetailScreenState
     final BattleReportDetails details = _resolveDetails(liveReport);
 
     return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
+      backgroundColor: const Color(0xFF090F1A),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1A150E),
+        backgroundColor: const Color(0xFF0E1624),
         title: Text(
           isArabic ? 'تفاصيل تقرير المعركة' : 'Battle Report Details',
           style: textTheme.titleMedium?.copyWith(
-            color: const Color(0xFFF3E4BE),
-            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w900,
           ),
         ),
         bottom: liveReport.isBattleReport
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(44),
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF15120D),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B121F),
                     border: Border(
-                      top: BorderSide(color: AppColors.borderGoldDark),
-                      bottom: BorderSide(color: AppColors.borderGoldDark),
+                      top: BorderSide(
+                        color: AppColors.neonTechAccent.withValues(alpha: 0.3),
+                      ),
+                      bottom: BorderSide(
+                        color: AppColors.goldPrimary.withValues(alpha: 0.45),
+                      ),
                     ),
                   ),
                   child: Row(
@@ -315,14 +319,17 @@ class _BattleReportDetailScreenState
         top: false,
         child: Container(
           height: 62,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: <Color>[Color(0xFF282015), Color(0xFF14100A)],
+              colors: <Color>[Color(0xFF121C2D), Color(0xFF090F1A)],
             ),
             border: Border(
-              top: BorderSide(color: AppColors.goldBright, width: 1.3),
+              top: BorderSide(
+                color: AppColors.neonTechAccent.withValues(alpha: 0.45),
+                width: 1.3,
+              ),
             ),
           ),
           child: Row(
@@ -381,30 +388,31 @@ class _BattleSummaryTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsetsDirectional.only(bottom: 18),
       children: <Widget>[
-        // 1. Hero Victory / Defeat Banner
+        // 1. Option A Tactical Victory / Defeat Header Banner
         Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 14),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: isVictory
                   ? const <Color>[
-                      Color(0xFF514021),
-                      Color(0xFF282012),
-                      Color(0xFF14110B),
+                      Color(0xFF113537),
+                      Color(0xFF0E1D2A),
+                      Color(0xFF090F1A),
                     ]
                   : const <Color>[
-                      Color(0xFF4A1B1E),
-                      Color(0xFF261214),
-                      Color(0xFF140D0E),
+                      Color(0xFF3E141C),
+                      Color(0xFF1D1018),
+                      Color(0xFF090F1A),
                     ],
             ),
             border: Border(
               bottom: BorderSide(
                 color: isVictory
-                    ? AppColors.goldPrimary.withValues(alpha: 0.6)
-                    : AppColors.statusDanger.withValues(alpha: 0.6),
+                    ? AppColors.statusSuccess.withValues(alpha: 0.65)
+                    : AppColors.statusDanger.withValues(alpha: 0.65),
+                width: 1.4,
               ),
             ),
           ),
@@ -423,43 +431,50 @@ class _BattleSummaryTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      isVictory
-                          ? (isArabic ? 'فوز' : 'VICTORY')
-                          : (isArabic ? 'هزيمة' : 'DEFEAT'),
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: isVictory
-                            ? AppColors.goldBright
-                            : AppColors.statusDanger,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        horizontal: 14,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: (isVictory
-                                ? AppColors.goldPrimary
-                                : AppColors.statusDanger)
-                            .withValues(alpha: 0.22),
-                        border: BorderDirectional(
-                          start: BorderSide(
-                            color: isVictory
-                                ? AppColors.goldBright
-                                : AppColors.statusDanger,
-                            width: 3,
-                          ),
+                        gradient: LinearGradient(
+                          colors: isVictory
+                              ? const <Color>[
+                                  Color(0xFF14533C),
+                                  Color(0xFF0E342C),
+                                ]
+                              : const <Color>[
+                                  Color(0xFF7F1D1D),
+                                  Color(0xFF450A0A),
+                                ],
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isVictory
+                              ? AppColors.goldBright
+                              : AppColors.statusDanger,
+                          width: 1.4,
                         ),
                       ),
                       child: Text(
-                        _battleSubtitle(report, isArabic),
-                        style: textTheme.labelMedium?.copyWith(
-                          color: const Color(0xFFF5EBD2),
-                          fontWeight: FontWeight.w700,
+                        isVictory
+                            ? (isArabic ? 'فوز' : 'VICTORY')
+                            : (isArabic ? 'هزيمة' : 'DEFEAT'),
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: isVictory
+                              ? AppColors.goldBright
+                              : const Color(0xFFFCA5A5),
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _battleSubtitle(report, isArabic),
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.neonTechAccent,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -501,6 +516,17 @@ class _BattleSummaryTab extends StatelessWidget {
         _CommanderVsBanner(
           report: report,
           details: details,
+          isArabic: isArabic,
+        ),
+
+        const SizedBox(height: 10),
+
+        // 2.5 Option A Tactical Side-by-Side Troop Loss Bars (Survived / Wounded / Killed)
+        _TacticalTroopLossBarsCard(
+          attackerName: report.attackerName,
+          defenderName: report.defenderName,
+          attacker: details.attackerTotals,
+          defender: details.defenderTotals,
           isArabic: isArabic,
         ),
 
@@ -2236,4 +2262,186 @@ String _battleSubtitle(BattleReport report, bool isArabic) {
     return won ? 'الفوز بالهجوم على المدينة' : 'هزيمة الهجوم على المدينة';
   }
   return won ? 'City Attack Victory' : 'City Attack Defeat';
+}
+
+
+/// Option A Tactical Combat Dossier side-by-side troop survival/casualty bars.
+class _TacticalTroopLossBarsCard extends StatelessWidget {
+  const _TacticalTroopLossBarsCard({
+    required this.attackerName,
+    required this.defenderName,
+    required this.attacker,
+    required this.defender,
+    required this.isArabic,
+  });
+
+  final String attackerName;
+  final String defenderName;
+  final BattleSideTotals attacker;
+  final BattleSideTotals defender;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      child: Container(
+        padding: const EdgeInsetsDirectional.all(12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[Color(0xFF131D2E), Color(0xFF0B111C)],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.neonTechAccent.withValues(alpha: 0.45),
+            width: 1.2,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              isArabic ? 'ملخص خسائر القوات' : 'Attack & Defense Summary',
+              textAlign: TextAlign.center,
+              style: textTheme.labelLarge?.copyWith(
+                color: AppColors.goldBright,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: _SideCasualtyBarsColumn(
+                    title: attackerName,
+                    totals: attacker,
+                    accent: AppColors.statusDanger,
+                    isArabic: isArabic,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 106,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: Colors.white12,
+                ),
+                Expanded(
+                  child: _SideCasualtyBarsColumn(
+                    title: defenderName,
+                    totals: defender,
+                    accent: AppColors.neonTechAccent,
+                    isArabic: isArabic,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SideCasualtyBarsColumn extends StatelessWidget {
+  const _SideCasualtyBarsColumn({
+    required this.title,
+    required this.totals,
+    required this.accent,
+    required this.isArabic,
+  });
+
+  final String title;
+  final BattleSideTotals totals;
+  final Color accent;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    final int total =
+        (totals.survived + totals.wounded + totals.dead).clamp(1, 1 << 30);
+
+    Widget buildBar(String label, int value, Color color) {
+      final double ratio = (value / total).clamp(0.0, 1.0);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  NumberFormatter.full(value),
+                  style: AppTypography.tabular(
+                    textTheme.labelSmall!.copyWith(
+                      color: color,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                height: 5,
+                color: Colors.white.withValues(alpha: 0.08),
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: value > 0 ? ratio.clamp(0.06, 1.0) : 0.0,
+                  child: Container(color: color),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.labelMedium?.copyWith(
+            color: accent,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 6),
+        buildBar(
+          isArabic ? 'الناجون' : 'Survived',
+          totals.survived,
+          AppColors.statusSuccess,
+        ),
+        buildBar(
+          isArabic ? 'الجرحى' : 'Wounded',
+          totals.wounded,
+          AppColors.goldBright,
+        ),
+        buildBar(
+          isArabic ? 'القتلى' : 'Killed',
+          totals.dead,
+          AppColors.statusDanger,
+        ),
+      ],
+    );
+  }
 }

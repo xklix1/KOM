@@ -19,6 +19,7 @@ import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/combat/presentation/widgets/march_dispatch_sheet.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/map/application/world_map_controller.dart';
+import 'package:kom/features/map/domain/world_map_biome.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -823,8 +824,8 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
       ];
     }
 
-    // Empty tile
-    if (isCapitalPlaza) {
+    // Empty tile — block city relocation on Capital Plaza or Water Lakes
+    if (isCapitalPlaza || WorldMapGeography.isWaterTile(tile.x, tile.y)) {
       return <_RadialActionItem>[detailsAction];
     }
 

@@ -94,6 +94,25 @@ final class WorldMapGeography {
       y >= WorldMapConfig.centerY - 1 &&
       y <= WorldMapConfig.centerY + 1;
 
+  /// Deterministic water lakes matching SQL `public._is_water_tile(x, y)`.
+  /// Cities, alliance bases, and resource nodes cannot be placed on water.
+  static bool isWaterTile(int x, int y) {
+    bool inEllipse(int cx, int cy, double rx2, double ry2) {
+      final double dx = (x - cx).toDouble();
+      final double dy = (y - cy).toDouble();
+      return ((dx * dx) / rx2) + ((dy * dy) / ry2) <= 1.0;
+    }
+
+    return inEllipse(225, 225, 81.0, 36.0) ||
+        inEllipse(375, 225, 81.0, 36.0) ||
+        inEllipse(225, 375, 81.0, 36.0) ||
+        inEllipse(375, 375, 81.0, 36.0) ||
+        inEllipse(85, 300, 100.0, 49.0) ||
+        inEllipse(515, 300, 100.0, 49.0) ||
+        inEllipse(300, 85, 100.0, 49.0) ||
+        inEllipse(300, 515, 100.0, 49.0);
+  }
+
   static bool isCardinalHighway(int x, int y) {
     if (isCapitalPlaza(x, y)) {
       return false;

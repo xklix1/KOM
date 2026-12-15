@@ -162,6 +162,16 @@ class SupabaseAllianceRepository
           projects = details[1] as Map<String, AllianceSovereignProject>;
           contributions =
               details[2] as Map<String, List<SovereignProjectContribution>>;
+          if (members.isNotEmpty) {
+            final int liveTotalPower = members.fold<int>(
+              0,
+              (int sum, AllianceMember m) => sum + m.powerScore,
+            );
+            myAlliance = myAlliance.copyWith(
+              totalPower: liveTotalPower,
+              memberCount: members.length,
+            );
+          }
         }
       }
 
@@ -552,6 +562,63 @@ class SupabaseAllianceRepository
       if (item is Map<Object?, Object?>) {
         members.add(AllianceMember.fromJson(item));
       }
+    }
+    if (members.isEmpty) {
+      return members;
+    }
+
+    // Enrich with live power_score & company_name from player_profiles
+    try {
+      final List<String> ids = members
+          .map((AllianceMember m) => m.userId)
+          .where((String id) => id.isNotEmpty)
+          .toList();
+      if (ids.isNotEmpty) {
+        final List<Object?> profRows = await _client
+            .from('player_profiles')
+            .select('id, power_score, company_name, display_name')
+            .inFilter('id', ids);
+        final Map<String, ({int power, String? name})> liveMap =
+            <String, ({int power, String? name})>{};
+        for (final Object? raw in profRows) {
+          if (raw is Map<Object?, Object?>) {
+            final String? pid = raw['id'] as String?;
+            if (pid == null || pid.isEmpty) continue;
+            final Object? rawPwr = raw['power_score'];
+            final int pwr = rawPwr is num ? rawPwr.toInt() : 0;
+            final String? cname = (raw['company_name'] as String?)?.trim();
+            final String? dname = (raw['display_name'] as String?)?.trim();
+            final String? bestName = (cname != null && cname.isNotEmpty)
+                ? cname
+                : ((dname != null && dname.isNotEmpty) ? dname : null);
+            liveMap[pid] = (power: pwr, name: bestName);
+          }
+        }
+        if (liveMap.isNotEmpty) {
+          final List<AllianceMember> enriched = members.map((AllianceMember m) {
+            final ({int power, String? name})? live = liveMap[m.userId];
+            if (live == null) return m;
+            return AllianceMember(
+              allianceId: m.allianceId,
+              userId: m.userId,
+              displayName: live.name ?? m.displayName,
+              accountCode: m.accountCode,
+              powerScore: live.power > 0 ? live.power : m.powerScore,
+              role: m.role,
+              contributedCash: m.contributedCash,
+              contributedDarkMatter: m.contributedDarkMatter,
+              joinedAt: m.joinedAt,
+            );
+          }).toList()
+            ..sort(
+              (AllianceMember a, AllianceMember b) =>
+                  b.powerScore.compareTo(a.powerScore),
+            );
+          return enriched;
+        }
+      }
+    } on Object {
+      // Fallback to alliance_members snapshot if profiles RLS restricts read.
     }
     return members;
   }

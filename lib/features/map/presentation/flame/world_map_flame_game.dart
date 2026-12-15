@@ -435,9 +435,57 @@ class WorldMapFlameGame extends FlameGame {
   }) {
     final double w = viewportWidth ?? (size.x > 0 ? size.x : 400.0);
     final double h = viewportHeight ?? (size.y > 0 ? size.y : 720.0);
-    final double hw = (baseTileWidth * _zoom) * 0.5;
-    final double hh = (baseTileHeight * _zoom) * 0.5;
+    final double tileW = baseTileWidth * _zoom;
+    final double tileH = baseTileHeight * _zoom;
+    final double hw = tileW * 0.5;
+    final double hh = tileH * 0.5;
 
+    // 1. Sprite-footprint hit-testing (front-to-back) so tapping ANYWHERE on a
+    //    building/city/capital/resource sprite selects it reliably!
+    if (_tilesByKey.isNotEmpty) {
+      final List<WorldMapTile> candidates = _tilesByKey.values
+          .where((WorldMapTile t) => t.tileType != WorldTileType.empty)
+          .toList()
+        ..sort((WorldMapTile a, WorldMapTile b) {
+          final int depthCmp = (b.x + b.y).compareTo(a.x + a.y);
+          return depthCmp != 0 ? depthCmp : b.y.compareTo(a.y);
+        });
+
+      for (final WorldMapTile tile in candidates) {
+        final Offset center = tileCenterToScreen(
+          tile.x.toDouble(),
+          tile.y.toDouble(),
+          viewportWidth: w,
+          viewportHeight: h,
+        );
+        if (center.dx < -tileW * 2.5 ||
+            center.dx > w + tileW * 2.5 ||
+            center.dy < -tileH * 3.0 ||
+            center.dy > h + tileH * 3.0) {
+          continue;
+        }
+        final double extent = switch (tile.tileType) {
+          WorldTileType.globalExchange => tileW * 2.15,
+          WorldTileType.regionalCity => tileW * 1.48,
+          WorldTileType.playerHq =>
+            tile.level >= 20 ? tileW * 1.05 : tileW * 0.96,
+          WorldTileType.allianceBase => tileW * 1.15,
+          _ => tileW * 0.88,
+        };
+        final double groundY = center.dy + tileH * 0.38;
+        final Rect hitRect = Rect.fromLTRB(
+          center.dx - extent * 0.48,
+          groundY - extent * 0.92,
+          center.dx + extent * 0.48,
+          groundY + tileH * 0.14,
+        );
+        if (hitRect.contains(localPos)) {
+          return MapCoord(x: tile.x, y: tile.y);
+        }
+      }
+    }
+
+    // 2. Fallback: exact isometric ground tile diamond lookup
     final double dx = localPos.dx - w * 0.5;
     final double dy = localPos.dy - h * 0.5;
     final double u = 0.5 * (dx / hw + dy / hh);
@@ -697,6 +745,32 @@ class WorldMapGridComponent extends Component
             tileH: tileH,
             tile: tile,
             dimmed: dimmed,
+          );
+        } else if (WorldMapGeography.isWaterTile(x, y)) {
+          // Scenic natural water lake tile (blocks city relocation & construction)
+          final Path waterDiamond = _diamondPath(center, hw * 1.04, hh * 1.04);
+          canvas.drawPath(
+            waterDiamond,
+            Paint()
+              ..shader = LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  const Color(0xFF1A6A8C).withValues(alpha: 0.78),
+                  const Color(0xFF0E4766).withValues(alpha: 0.85),
+                ],
+              ).createShader(
+                Rect.fromCenter(center: center, width: tileW, height: tileH),
+              ),
+          );
+          final double waveShift = math.sin(_pulseTime * 2.2 + (x + y) * 0.7) * 3.0;
+          canvas.drawLine(
+            Offset(center.dx - hw * 0.28 + waveShift, center.dy - hh * 0.08),
+            Offset(center.dx + hw * 0.22 + waveShift, center.dy - hh * 0.08),
+            Paint()
+              ..color = const Color(0xFF7DD3FC).withValues(alpha: 0.32)
+              ..strokeWidth = 1.2
+              ..strokeCap = StrokeCap.round,
           );
         } else if (!WorldMapGeography.isCapitalPlaza(x, y) &&
             !game._blockedDecorKeys.contains('${x}_$y')) {
@@ -1055,10 +1129,17 @@ class WorldMapGridComponent extends Component
 
       final Sprite? exSprite = game._tileSprites[WorldTileType.globalExchange];
       if (exSprite != null) {
+        _drawSoftContactShadow(
+          canvas: canvas,
+          center: Offset(center.dx, center.dy + tileH * 0.24),
+          width: tileW * 1.85,
+          height: tileH * 0.78,
+          opacity: 0.34 * opacity,
+        );
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: exSprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.56),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.42),
           extent: tileW * 2.15,
           opacity: opacity,
         );
@@ -1094,10 +1175,17 @@ class WorldMapGridComponent extends Component
         Paint()..color = AppColors.goldPrimary.withValues(alpha: 0.14 * opacity),
       );
       if (citySprite != null) {
+        _drawSoftContactShadow(
+          canvas: canvas,
+          center: Offset(center.dx, center.dy + tileH * 0.22),
+          width: tileW * 1.38,
+          height: tileH * 0.62,
+          opacity: 0.32 * opacity,
+        );
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: citySprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.50),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.36),
           extent: tileW * 1.65,
           opacity: opacity,
         );
@@ -1177,7 +1265,7 @@ class WorldMapGridComponent extends Component
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: hqSprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.45),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.34),
           extent: extent,
           opacity: opacity,
         );
@@ -1191,32 +1279,14 @@ class WorldMapGridComponent extends Component
         );
       }
 
-      // 3D Translucent Cyan Peace Shield Dome when active
+      // Option A: Hex-Grid Sci-Fi Tactical Energy Peace Shield Dome
       if (tile.isProtectedAt(game._serverNowUtc)) {
-        final double domeW = tileW * 0.98;
-        final double domeH = tileW * 0.72;
-        final Rect domeRect = Rect.fromCenter(
-          center: Offset(center.dx, center.dy - tileH * 0.25),
-          width: domeW,
-          height: domeH,
-        );
-        canvas.drawOval(
-          domeRect,
-          Paint()
-            ..shader = RadialGradient(
-              center: const Alignment(-0.25, -0.35),
-              colors: <Color>[
-                const Color(0xFF7DD3FC).withValues(alpha: 0.06 * opacity),
-                const Color(0xFF38BDF8).withValues(alpha: 0.26 * opacity),
-              ],
-            ).createShader(domeRect),
-        );
-        canvas.drawOval(
-          domeRect,
-          Paint()
-            ..color = const Color(0xFF7DD3FC).withValues(alpha: 0.58 * opacity)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6,
+        _drawHexPeaceShieldDome(
+          canvas: canvas,
+          center: center,
+          tileW: tileW,
+          tileH: tileH,
+          opacity: opacity,
         );
       }
 
@@ -1326,7 +1396,7 @@ class WorldMapGridComponent extends Component
       _renderSpriteBottomAnchored(
         canvas: canvas,
         sprite: nodeSprite,
-        groundAnchor: Offset(center.dx, center.dy + tileH * 0.43),
+        groundAnchor: Offset(center.dx, center.dy + tileH * 0.33),
         extent: tileW * 0.78,
         opacity: opacity,
       );
@@ -1375,6 +1445,122 @@ class WorldMapGridComponent extends Component
         Paint()..color = AppColors.statusDanger.withValues(alpha: 0.14 * opacity),
       );
     }
+  }
+
+  /// Option A: Hex-Grid Sci-Fi Tactical Energy Peace Shield Dome.
+  /// Translucent glowing cyan forcefield hemisphere with clipped hexagonal
+  /// energy mesh, bright neon ground contact ring, and glass specular highlight.
+  void _drawHexPeaceShieldDome({
+    required Canvas canvas,
+    required Offset center,
+    required double tileW,
+    required double tileH,
+    required double opacity,
+  }) {
+    final double pulse = 0.88 + 0.12 * math.sin(_pulseTime * 2.6);
+    final double domeW = tileW * 1.16;
+    final double domeH = tileW * 0.86;
+    final Offset domeCenter = Offset(center.dx, center.dy - tileH * 0.14);
+    final Rect domeRect = Rect.fromCenter(
+      center: domeCenter,
+      width: domeW,
+      height: domeH,
+    );
+
+    // 1. Bright glowing cyan ground base ring anchoring the dome onto terrain
+    final Rect baseRingRect = Rect.fromCenter(
+      center: Offset(center.dx, center.dy + tileH * 0.16),
+      width: domeW * 0.96,
+      height: tileH * 0.66,
+    );
+    canvas.drawOval(
+      baseRingRect,
+      Paint()
+        ..color = const Color(0xFF00E5FF).withValues(alpha: 0.28 * opacity * pulse)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5.0,
+    );
+    canvas.drawOval(
+      baseRingRect,
+      Paint()
+        ..color = const Color(0xFFA5F3FC).withValues(alpha: 0.92 * opacity)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    // 2. Translucent cyan-blue spherical energy field fill
+    final Path domePath = Path()..addOval(domeRect);
+    canvas.drawPath(
+      domePath,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.22, -0.32),
+          radius: 0.92,
+          colors: <Color>[
+            const Color(0xFFE0F7FA).withValues(alpha: 0.08 * opacity),
+            const Color(0xFF22D3EE).withValues(alpha: 0.16 * opacity),
+            const Color(0xFF06B6D4).withValues(alpha: 0.36 * opacity * pulse),
+          ],
+          stops: const <double>[0.0, 0.58, 1.0],
+        ).createShader(domeRect),
+    );
+
+    // 3. Clipped procedural hexagonal sci-fi grid mesh across the dome
+    canvas.save();
+    canvas.clipPath(domePath);
+    final double hexR = (domeW * 0.105).clamp(5.0, 14.0);
+    final double dxStep = hexR * 1.5;
+    final double dyStep = hexR * math.sqrt(3);
+    final Paint hexPaint = Paint()
+      ..color = const Color(0xFF67E8F9).withValues(alpha: 0.34 * opacity * pulse)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85;
+
+    final int cols = (domeW / dxStep).ceil() + 1;
+    final int rows = (domeH / dyStep).ceil() + 1;
+    for (int c = -1; c <= cols; c++) {
+      final double hx = domeRect.left + c * dxStep;
+      final double yOffset = c.isOdd ? dyStep * 0.5 : 0.0;
+      for (int r = -1; r <= rows; r++) {
+        final double hy = domeRect.top + r * dyStep + yOffset;
+        final Path hex = Path();
+        for (int s = 0; s < 6; s++) {
+          final double angle = (math.pi / 3.0) * s;
+          final double px = hx + hexR * math.cos(angle);
+          final double py = hy + hexR * math.sin(angle);
+          if (s == 0) {
+            hex.moveTo(px, py);
+          } else {
+            hex.lineTo(px, py);
+          }
+        }
+        hex.close();
+        canvas.drawPath(hex, hexPaint);
+      }
+    }
+
+    // 4. Soft top-left specular glass sheen
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(
+          domeCenter.dx - domeW * 0.16,
+          domeCenter.dy - domeH * 0.22,
+        ),
+        width: domeW * 0.42,
+        height: domeH * 0.22,
+      ),
+      Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.16 * opacity),
+    );
+    canvas.restore();
+
+    // 5. Crisp outer glowing cyan dome rim
+    canvas.drawPath(
+      domePath,
+      Paint()
+        ..color = const Color(0xFF67E8F9).withValues(alpha: 0.82 * opacity * pulse)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.9,
+    );
   }
 
   Sprite? _resolveHqSprite(int level) => game.resolveHqSprite(level);
