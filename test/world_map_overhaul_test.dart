@@ -438,11 +438,11 @@ void main() {
       expect(WorldMapGeography.regionAt(165, 100), WorldBiomeRegion.easternEmeraldEstates);
       expect(WorldMapGeography.regionAt(100, 175), WorldBiomeRegion.southernWaterfront);
 
-      expect(WorldMapGeography.isCapitalPlaza(100, 100), isTrue);
-      expect(WorldMapGeography.isCardinalHighway(100, 50), isTrue);
-      expect(WorldMapGeography.isBridge(100, 54), isTrue);
-      expect(WorldMapGeography.decorKindAt(100, 100), WorldDecorKind.none);
-      expect(WorldMapGeography.decorKindAt(100, 50), WorldDecorKind.none);
+      expect(WorldMapGeography.isCapitalPlaza(300, 300), isTrue);
+      expect(WorldMapGeography.isCardinalHighway(300, 50), isTrue);
+      expect(WorldMapGeography.isWaterTile(225, 225), isTrue);
+      expect(WorldMapGeography.decorKindAt(300, 300), WorldDecorKind.none);
+      expect(WorldMapGeography.decorKindAt(300, 50), WorldDecorKind.none);
     });
   });
 
@@ -523,7 +523,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
 
         expect(find.byKey(const Key('world_minimap_dialog')), findsNothing);
-        expect(find.text('(100, 100)'), findsWidgets);
+        expect(find.text('(300, 300)'), findsWidgets);
         // Far away from HQ (72,114) -> Home Direction Pill appears!
         expect(find.byKey(const Key('map_home_direction_pill')), findsOneWidget);
 

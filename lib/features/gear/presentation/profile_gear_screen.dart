@@ -352,11 +352,6 @@ class _ConquerorsCompactIdentityStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final int vipTier = profile.vipLevel.clamp(1, 15);
-    final ProfileTitleOption title = GearCatalog.titleByKey(profile.titleKey);
-    final String displayName = allianceTag != null && allianceTag!.isNotEmpty
-        ? '[$allianceTag] ${profile.displayName}'
-        : profile.displayName;
 
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(
@@ -377,73 +372,6 @@ class _ConquerorsCompactIdentityStrip extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: InkWell(
-                  key: const Key('edit_player_name_button'),
-                  onTap: onEditNameTap,
-                  borderRadius: AppRadii.chipRadius,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        LucideIcons.pencil,
-                        size: 12,
-                        color: AppColors.goldBright,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          isArabic ? title.labelAr : title.labelEn,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: AppColors.goldBright,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 7,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.goldPrimary.withValues(alpha: 0.2),
-                  borderRadius: AppRadii.pillRadius,
-                  border: Border.all(color: AppColors.goldPrimary),
-                ),
-                child: Text(
-                  'VIP $vipTier',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.goldBright,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 10,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
           Row(
             children: <Widget>[
               Expanded(
@@ -880,6 +808,7 @@ class _TacticalOptionBHeaderCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 InkWell(
+                  key: const Key('edit_player_name_button'),
                   onTap: onEditNameTap,
                   child: Row(
                     children: <Widget>[

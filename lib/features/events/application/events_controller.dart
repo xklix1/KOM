@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/network/supabase_provider.dart';
 import 'package:kom/features/events/data/events_repository.dart';
 import 'package:kom/features/events/domain/events_catalog.dart';
 import 'package:kom/features/events/domain/events_models.dart';
@@ -56,7 +57,9 @@ class EventsState {
 
 final Provider<EventsRepository> eventsRepositoryProvider =
     Provider<EventsRepository>(
-  (Ref ref) => SupabaseEventsRepository(),
+  (Ref ref) => SupabaseEventsRepository(
+    client: ref.watch(supabaseClientProvider),
+  ),
 );
 
 final StateNotifierProvider<EventsController, EventsState>

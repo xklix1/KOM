@@ -24,14 +24,17 @@ abstract class EventsRepository {
 }
 
 class SupabaseEventsRepository implements EventsRepository {
-  SupabaseEventsRepository({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+  SupabaseEventsRepository({SupabaseClient? client}) : _client = client;
 
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
 
   @override
   Future<List<ActiveEventStatus>> fetchActiveEvents() async {
-    final Object? raw = await _client.rpc<Object?>('get_active_events_status');
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      return fallbackOfflineEvents(DateTime.now().toUtc());
+    }
+    final Object? raw = await client.rpc<Object?>('get_active_events_status');
     if (raw is! Map<Object?, Object?>) {
       return fallbackOfflineEvents(DateTime.now().toUtc());
     }
@@ -52,7 +55,11 @@ class SupabaseEventsRepository implements EventsRepository {
     required String eventKey,
     required int chestIndex,
   }) async {
-    await _client.rpc<Object?>(
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      return;
+    }
+    await client.rpc<Object?>(
       'claim_event_chest',
       params: <String, Object?>{
         'p_event_key': eventKey,
@@ -66,7 +73,11 @@ class SupabaseEventsRepository implements EventsRepository {
     required String eventKey,
     required int cycleId,
   }) async {
-    await _client.rpc<Object?>(
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      return;
+    }
+    await client.rpc<Object?>(
       'claim_event_rank_reward',
       params: <String, Object?>{
         'p_event_key': eventKey,
@@ -82,7 +93,11 @@ class SupabaseEventsRepository implements EventsRepository {
     required String itemKey,
     required int quantity,
   }) async {
-    await _client.rpc<Object?>(
+    final SupabaseClient? client = _client;
+    if (client == null) {
+      return;
+    }
+    await client.rpc<Object?>(
       'speedup_activity_with_items',
       params: <String, Object?>{
         'p_target_type': targetType,

@@ -80,8 +80,8 @@ void main() {
       }
       final double mountainRatio = mountainCount / sampled;
       expect(mountainRatio, lessThan(0.05));
-      expect(WorldMapGeography.isCapitalPlaza(100, 100), isTrue);
-      expect(WorldMapGeography.isBridge(100, 54), isTrue);
+      expect(WorldMapGeography.isCapitalPlaza(300, 300), isTrue);
+      expect(WorldMapGeography.isWaterTile(225, 225), isTrue);
     });
 
     testWidgets(

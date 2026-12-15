@@ -2063,16 +2063,22 @@ class _TacticalStatBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text(
-              label,
-              style: textTheme.labelSmall?.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w800,
-                fontSize: 10.5,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 10.5,
+                ),
               ),
             ),
+            const SizedBox(width: 4),
             Text(
               valueText,
+              maxLines: 1,
               style: AppTypography.tabular(
                 textTheme.labelSmall!.copyWith(
                   color: color,

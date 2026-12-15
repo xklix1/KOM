@@ -901,6 +901,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 280));
         expect(find.byType(HeroDetailSheet), findsOneWidget);
 
+        // Switch to Promote tab for recruitment & XP books
+        await tester.tap(find.byKey(const Key('hero_tab_promote')));
+        await tester.pump();
         final Finder recruitBtn = find.byKey(const Key('hero_recruit_or_star_btn'));
         await tester.ensureVisible(recruitBtn);
         await tester.tap(recruitBtn);
@@ -920,14 +923,18 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 120));
 
-        // 3 Hero Skills are inspectable directly in HeroDetailSheet.
+        // Switch to Skills tab to inspect Hero Skills.
+        await tester.tap(find.byKey(const Key('hero_tab_skills')));
+        await tester.pump();
         final Finder skill0 = find.byKey(const Key('hero_skill_node_0'));
         await tester.ensureVisible(skill0);
         expect(skill0, findsOneWidget);
         expect(find.byKey(const Key('hero_skill_node_1')), findsOneWidget);
         expect(find.byKey(const Key('hero_skill_node_2')), findsOneWidget);
 
-        // Garrison assignment works inside HeroDetailSheet.
+        // Switch to Garrison tab for Garrison assignment.
+        await tester.tap(find.byKey(const Key('hero_tab_garrison')));
+        await tester.pump();
         final Finder garrison1Btn = find.byKey(const Key('hero_assign_garrison_1'));
         await tester.ensureVisible(garrison1Btn);
         await tester.tap(garrison1Btn);
