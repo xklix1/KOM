@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/notifications/local_notification_service.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
@@ -838,6 +839,40 @@ class CombatController extends StateNotifier<CombatState> {
       clearErrorMessage: true,
     );
     _onProfileUpdated?.call(snapshot.profile);
+    final String uid =
+        snapshot.ownerUserId ?? _activeUserId ?? state.currentUserId ?? '';
+    final DateTime nowUtc = _serverTimeSync.nowUtc;
+    for (final PlayerUnitStack u in snapshot.units) {
+      if (u.trainingEndsAtUtc != null) {
+        LocalNotificationService.scheduleTrainingComplete(
+          unitKey: '${u.unitType.key}_${u.tier}',
+          unitNameAr: u.unitType.label(isArabic: true),
+          endsAtUtc: u.trainingEndsAtUtc,
+          nowUtc: nowUtc,
+        );
+      }
+    }
+    for (final WorldMarch m in snapshot.marches) {
+      if (uid.isNotEmpty &&
+          m.ownerUserId == uid &&
+          m.status == 'gathering' &&
+          m.gatheringEndsAtUtc != null) {
+        LocalNotificationService.scheduleGatheringComplete(
+          marchId: m.id,
+          targetLabel: m.targetLabel.isEmpty ? 'حقل الموارد' : m.targetLabel,
+          endsAtUtc: m.gatheringEndsAtUtc,
+          nowUtc: nowUtc,
+        );
+      } else if (uid.isNotEmpty &&
+          m.ownerUserId != uid &&
+          m.status == 'marching' &&
+          (m.marchType == MarchType.attack || m.marchType == MarchType.rally)) {
+        LocalNotificationService.alertIncomingAttack(
+          marchId: m.id,
+          attackerName: m.ownerName,
+        );
+      }
+    }
   }
 
   void _attachRealtime(CombatRepository repo, String userId) {

@@ -117,13 +117,7 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
     );
   }
 
-  int _computeHeroPower(PlayerHero hero) {
-    final int base = 12000 +
-        (hero.level * 18500) +
-        (hero.stars * 45000) +
-        (hero.definition.rarity.index * 28000);
-    return hero.isUnlocked ? base : 0;
-  }
+  int _computeHeroPower(PlayerHero hero) => hero.powerScore;
 
   @override
   Widget build(BuildContext context) {

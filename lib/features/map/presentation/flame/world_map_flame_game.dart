@@ -468,16 +468,16 @@ class WorldMapFlameGame extends FlameGame {
           WorldTileType.globalExchange => tileW * 2.15,
           WorldTileType.regionalCity => tileW * 1.48,
           WorldTileType.playerHq =>
-            tile.level >= 20 ? tileW * 1.05 : tileW * 0.96,
+            tile.level >= 20 ? tileW * 0.92 : tileW * 0.86,
           WorldTileType.allianceBase => tileW * 1.15,
-          _ => tileW * 0.88,
+          _ => tileW * 0.84,
         };
-        final double groundY = center.dy + tileH * 0.38;
+        final double groundY = center.dy + tileH * 0.56;
         final Rect hitRect = Rect.fromLTRB(
           center.dx - extent * 0.48,
-          groundY - extent * 0.92,
+          groundY - extent * 0.88,
           center.dx + extent * 0.48,
-          groundY + tileH * 0.14,
+          groundY + tileH * 0.08,
         );
         if (hitRect.contains(localPos)) {
           return MapCoord(x: tile.x, y: tile.y);
@@ -778,7 +778,13 @@ class WorldMapGridComponent extends Component
         }
 
         if (selected != null && selected.x == x && selected.y == y) {
-          _drawIsometricSelection(canvas, center, hw, hh);
+          _drawIsometricSelection(
+            canvas,
+            center,
+            hw,
+            hh,
+            tileType: tile?.tileType,
+          );
         }
       }
     }
@@ -1139,7 +1145,7 @@ class WorldMapGridComponent extends Component
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: exSprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.42),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.92),
           extent: tileW * 2.15,
           opacity: opacity,
         );
@@ -1185,7 +1191,7 @@ class WorldMapGridComponent extends Component
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: citySprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.36),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.72),
           extent: tileW * 1.65,
           opacity: opacity,
         );
@@ -1248,11 +1254,11 @@ class WorldMapGridComponent extends Component
           ..strokeWidth = zoomedOutBeacon ? (isMine ? 2.4 : 1.7) : (isMine ? 2.0 : 1.3),
       );
 
-      // Subtle tucked contact shadow beneath HQ plinth (no hard dark oval below base)
+      // Subtle tucked contact shadow beneath HQ plinth aligned inside diamond
       _drawSoftContactShadow(
         canvas: canvas,
-        center: Offset(center.dx, center.dy + tileH * 0.18),
-        width: tileW * 0.76,
+        center: Offset(center.dx, center.dy + tileH * 0.24),
+        width: tileW * 0.72,
         height: tileH * 0.32,
         opacity: 0.28 * opacity,
       );
@@ -1260,12 +1266,12 @@ class WorldMapGridComponent extends Component
       final Sprite? hqSprite = _resolveHqSprite(tile.level);
       if (hqSprite != null) {
         final double extent = tile.level >= 20
-            ? tileW * 0.98
-            : (tile.level >= 10 ? tileW * 0.92 : tileW * 0.86);
+            ? tileW * 0.88
+            : (tile.level >= 10 ? tileW * 0.84 : tileW * 0.80);
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: hqSprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.34),
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.62),
           extent: extent,
           opacity: opacity,
         );
@@ -1273,7 +1279,7 @@ class WorldMapGridComponent extends Component
         _drawVectorFallbackNode(
           canvas: canvas,
           center: center,
-          tileW: tileW * 0.85,
+          tileW: tileW * 0.80,
           color: accent,
           opacity: opacity,
         );
@@ -1300,7 +1306,7 @@ class WorldMapGridComponent extends Component
 
       _drawSovereignNameplate(
         canvas: canvas,
-        anchor: Offset(center.dx, center.dy + tileH * 0.42),
+        anchor: Offset(center.dx, center.dy + tileH * 0.52),
         level: tile.level,
         title: displayLabel,
         badgeColor: accent,
@@ -1335,8 +1341,8 @@ class WorldMapGridComponent extends Component
         _renderSpriteBottomAnchored(
           canvas: canvas,
           sprite: campSprite,
-          groundAnchor: Offset(center.dx, center.dy + tileH * 0.42),
-          extent: tileW * 0.74,
+          groundAnchor: Offset(center.dx, center.dy + tileH * 0.58),
+          extent: tileW * 0.72,
           opacity: opacity,
         );
       } else {
@@ -1396,8 +1402,8 @@ class WorldMapGridComponent extends Component
       _renderSpriteBottomAnchored(
         canvas: canvas,
         sprite: nodeSprite,
-        groundAnchor: Offset(center.dx, center.dy + tileH * 0.33),
-        extent: tileW * 0.78,
+        groundAnchor: Offset(center.dx, center.dy + tileH * 0.56),
+        extent: tileW * 0.76,
         opacity: opacity,
       );
     } else {
@@ -1458,9 +1464,9 @@ class WorldMapGridComponent extends Component
     required double opacity,
   }) {
     final double pulse = 0.88 + 0.12 * math.sin(_pulseTime * 2.6);
-    final double domeW = tileW * 1.16;
-    final double domeH = tileW * 0.86;
-    final Offset domeCenter = Offset(center.dx, center.dy - tileH * 0.14);
+    final double domeW = tileW * 1.12;
+    final double domeH = tileW * 0.82;
+    final Offset domeCenter = Offset(center.dx, center.dy - tileH * 0.02);
     final Rect domeRect = Rect.fromCenter(
       center: domeCenter,
       width: domeW,
@@ -1469,9 +1475,9 @@ class WorldMapGridComponent extends Component
 
     // 1. Bright glowing cyan ground base ring anchoring the dome onto terrain
     final Rect baseRingRect = Rect.fromCenter(
-      center: Offset(center.dx, center.dy + tileH * 0.16),
-      width: domeW * 0.96,
-      height: tileH * 0.66,
+      center: Offset(center.dx, center.dy + tileH * 0.24),
+      width: domeW * 0.94,
+      height: tileH * 0.64,
     );
     canvas.drawOval(
       baseRingRect,
@@ -1805,10 +1811,17 @@ class WorldMapGridComponent extends Component
     Canvas canvas,
     Offset center,
     double hw,
-    double hh,
-  ) {
+    double hh, {
+    WorldTileType? tileType,
+  }) {
+    final double scale = switch (tileType) {
+      WorldTileType.globalExchange => 2.45,
+      WorldTileType.regionalCity => 1.72,
+      WorldTileType.allianceBase => 1.30,
+      _ => 1.03,
+    };
     final double pulse = 0.72 + 0.28 * math.sin(_pulseTime * 5.0);
-    final Path dia = _diamondPath(center, hw * 1.03, hh * 1.03);
+    final Path dia = _diamondPath(center, hw * scale, hh * scale);
     canvas.drawPath(
       dia,
       Paint()..color = AppColors.goldBright.withValues(alpha: 0.14 * pulse),
@@ -1818,7 +1831,7 @@ class WorldMapGridComponent extends Component
       Paint()
         ..color = AppColors.goldBright.withValues(alpha: pulse)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
+        ..strokeWidth = tileType == WorldTileType.globalExchange ? 3.0 : 2.4,
     );
   }
 

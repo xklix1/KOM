@@ -11,6 +11,7 @@ import 'package:kom/features/bank/presentation/bank_screen.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/boot/presentation/boot_screen.dart';
+import 'package:kom/features/chat/domain/chat_models.dart';
 import 'package:kom/features/chat/presentation/chat_screen.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/combat/presentation/barracks_recruit_screen.dart';
@@ -110,7 +111,11 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           path: '/chat',
           name: 'chat',
           builder: (BuildContext context, GoRouterState state) {
-            return const ChatScreen();
+            final String? ch = state.uri.queryParameters['channel'];
+            return ChatScreen(
+              initialChannel:
+                  ch == null ? null : ChatChannelSpec.fromKey(ch),
+            );
           },
         ),
         GoRoute(

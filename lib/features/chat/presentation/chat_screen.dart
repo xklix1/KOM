@@ -16,7 +16,12 @@ import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({
+    this.initialChannel,
+    super.key,
+  });
+
+  final ChatChannel? initialChannel;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -38,12 +43,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final ChatState chatState = ref.read(chatControllerProvider);
       final PlayerProfile? profile = ref.read(hqControllerProvider).profile ??
           ref.read(bootControllerProvider).playerProfile;
+      final ChatController notifier = ref.read(chatControllerProvider.notifier);
+      if (widget.initialChannel != null &&
+          chatState.activeChannel != widget.initialChannel) {
+        unawaited(notifier.selectChannel(widget.initialChannel!));
+      }
       if (profile != null &&
           chatState.messages.isEmpty &&
           !chatState.isLoading) {
-        ref.read(chatControllerProvider.notifier).initializeChat(
-              userId: profile.id,
-            );
+        notifier.initializeChat(
+          userId: profile.id,
+        );
       }
     });
 

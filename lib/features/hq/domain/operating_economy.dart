@@ -908,6 +908,55 @@ final class OperatingEconomyCalculator {
       totalAccruedOil: totalAccruedOil,
     );
   }
+
+  static const List<int> _hqPowerCurve = <int>[
+    400, 1040, 2100, 3700, 6200,
+    9900, 15200, 22800, 33600, 48400,
+    67600, 92400, 123800, 163000, 211600,
+    271200, 316000, 360000, 396000, 424000,
+    451680, 580260, 733620, 911760, 1131760,
+    1393620, 1697340, 2042920, 2510360, 3639660,
+  ];
+
+  static const List<int> _researchCenterPowerCurve = <int>[
+    460, 1200, 2420, 4260, 7120,
+    11400, 17500, 26200, 38600, 55600,
+    77800, 106200, 142400, 187400, 243400,
+    311800, 363400, 414000, 455400, 487600,
+    519440, 667300, 843670, 1048530, 1301530,
+    1602670, 1951950, 2349360, 2886920, 4185610,
+  ];
+
+  static const Set<String> _tier2PowerBuildings = <String>{
+    'infantry_barracks',
+    'snipers_barracks',
+    'war_machines_barracks',
+    'cargo_barracks',
+    'hospital',
+    'corporate_bank',
+    'gear_workshop',
+    'alliance_hq',
+  };
+
+  /// Mirrors `public.compute_building_power(p_building_key, p_level)` 1-to-1.
+  static int computeBuildingPower(String buildingKey, int level) {
+    final int lvl = level.clamp(0, 30);
+    if (lvl <= 0) {
+      return 0;
+    }
+    final String clean = buildingKey.trim().toLowerCase();
+    if (clean == 'research_center') {
+      return _researchCenterPowerCurve[lvl - 1];
+    }
+    final int base = _hqPowerCurve[lvl - 1];
+    if (clean == 'parent_hq') {
+      return base;
+    }
+    if (_tier2PowerBuildings.contains(clean)) {
+      return (base * 0.75).round();
+    }
+    return (base * 0.55).round();
+  }
 }
 
 int? _parseInt(Object? raw) {

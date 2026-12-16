@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kom/core/notifications/local_notification_service.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
@@ -200,6 +201,18 @@ class ScienceController extends Notifier<ScienceState> {
       clearStatus: statusMessage == null,
       clearError: true,
     );
+    for (final PlayerScienceProgress p in snap.progressByKey.values) {
+      if (p.upgradingEndsAt != null &&
+          p.upgradingEndsAt!.isAfter(snap.serverNowUtc)) {
+        final ScienceTechNode? node = ScienceCatalog.byKey(p.techKey);
+        LocalNotificationService.scheduleResearchComplete(
+          techKey: p.techKey,
+          techNameAr: node?.nameAr ?? p.techKey,
+          endsAtUtc: p.upgradingEndsAt,
+          nowUtc: snap.serverNowUtc,
+        );
+      }
+    }
   }
 
   String _friendlyError(Object err) {

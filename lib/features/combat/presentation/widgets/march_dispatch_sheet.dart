@@ -503,6 +503,14 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool bounded = constraints.hasBoundedHeight;
+            final Widget telemetryStrip = _buildTacticalTelemetryStrip(
+              context,
+              isArabic: isArabic,
+              eval: eval,
+              travelEta: travelEta,
+              gatherEta: gatherEta,
+              marchCapacity: marchCapacity,
+            );
             final Widget heroBanner = _buildHeroBannerSection(
               context,
               isArabic: isArabic,
@@ -614,6 +622,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     _buildTopHeaderBar(context, isArabic: isArabic),
+                    telemetryStrip,
                     heroBanner,
                     presetStrip,
                     noticesBlock,
@@ -628,6 +637,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _buildTopHeaderBar(context, isArabic: isArabic),
+                telemetryStrip,
                 heroBanner,
                 presetStrip,
                 noticesBlock,
@@ -729,6 +739,110 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
             ),
           ),
           const SizedBox(width: 44),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTacticalTelemetryStrip(
+    BuildContext context, {
+    required bool isArabic,
+    required SquadEvaluation eval,
+    required Duration travelEta,
+    required Duration gatherEta,
+    required int marchCapacity,
+  }) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    Widget cell({
+      required IconData icon,
+      required String label,
+      required String value,
+      required Color color,
+    }) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 6,
+            vertical: 5,
+          ),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C121E),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: color.withValues(alpha: 0.32),
+              width: 0.9,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: 13, color: color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontSize: 9,
+                      ),
+                    ),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.tabular(
+                        textTheme.labelSmall!.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
+      decoration: const BoxDecoration(
+        color: Color(0xFF0A0E17),
+        border: Border(
+          bottom: BorderSide(color: Color(0xFF282218), width: 1.0),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          cell(
+            icon: LucideIcons.swords,
+            label: isArabic ? 'قوة الحملة' : 'Power',
+            value: NumberFormatter.compact(eval.totalPower),
+            color: AppColors.goldBright,
+          ),
+          const SizedBox(width: 6),
+          cell(
+            icon: LucideIcons.clock,
+            label: isArabic ? 'زمن الوصول' : 'ETA',
+            value: formatCountdown(travelEta, isArabic: isArabic),
+            color: const Color(0xFF38BDF8),
+          ),
+          const SizedBox(width: 6),
+          cell(
+            icon: LucideIcons.package,
+            label: isArabic ? 'الحمولة' : 'Load',
+            value: NumberFormatter.compact(eval.totalLoadCapacity),
+            color: const Color(0xFF4ADE80),
+          ),
         ],
       ),
     );
@@ -1039,11 +1153,22 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
     final String? asset = GameAssets.unitTierAsset(s.unitType.key, s.tier);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 6),
-      decoration: const BoxDecoration(
-        color: Color(0xFF111318),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFF1E222B), width: 1.0),
+      margin: const EdgeInsetsDirectional.fromSTEB(10, 4, 10, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 10, 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: selected > 0
+              ? const <Color>[Color(0xFF172236), Color(0xFF0E1523)]
+              : const <Color>[Color(0xFF121824), Color(0xFF0B0F17)],
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: selected > 0
+              ? AppColors.goldPrimary.withValues(alpha: 0.72)
+              : const Color(0xFF232C3D),
+          width: selected > 0 ? 1.2 : 0.9,
         ),
       ),
       child: Row(
@@ -1156,35 +1281,35 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                         ],
                         style: AppTypography.tabular(
                           const TextStyle(
-                            color: Color(0xFF111827),
+                            color: Color(0xFFFDE68A),
                             fontSize: 13.5,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: const Color(0xFF0A0F1A),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 6,
                             vertical: 6,
                           ),
                           hintText: '0',
-                          hintStyle: const TextStyle(color: Colors.black38),
+                          hintStyle: const TextStyle(color: Colors.white38),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF9CA3AF),
+                            borderRadius: BorderRadius.circular(6),
+                            borderSide: BorderSide(
+                              color: AppColors.goldPrimary.withValues(alpha: 0.55),
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF9CA3AF),
+                            borderRadius: BorderRadius.circular(6),
+                            borderSide: BorderSide(
+                              color: AppColors.goldPrimary.withValues(alpha: 0.45),
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(6),
                             borderSide: const BorderSide(
                               color: AppColors.goldBright,
                               width: 1.5,

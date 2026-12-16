@@ -1880,6 +1880,29 @@ class ScienceCalculator {
     return prereqLvl >= node.prereqMinLevel;
   }
 
+  /// Exponential Conquerors research power gained by upgrading to [targetLevel] (1..maxLevel).
+  /// Mirrors `public.compute_science_level_power(power_per_level, tier_row, target_level)` 1-to-1.
+  static int powerForSingleLevel(ScienceTechNode node, int targetLevel) {
+    final int lvl = targetLevel.clamp(0, node.maxLevel);
+    if (lvl <= 0) {
+      return 0;
+    }
+    final double tierFactor = 1.0 + (math.max(1, node.tierRow) - 1) * 0.45;
+    final double levelFactor = math.pow(1.42, lvl - 1).toDouble();
+    return (node.powerPerLevel * tierFactor * levelFactor * 12.0).round();
+  }
+
+  /// Cumulative research power for [node] at [currentLevel] (0..maxLevel).
+  /// Mirrors `public.compute_science_total_power(power_per_level, tier_row, current_level)` 1-to-1.
+  static int totalPowerForNode(ScienceTechNode node, int currentLevel) {
+    final int lvl = currentLevel.clamp(0, node.maxLevel);
+    int sum = 0;
+    for (int i = 1; i <= lvl; i++) {
+      sum += powerForSingleLevel(node, i);
+    }
+    return sum;
+  }
+
   static ScienceBonusesSummary aggregateBonuses(
     Map<String, PlayerScienceProgress> progressByKey,
   ) {
@@ -1894,7 +1917,7 @@ class ScienceCalculator {
       final int rawLvl = progressByKey[node.techKey]?.level ?? 0;
       final int lvl = rawLvl.clamp(0, node.maxLevel);
       if (lvl <= 0) continue;
-      totalPower += lvl * node.powerPerLevel;
+      totalPower += totalPowerForNode(node, lvl);
       final int val = lvl * node.bonusBpsPerLevel;
 
       switch (node.techKey) {

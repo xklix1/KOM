@@ -221,8 +221,7 @@ class ExecutiveGearItem {
           def.combatSpeedBpsAt(level),
       evasionBonusBps: _readInt(raw, const <String>['evasion_bonus_bps']) ??
           def.evasionBpsAt(level),
-      powerBonus: _readInt(raw, const <String>['power_bonus']) ??
-          def.powerAt(level),
+      powerBonus: def.powerAt(level),
       isEquipped: _readBool(raw, const <String>['is_equipped']) ?? true,
       socketRedLevel:
           (_readInt(raw, const <String>['socket_red_level']) ?? 0).clamp(0, 6),

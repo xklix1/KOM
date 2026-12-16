@@ -492,7 +492,14 @@ class WorldMapController extends StateNotifier<WorldMapState> {
           state.tilesByKey,
         );
         final WorldMapTile? prevAtTarget = nextTiles[updatedTile.coordKey];
-        nextTiles[updatedTile.coordKey] = updatedTile;
+        final bool isDepletedMine = updatedTile.tileType.isMine &&
+            updatedTile.resourceRemaining <= 0 &&
+            updatedTile.occupyingMarchId == null;
+        if (updatedTile.tileType == WorldTileType.empty || isDepletedMine) {
+          nextTiles.remove(updatedTile.coordKey);
+        } else {
+          nextTiles[updatedTile.coordKey] = updatedTile;
+        }
 
         CityRelocationVisualEvent? fxEvent;
         final bool isSelfEcho = _ignoreSelfEchoCoord == updatedTile.coord &&
@@ -588,7 +595,10 @@ class WorldMapController extends StateNotifier<WorldMapState> {
       }
     }
     for (final WorldMapTile tile in incoming) {
-      if (tile.tileType != WorldTileType.empty) {
+      final bool isDepletedMine = tile.tileType.isMine &&
+          tile.resourceRemaining <= 0 &&
+          tile.occupyingMarchId == null;
+      if (tile.tileType != WorldTileType.empty && !isDepletedMine) {
         next[tile.coordKey] = tile;
       }
     }

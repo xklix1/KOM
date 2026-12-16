@@ -149,6 +149,12 @@ class SupabaseChatRepository implements ChatRepository {
       rethrow;
     } on PostgrestException catch (error) {
       final String msg = error.message;
+      if (msg.startsWith('NOT_IN_ALLIANCE:')) {
+        throw ChatActionException(
+          message: msg.substring(16).trim(),
+          isOffline: false,
+        );
+      }
       if (msg.startsWith('MUTED:')) {
         throw ChatActionException(
           message: msg.substring(6).trim(),

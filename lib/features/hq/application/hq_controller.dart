@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/economy/resource_bundle.dart';
+import 'package:kom/core/notifications/local_notification_service.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
@@ -79,6 +80,18 @@ class HqController extends StateNotifier<HqState> {
         isOffline: false,
         clearErrorMessage: true,
       );
+
+      final DateTime nowUtc = _serverTimeSync.nowUtc;
+      for (final PlayerBuilding b in snapshot.buildings) {
+        if (b.upgradeEndsAt != null && b.upgradeEndsAt!.isAfter(nowUtc)) {
+          LocalNotificationService.scheduleBuildingUpgrade(
+            buildingKey: b.buildingKey,
+            buildingNameAr: b.definition.nameAr,
+            endsAtUtc: b.upgradeEndsAt,
+            nowUtc: nowUtc,
+          );
+        }
+      }
 
       _attachRealtimeWatcher(repo, userId);
     } on HqActionException catch (error) {
@@ -613,8 +626,25 @@ class HqController extends StateNotifier<HqState> {
         count: count,
         idempotencyKey: idempotencyKey,
       ),
-      successMessageBuilder: (UpgradeRpcResult _) =>
-          'تم توظيف $count في ${building.definition.nameAr} بتأكيد الخادم.',
+      successMessageBuilder: (UpgradeRpcResult res) {
+        final List<String> settled = <String>[];
+        if ((res.collectedCash ?? 0) > 0) {
+          settled.add('+${NumberFormatter.compact(res.collectedCash!)} كاش');
+        }
+        if ((res.collectedFood ?? 0) > 0) {
+          settled.add('+${NumberFormatter.compact(res.collectedFood!)} غذاء');
+        }
+        if ((res.collectedIron ?? 0) > 0) {
+          settled.add('+${NumberFormatter.compact(res.collectedIron!)} حديد');
+        }
+        if ((res.collectedOil ?? 0) > 0) {
+          settled.add('+${NumberFormatter.compact(res.collectedOil!)} بترول');
+        }
+        final String suffix = settled.isEmpty
+            ? ''
+            : ' (تم تحصيل أرباح متراكمة: ${settled.join('، ')})';
+        return 'تم توظيف $count في ${building.definition.nameAr}$suffix.';
+      },
     );
   }
 
@@ -631,8 +661,13 @@ class HqController extends StateNotifier<HqState> {
         hours: hours,
         idempotencyKey: idempotencyKey,
       ),
-      successMessageBuilder: (UpgradeRpcResult _) =>
-          'تم شحن توريد ${building.definition.nameAr} بتأكيد الخادم.',
+      successMessageBuilder: (UpgradeRpcResult res) {
+        final int settledCash = res.collectedCash ?? 0;
+        final String suffix = settledCash > 0
+            ? ' (تم تحصيل +${NumberFormatter.compact(settledCash)} كاش أرباح متراكمة)'
+            : '';
+        return 'تم شحن توريد ${building.definition.nameAr}$suffix.';
+      },
     );
   }
 

@@ -307,7 +307,28 @@ class SupabaseWorldMapRepository
           schema: 'public',
           table: 'world_map_tiles',
           callback: (PostgresChangePayload payload) {
-            if (controller.isClosed || payload.newRecord.isEmpty) {
+            if (controller.isClosed) {
+              return;
+            }
+            if (payload.eventType == PostgresChangeEvent.delete) {
+              final Object? rawX = payload.oldRecord['x'];
+              final Object? rawY = payload.oldRecord['y'];
+              final int? x = rawX is int
+                  ? rawX
+                  : (rawX is num
+                      ? rawX.toInt()
+                      : int.tryParse(rawX?.toString() ?? ''));
+              final int? y = rawY is int
+                  ? rawY
+                  : (rawY is num
+                      ? rawY.toInt()
+                      : int.tryParse(rawY?.toString() ?? ''));
+              if (x != null && y != null) {
+                controller.add(WorldMapTile.emptyAt(x, y));
+              }
+              return;
+            }
+            if (payload.newRecord.isEmpty) {
               return;
             }
             controller.add(WorldMapTile.fromJson(payload.newRecord));

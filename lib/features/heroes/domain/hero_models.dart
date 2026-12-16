@@ -53,7 +53,8 @@ class PlayerHero {
   bool canStarUp(int genericShards) =>
       isUnlocked && !isMaxStars && availableShards(genericShards) >= nextStarShardCost;
 
-  int get powerScore => isUnlocked ? (level * 45) + (stars * 180) : 0;
+  int get powerScore =>
+      isUnlocked ? (level * 12500) + (stars * 50000) : 0;
 
   Map<String, int> activeBonusesMap() {
     if (!isUnlocked) {

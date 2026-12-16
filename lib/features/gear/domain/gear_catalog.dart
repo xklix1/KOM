@@ -145,7 +145,18 @@ final class CrystalCatalog {
     }
   }
 
-  static int powerBonus(int level) => level <= 0 ? 0 : level.clamp(1, maxLevel) * 120;
+  static const List<int> _crystalPowerCurve = <int>[
+    0,
+    6000,
+    15000,
+    32000,
+    65000,
+    125000,
+    225000,
+  ];
+
+  static int powerBonus(int level) =>
+      level <= 0 ? 0 : _crystalPowerCurve[level.clamp(1, maxLevel)];
 
   static String formatPct(CrystalColor color, int level) {
     final int bps = bonusBps(color, level);
@@ -288,7 +299,7 @@ class GearSlotDefinition {
   int evasionBpsAt(int level) =>
       baseEvasionBps == 0 ? 0 : baseEvasionBps + ((level - 1) * evasionStepBps);
 
-  int powerAt(int level) => powerPerLevel * level;
+  int powerAt(int level) => level <= 0 ? 0 : level * 28000;
 }
 
 class ProfileAvatarOption {

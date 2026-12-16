@@ -189,7 +189,8 @@ class ScienceNodeDetailSheet extends ConsumerWidget {
                   _infoRow(
                     context,
                     label: isArabic ? 'القوة العلمية للمستوى' : 'Power per Level',
-                    value: '+${NumberFormatter.full(node.powerPerLevel)}',
+                    value:
+                        '+${NumberFormatter.full(ScienceCalculator.powerForSingleLevel(node, isMax ? currentLevel : (currentLevel + 1).clamp(1, node.maxLevel)))}',
                     color: AppColors.neonTechAccent,
                   ),
                   _infoRow(

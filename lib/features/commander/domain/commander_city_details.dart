@@ -6,6 +6,7 @@ import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/gear/domain/gear_models.dart';
 import 'package:kom/features/heroes/domain/hero_models.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
+import 'package:kom/features/hq/domain/operating_economy.dart';
 import 'package:kom/features/research/domain/science_models.dart';
 
 class CommanderCityDetails {
@@ -178,7 +179,8 @@ class CommanderCityDetails {
   }) {
     int buildingPower = 0;
     for (final PlayerBuilding b in buildings) {
-      buildingPower += b.level * 100;
+      buildingPower +=
+          OperatingEconomyCalculator.computeBuildingPower(b.buildingKey, b.level);
     }
 
     int inf = 0;
@@ -212,7 +214,7 @@ class CommanderCityDetails {
       if (!h.isUnlocked) {
         continue;
       }
-      final int p = h.level * 45 + h.stars * 180;
+      final int p = h.powerScore;
       heroPower += p;
       strongestHero = math.max(strongestHero, p);
     }
@@ -222,8 +224,8 @@ class CommanderCityDetails {
         : (defense.antiArmorTraps +
                 defense.antiSniperTraps +
                 defense.antiInfantryTraps) *
-            18;
-    final int cmdPower = profile.commanderLevel * 250 + profile.vipLevel * 150;
+            TrapType.powerEach;
+    final int cmdPower = profile.commanderLevel * 2500 + profile.vipLevel * 1500;
     final int gearPower = gearBonuses.totalPowerBonus;
     final int totalInCitadel = inf + snp + wm + crg;
     final int effectiveTotal = math.max(

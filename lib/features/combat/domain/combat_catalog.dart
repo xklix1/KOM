@@ -261,7 +261,7 @@ enum TrapType {
   final Color accentColor;
 
   static const int cashCost = 75;
-  static const int powerEach = 18;
+  static const int powerEach = 25;
   static ResourceBundle get unitCostBundle => ResourceEconomyCatalog.trapUnitCost;
 
   String label({required bool isArabic}) {
@@ -517,6 +517,9 @@ final class CombatCatalog {
     switch (type) {
       case UnitType.infantry:
         final double costMult = math.pow(1.32, safeTier - 1).toDouble();
+        const List<int> infantryPowerCurve = <int>[
+          2, 4, 8, 14, 24, 38, 58, 85, 120, 165,
+        ];
         final int cost = (90 * costMult).round();
         final int food = (80 * costMult).round();
         final int iron = safeTier >= 2 ? (55 * costMult).round() : 0;
@@ -531,7 +534,7 @@ final class CombatCatalog {
           speed: 18 + (safeTier - 1) * 4,
           evasion: 12 + (safeTier - 1) * 3,
           loadCapacity: (32 * mult).round(),
-          power: 14 * safeTier,
+          power: infantryPowerCurve[safeTier - 1],
           trainCashCost: cost,
           trainSeconds: 10 + safeTier * 8,
           healCashCost: math.max(15, cost ~/ 3),
@@ -543,6 +546,9 @@ final class CombatCatalog {
           healOilCost: healOf(oil),
         );
       case UnitType.snipers:
+        const List<int> snipersPowerCurve = <int>[
+          2, 4, 8, 15, 25, 40, 60, 88, 125, 170,
+        ];
         final double costMult = math.pow(1.32, safeTier - 1).toDouble();
         final int cost = (110 * costMult).round();
         final int food = (45 * costMult).round();
@@ -558,7 +564,7 @@ final class CombatCatalog {
           speed: 26 + (safeTier - 1) * 5,
           evasion: 20 + (safeTier - 1) * 4,
           loadCapacity: (22 * mult).round(),
-          power: 15 * safeTier,
+          power: snipersPowerCurve[safeTier - 1],
           trainCashCost: cost,
           trainSeconds: 12 + safeTier * 9,
           healCashCost: math.max(15, cost ~/ 3),
@@ -570,6 +576,9 @@ final class CombatCatalog {
           healOilCost: healOf(oil),
         );
       case UnitType.warMachines:
+        const List<int> warMachinesPowerCurve = <int>[
+          2, 4, 8, 14, 24, 38, 58, 85, 120, 165,
+        ];
         final double costMult = math.pow(1.32, safeTier - 1).toDouble();
         final int cost = (100 * costMult).round();
         final int food = (70 * costMult).round();
@@ -585,7 +594,7 @@ final class CombatCatalog {
           speed: 32 + (safeTier - 1) * 6,
           evasion: 28 + (safeTier - 1) * 5,
           loadCapacity: (26 * mult).round(),
-          power: 14 * safeTier,
+          power: warMachinesPowerCurve[safeTier - 1],
           trainCashCost: cost,
           trainSeconds: 11 + safeTier * 8,
           healCashCost: math.max(15, cost ~/ 3),
@@ -597,6 +606,9 @@ final class CombatCatalog {
           healOilCost: healOf(oil),
         );
       case UnitType.cargo:
+        const List<int> cargoPowerCurve = <int>[
+          2, 3, 6, 11, 19, 30, 46, 68, 96, 132,
+        ];
         final double costMult = math.pow(1.30, safeTier - 1).toDouble();
         final int cost = (80 * costMult).round();
         final int food = (50 * costMult).round();
@@ -612,7 +624,7 @@ final class CombatCatalog {
           speed: 14 + (safeTier - 1) * 3,
           evasion: 8 + (safeTier - 1) * 2,
           loadCapacity: (300 * mult).round(),
-          power: 10 * safeTier,
+          power: cargoPowerCurve[safeTier - 1],
           trainCashCost: cost,
           trainSeconds: 9 + safeTier * 6,
           healCashCost: math.max(10, cost ~/ 3),

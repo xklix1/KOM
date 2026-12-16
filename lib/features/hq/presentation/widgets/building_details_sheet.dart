@@ -174,7 +174,8 @@ class BuildingDetailsSheet extends ConsumerWidget {
                   _StatLine(
                     icon: LucideIcons.zap,
                     label: isArabic ? 'القوة المضافة' : 'City Power Added',
-                    value: '+${NumberFormatter.full(building.level * 100)}',
+                    value:
+                        '+${NumberFormatter.full(OperatingEconomyCalculator.computeBuildingPower(building.buildingKey, building.level))}',
                     color: AppColors.goldBright,
                   ),
                   if (metrics.isRevenueBuilding)

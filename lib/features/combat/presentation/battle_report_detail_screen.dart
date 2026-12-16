@@ -606,16 +606,63 @@ class _TroopDetailsTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // Split Attacker / Defender Composition & 4-Class Survival Rows
+        // Option A: Tactical Split Comparison with Color-Coded Casualty Legend
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+          child: Container(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 12,
+              vertical: 7,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0E1420),
+              borderRadius: AppRadii.cardRadius,
+              border: Border.all(
+                color: AppColors.goldPrimary.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: <Widget>[
+                _LegendDot(
+                  color: const Color(0xFF22C55E),
+                  label: isArabic ? 'الناجون' : 'Survived',
+                  textTheme: textTheme,
+                ),
+                _LegendDot(
+                  color: const Color(0xFFF59E0B),
+                  label: isArabic ? 'الجرحى' : 'Wounded',
+                  textTheme: textTheme,
+                ),
+                _LegendDot(
+                  color: const Color(0xFFEF4444),
+                  label: isArabic ? 'القتلى' : 'Killed',
+                  textTheme: textTheme,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // Split Attacker / Defender Composition & 4-Class Tactical Cards
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: const Color(0xFF141822),
+              color: const Color(0xFF0D121D),
               borderRadius: AppRadii.cardRadius,
               border: Border.all(
-                color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+                color: AppColors.goldPrimary.withValues(alpha: 0.55),
+                width: 1.1,
               ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: ClipRRect(
               borderRadius: AppRadii.cardRadius,
@@ -626,8 +673,8 @@ class _TroopDetailsTab extends StatelessWidget {
                     Expanded(
                       child: _TroopCompositionColumn(
                         headerTitle: isArabic ? 'المهاجم' : 'Attacker',
-                        headerColor: const Color(0xFF6B1E1E),
-                        bodyColor: const Color(0xFF281214),
+                        headerColor: const Color(0xFF7F1D1D),
+                        bodyColor: const Color(0xFF1A0F14),
                         totals: details.attackerTotals,
                         classes: attClasses,
                         squads: details.attackerSquads,
@@ -646,8 +693,8 @@ class _TroopDetailsTab extends StatelessWidget {
                     Expanded(
                       child: _TroopCompositionColumn(
                         headerTitle: isArabic ? 'المدافع' : 'Defender',
-                        headerColor: const Color(0xFF1B3A63),
-                        bodyColor: const Color(0xFF111D30),
+                        headerColor: const Color(0xFF1E3A5F),
+                        bodyColor: const Color(0xFF0D1626),
                         totals: details.defenderTotals,
                         classes: defClasses,
                         squads: details.defenderSquads,
@@ -831,6 +878,50 @@ class _TroopCompositionColumn extends StatelessWidget {
   }
 }
 
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({
+    required this.color,
+    required this.label,
+    required this.textTheme,
+  });
+
+  final Color color;
+  final String label;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: color.withValues(alpha: 0.55),
+                blurRadius: 4,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: textTheme.labelSmall?.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 10.5,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _ClassSurvivalRow extends StatelessWidget {
   const _ClassSurvivalRow({
     required this.breakdown,
@@ -845,72 +936,168 @@ class _ClassSurvivalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int pct = (breakdown.survivalRatio * 100).round().clamp(0, 100);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: breakdown.unitType.accentColor.withValues(alpha: 0.16),
-                borderRadius: AppRadii.chipRadius,
-                border: Border.all(
-                  color: breakdown.unitType.accentColor,
-                  width: 1.0,
-                ),
-              ),
-              child: Icon(
-                breakdown.unitType.icon,
-                size: 13,
-                color: breakdown.unitType.accentColor,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                breakdown.unitType.label(isArabic: isArabic),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontSize: 10.5,
-                ),
-              ),
-            ),
-            Text(
-              '$pct%',
-              style: AppTypography.tabular(
-                textTheme.labelSmall!.copyWith(
-                  color: AppColors.goldBright,
-                  fontSize: 10.5,
-                ),
-              ),
-            ),
-          ],
+    final int sent = breakdown.sent;
+    final int survived = breakdown.survived;
+    final int wounded = breakdown.wounded;
+    final int killed = breakdown.dead;
+
+    return Container(
+      padding: const EdgeInsetsDirectional.all(7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101726).withValues(alpha: 0.85),
+        borderRadius: AppRadii.chipRadius,
+        border: Border.all(
+          color: breakdown.unitType.accentColor.withValues(alpha: 0.35),
+          width: 0.9,
         ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: AppRadii.pillRadius,
-          child: LinearProgressIndicator(
-            minHeight: 4.5,
-            value: breakdown.survivalRatio.clamp(0.0, 1.0),
-            color: AppColors.statusSuccess,
-            backgroundColor: const Color(0xFF2B313F),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              UnitTierAvatar(
+                unitType: breakdown.unitType,
+                tier: 10,
+                size: 28,
+                showTierBadge: false,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      breakdown.unitType.label(isArabic: isArabic),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    Text(
+                      NumberFormatter.compact(sent),
+                      style: AppTypography.tabular(
+                        textTheme.labelSmall!.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 9.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 5,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF22C55E).withValues(alpha: 0.16),
+                  borderRadius: AppRadii.pillRadius,
+                  border: Border.all(
+                    color: const Color(0xFF22C55E).withValues(alpha: 0.5),
+                    width: 0.7,
+                  ),
+                ),
+                child: Text(
+                  '$pct%',
+                  style: AppTypography.tabular(
+                    textTheme.labelSmall!.copyWith(
+                      color: const Color(0xFF4ADE80),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${NumberFormatter.compact(breakdown.survived)} / ${NumberFormatter.compact(breakdown.sent)}',
-          style: AppTypography.tabular(
-            textTheme.labelSmall!.copyWith(
-              color: AppColors.textSecondary,
-              fontSize: 10,
+          const SizedBox(height: 6),
+          // 3-Segment Tactical Bar: Survived (Green) | Wounded (Amber) | Killed (Red)
+          ClipRRect(
+            borderRadius: AppRadii.pillRadius,
+            child: SizedBox(
+              height: 6,
+              child: Row(
+                children: <Widget>[
+                  if (sent <= 0)
+                    const Expanded(
+                      child: ColoredBox(color: Color(0xFF252D3D)),
+                    )
+                  else ...<Widget>[
+                    if (survived > 0)
+                      Expanded(
+                        flex: survived,
+                        child: const ColoredBox(color: Color(0xFF22C55E)),
+                      ),
+                    if (wounded > 0)
+                      Expanded(
+                        flex: wounded,
+                        child: const ColoredBox(color: Color(0xFFF59E0B)),
+                      ),
+                    if (killed > 0)
+                      Expanded(
+                        flex: killed,
+                        child: const ColoredBox(color: Color(0xFFEF4444)),
+                      ),
+                  ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  NumberFormatter.compact(survived),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.tabular(
+                    textTheme.labelSmall!.copyWith(
+                      color: const Color(0xFF4ADE80),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  NumberFormatter.compact(wounded),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.tabular(
+                    textTheme.labelSmall!.copyWith(
+                      color: const Color(0xFFFBBF24),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  NumberFormatter.compact(killed),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.tabular(
+                    textTheme.labelSmall!.copyWith(
+                      color: const Color(0xFFF87171),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

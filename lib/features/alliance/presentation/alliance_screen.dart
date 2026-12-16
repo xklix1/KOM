@@ -1047,7 +1047,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
           _BottomHubNavBtn(
             icon: LucideIcons.messagesSquare,
             label: isArabic ? 'دردشة الحلف' : 'Chat',
-            onTap: () => context.push('/chat'),
+            onTap: () => context.push('/chat?channel=alliance'),
           ),
           _BottomHubNavBtn(
             icon: LucideIcons.scrollText,
