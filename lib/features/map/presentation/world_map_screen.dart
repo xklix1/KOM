@@ -35,6 +35,7 @@ import 'package:kom/features/map/presentation/widgets/world_march_radial_overlay
 import 'package:kom/features/map/presentation/widgets/world_minimap_dialog.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_detail_sheet.dart';
 import 'package:kom/features/map/presentation/widgets/world_tile_radial_overlay.dart';
+import 'package:kom/features/research/application/science_controller.dart';
 
 class WorldMapScreen extends ConsumerStatefulWidget {
   const WorldMapScreen({super.key});
@@ -76,6 +77,17 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           !combatState.isLoading) {
         unawaited(
           ref.read(combatControllerProvider.notifier).initializeCombat(
+                userId: profile.id,
+                fallbackProfile: profile,
+              ),
+        );
+      }
+      final ScienceState sci = ref.read(scienceControllerProvider);
+      if (profile != null &&
+          sci.progressByKey.isEmpty &&
+          !sci.isLoading) {
+        unawaited(
+          ref.read(scienceControllerProvider.notifier).initializeScience(
                 userId: profile.id,
                 fallbackProfile: profile,
               ),

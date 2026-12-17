@@ -1237,7 +1237,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(MarchDispatchSheet), findsOneWidget);
-      await tester.tap(find.byKey(const Key('march_max_infantry_1')));
+      await tester.tap(find.byKey(const Key('march_fast_pick_button')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('dispatch_march_confirm_button')));
       await tester.pump();

@@ -35072,3 +35072,682 @@ BEGIN
 END;
 $$;
 
+
+-- =============================================================================
+-- KOM 2 - Step 6.35: Expand Marches, Rallies & Battle Reports to 600x600 Map
+-- =============================================================================
+-- Instant SQL hotfix (no APK/IPA rebuild needed):
+--   1. Expands CHECK constraints on world_marches & alliance_rallies (0..599).
+--   2. Updates dispatch_world_march() coordinate validation from 0..199 to 0..599.
+-- =============================================================================
+
+DO $$
+DECLARE
+  v_con record;
+BEGIN
+  FOR v_con IN
+    SELECT c.conname, t.relname
+    FROM pg_constraint c
+    JOIN pg_class t ON t.oid = c.conrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+    WHERE n.nspname = 'public'
+      AND t.relname IN ('world_marches', 'world_rallies', 'alliance_rallies', 'battle_reports')
+      AND c.contype = 'c'
+      AND pg_get_constraintdef(c.oid) LIKE '%199%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT IF EXISTS %I', v_con.relname, v_con.conname);
+  END LOOP;
+
+  IF to_regclass('public.world_marches') IS NOT NULL THEN
+    ALTER TABLE public.world_marches
+      DROP CONSTRAINT IF EXISTS world_marches_origin_x_600_check,
+      DROP CONSTRAINT IF EXISTS world_marches_origin_y_600_check,
+      DROP CONSTRAINT IF EXISTS world_marches_target_x_600_check,
+      DROP CONSTRAINT IF EXISTS world_marches_target_y_600_check;
+    ALTER TABLE public.world_marches
+      ADD CONSTRAINT world_marches_origin_x_600_check CHECK (origin_x BETWEEN 0 AND 599),
+      ADD CONSTRAINT world_marches_origin_y_600_check CHECK (origin_y BETWEEN 0 AND 599),
+      ADD CONSTRAINT world_marches_target_x_600_check CHECK (target_x BETWEEN 0 AND 599),
+      ADD CONSTRAINT world_marches_target_y_600_check CHECK (target_y BETWEEN 0 AND 599);
+  END IF;
+
+  IF to_regclass('public.world_rallies') IS NOT NULL THEN
+    ALTER TABLE public.world_rallies
+      DROP CONSTRAINT IF EXISTS world_rallies_target_x_600_check,
+      DROP CONSTRAINT IF EXISTS world_rallies_target_y_600_check;
+    ALTER TABLE public.world_rallies
+      ADD CONSTRAINT world_rallies_target_x_600_check CHECK (target_x BETWEEN 0 AND 599),
+      ADD CONSTRAINT world_rallies_target_y_600_check CHECK (target_y BETWEEN 0 AND 599);
+  END IF;
+END;
+$$;
+CREATE OR REPLACE FUNCTION public.dispatch_world_march(
+  p_march_type text,
+  p_target_x int,
+  p_target_y int,
+  p_units jsonb,
+  p_idempotency_key uuid,
+  p_hero_keys jsonb DEFAULT '[]'::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_now timestamptz := timezone('utc', now());
+  v_clean_type text := lower(trim(COALESCE(p_march_type, '')));
+  v_existing jsonb;
+  v_profile jsonb;
+  v_origin_x int;
+  v_origin_y int;
+  v_owner_name text;
+  v_target public.world_map_tiles%ROWTYPE;
+  v_has_target boolean := false;
+  v_active_count int := 0;
+  v_max_marches int := 2;
+  v_max_heroes int := 2;
+  v_clean_heroes jsonb := '[]'::jsonb;
+  v_hero_seen text[] := ARRAY[]::text[];
+  v_hkey text;
+  v_hero_unlocked boolean;
+  v_busy_count int := 0;
+  v_hero_bonuses jsonb := '{}'::jsonb;
+  v_max_rebel_defeated int := 0;
+  v_cur_stamina int := 120;
+  v_max_stamina int := 120;
+  v_stam_updated timestamptz;
+  v_stam_gained int := 0;
+  v_eff_stamina int := 120;
+  v_new_stam_updated timestamptz;
+  v_normalized_units jsonb;
+  v_distance double precision;
+  v_speed_per_tile int;
+  v_sci jsonb;
+  v_march_speed_bps int := 0;
+  v_return_speed_bps int := 0;
+  v_travel_secs int;
+  v_return_secs int;
+  v_arrives_at timestamptz;
+  v_returns_at timestamptz;
+  v_inserted public.world_marches%ROWTYPE;
+  v_result jsonb;
+BEGIN
+  IF v_user_id IS NULL THEN RAISE EXCEPTION 'Unauthenticated request'; END IF;
+  IF p_idempotency_key IS NULL THEN RAISE EXCEPTION 'idempotency_key is required'; END IF;
+  IF v_clean_type NOT IN ('spy', 'attack', 'gather', 'camp') THEN RAISE EXCEPTION 'Invalid march type'; END IF;
+
+  IF p_target_x < 0 OR p_target_x > 599 OR p_target_y < 0 OR p_target_y > 599 THEN
+    RAISE EXCEPTION 'INVALID_COORDS:Target coordinate out of map bounds';
+  END IF;
+
+  SELECT m.response INTO v_existing FROM public.mutation_idempotency_keys m WHERE m.idempotency_key = p_idempotency_key AND m.user_id = v_user_id;
+  IF FOUND THEN RETURN v_existing; END IF;
+
+  PERFORM 1 FROM public.player_profiles WHERE id = v_user_id OR user_id = v_user_id FOR UPDATE;
+  SELECT to_jsonb(p) INTO v_profile FROM public.player_profiles p WHERE p.id = v_user_id OR p.user_id = v_user_id LIMIT 1;
+
+  PERFORM public.ensure_player_heroes_locked(v_user_id);
+
+  IF p_hero_keys IS NOT NULL AND jsonb_typeof(p_hero_keys) = 'array' THEN
+    FOR v_hkey IN SELECT jsonb_array_elements_text(p_hero_keys) LOOP
+      v_hkey := public._normalize_hero_key(v_hkey);
+      IF v_hkey = '' OR v_hkey = ANY (v_hero_seen) THEN
+        CONTINUE;
+      END IF;
+      SELECT h.is_unlocked INTO v_hero_unlocked
+      FROM public.player_heroes h
+      WHERE h.user_id = v_user_id AND h.hero_key = v_hkey
+      FOR UPDATE;
+      IF NOT FOUND OR NOT COALESCE(v_hero_unlocked, false) THEN
+        RAISE EXCEPTION 'HERO_LOCKED:Hero % is not unlocked', v_hkey;
+      END IF;
+
+      SELECT COUNT(*)::int INTO v_busy_count
+      FROM public.world_marches m
+      WHERE m.owner_user_id = v_user_id
+        AND m.status IN ('marching', 'gathering', 'camping', 'returning')
+        AND COALESCE(m.hero_keys, '[]'::jsonb) ? v_hkey;
+      IF v_busy_count > 0 THEN
+        RAISE EXCEPTION 'HERO_BUSY_ON_MARCH:Hero % is already leading another active march', v_hkey;
+      END IF;
+
+      v_hero_seen := array_append(v_hero_seen, v_hkey);
+      v_clean_heroes := v_clean_heroes || to_jsonb(v_hkey);
+    END LOOP;
+  END IF;
+
+  v_max_heroes := public.compute_player_max_march_heroes(v_user_id);
+  IF COALESCE(array_length(v_hero_seen, 1), 0) > v_max_heroes THEN
+    RAISE EXCEPTION 'MAX_MARCH_HEROES_EXCEEDED:Maximum % heroes per march', v_max_heroes;
+  END IF;
+
+  v_origin_x := NULLIF(v_profile->>'map_x', '')::int;
+  v_origin_y := NULLIF(v_profile->>'map_y', '')::int;
+  IF v_origin_x IS NULL OR v_origin_y IS NULL THEN
+    PERFORM public.ensure_player_map_hq();
+    SELECT to_jsonb(p) INTO v_profile FROM public.player_profiles p WHERE p.id = v_user_id OR p.user_id = v_user_id LIMIT 1;
+    v_origin_x := NULLIF(v_profile->>'map_x', '')::int;
+    v_origin_y := NULLIF(v_profile->>'map_y', '')::int;
+  END IF;
+
+  v_owner_name := COALESCE(NULLIF(v_profile->>'company_name', ''), NULLIF(v_profile->>'display_name', ''), 'شركة ناشئة');
+
+  SELECT COUNT(*)::int INTO v_active_count
+  FROM public.world_marches
+  WHERE owner_user_id = v_user_id
+    AND status IN ('marching', 'gathering', 'camping', 'returning');
+
+  v_max_marches := public.compute_player_max_marches(v_user_id);
+  IF v_active_count >= v_max_marches THEN
+    RAISE EXCEPTION 'MAX_MARCHES_REACHED:Maximum active marches reached (%)', v_max_marches;
+  END IF;
+
+  SELECT * INTO v_target FROM public.world_map_tiles t WHERE t.x = p_target_x AND t.y = p_target_y;
+  v_has_target := FOUND;
+
+  IF v_clean_type = 'camp' THEN
+    IF p_target_x BETWEEN 297 AND 303 AND p_target_y BETWEEN 297 AND 303 THEN
+      RAISE EXCEPTION 'CAPITAL_PLAZA_BLOCKED:لا يمكن التخييم داخل ساحة البورصة العالمية.';
+    END IF;
+    IF v_has_target THEN
+      RAISE EXCEPTION 'TILE_OCCUPIED:لا يمكن التخييم على موقع مشغول (%).', v_target.tile_type;
+    END IF;
+  ELSE
+    IF NOT v_has_target THEN RAISE EXCEPTION 'Target coordinate has no active node'; END IF;
+    IF v_target.owner_user_id = v_user_id OR v_target.occupying_user_id = v_user_id THEN
+      RAISE EXCEPTION 'Cannot march against your own headquarters or occupied node';
+    END IF;
+    IF v_clean_type IN ('spy', 'attack') AND v_target.tile_type = 'player_hq' AND v_target.shield_ends_at IS NOT NULL AND v_target.shield_ends_at > v_now THEN
+      RAISE EXCEPTION 'TARGET_SHIELDED:Target player has an active peace shield';
+    END IF;
+    IF v_clean_type = 'gather' AND v_target.tile_type NOT IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant') THEN
+      RAISE EXCEPTION 'Gather marches can only target resource mines';
+    END IF;
+    IF v_clean_type = 'gather' AND v_target.occupying_user_id IS NOT NULL AND (v_target.occupying_ends_at IS NULL OR v_target.occupying_ends_at > v_now) THEN
+      RAISE EXCEPTION 'NODE_OCCUPIED:Resource node is currently occupied';
+    END IF;
+  END IF;
+
+  IF v_clean_type = 'attack' AND v_has_target AND v_target.tile_type = 'rebel_camp' THEN
+    v_max_rebel_defeated := COALESCE(NULLIF(v_profile->>'max_rebel_level_defeated', '')::int, 0);
+    IF v_target.level > (v_max_rebel_defeated + 1) THEN
+      RAISE EXCEPTION 'REBEL_LEVEL_LOCKED:Defeat rebel Lv.% before attacking Lv.%', v_max_rebel_defeated + 1, v_target.level;
+    END IF;
+
+    v_cur_stamina := COALESCE(NULLIF(v_profile->>'stamina', '')::int, 120);
+    v_max_stamina := COALESCE(NULLIF(v_profile->>'stamina_max', '')::int, 120);
+    v_stam_updated := COALESCE(NULLIF(v_profile->>'stamina_updated_at', '')::timestamptz, v_now);
+    v_eff_stamina := public.compute_effective_stamina(v_cur_stamina, v_max_stamina, v_stam_updated, v_now);
+
+    IF v_eff_stamina < 10 THEN
+      RAISE EXCEPTION 'INSUFFICIENT_STAMINA:Requires 10 stamina (have %)', v_eff_stamina;
+    END IF;
+
+    v_stam_gained := GREATEST(0, v_eff_stamina - v_cur_stamina);
+    v_new_stam_updated := CASE
+      WHEN v_cur_stamina >= v_max_stamina THEN v_now
+      ELSE v_stam_updated + make_interval(secs => v_stam_gained * 300)
+    END;
+
+    UPDATE public.player_profiles
+    SET stamina = v_eff_stamina - 10,
+        stamina_updated_at = v_new_stam_updated
+    WHERE id = v_user_id OR user_id = v_user_id;
+  END IF;
+
+  IF v_clean_type IN ('spy', 'attack') AND v_has_target AND v_target.tile_type NOT IN ('rebel_camp', 'pve_firm') THEN
+    UPDATE public.player_profiles SET shield_ends_at = NULL WHERE id = v_user_id OR user_id = v_user_id;
+    UPDATE public.world_map_tiles SET shield_ends_at = NULL WHERE owner_user_id = v_user_id AND tile_type = 'player_hq';
+  END IF;
+
+  v_normalized_units := public.reserve_units_for_march(v_user_id, p_units);
+
+  v_sci := public.get_player_research_bonuses(v_user_id);
+  v_hero_bonuses := public.compute_heroes_combat_bonuses(v_user_id, v_clean_heroes, false);
+  v_march_speed_bps := COALESCE(NULLIF(v_sci->>'sup_march_speed_bps', '')::int, 0)
+                     + COALESCE(NULLIF(v_hero_bonuses->>'march_speed_bps', '')::int, 0);
+  v_return_speed_bps := COALESCE(NULLIF(v_sci->>'sup_return_speed_bps', '')::int, 0);
+
+  v_distance := GREATEST(1.0, sqrt(power(p_target_x - v_origin_x, 2) + power(p_target_y - v_origin_y, 2)));
+  v_speed_per_tile := CASE v_clean_type WHEN 'spy' THEN 3 WHEN 'attack' THEN 6 WHEN 'camp' THEN 6 ELSE 7 END;
+  v_travel_secs := GREATEST(3, LEAST(3600, ROUND((v_distance * v_speed_per_tile) / (1.0 + (v_march_speed_bps::numeric / 10000.0)))::int));
+  v_return_secs := GREATEST(3, LEAST(3600, ROUND((v_distance * v_speed_per_tile) / (1.0 + ((v_march_speed_bps + v_return_speed_bps)::numeric / 10000.0)))::int));
+
+  v_arrives_at := v_now + make_interval(secs => v_travel_secs);
+  v_returns_at := v_arrives_at + make_interval(secs => v_return_secs);
+
+  INSERT INTO public.world_marches (
+    idempotency_key, owner_user_id, owner_name, march_type,
+    origin_x, origin_y, target_x, target_y, target_label,
+    units, hero_keys, departed_at, arrives_at, returns_at, status
+  )
+  VALUES (
+    p_idempotency_key, v_user_id, v_owner_name, v_clean_type,
+    v_origin_x, v_origin_y, p_target_x, p_target_y,
+    CASE WHEN v_clean_type = 'camp' THEN format('معسكر مؤقت (%s, %s)', p_target_x, p_target_y)
+         ELSE COALESCE(v_target.owner_name, v_target.tile_type) END,
+    v_normalized_units, v_clean_heroes, v_now, v_arrives_at, v_returns_at, 'marching'
+  )
+  RETURNING * INTO v_inserted;
+
+  v_result := jsonb_build_object('success', true, 'march', to_jsonb(v_inserted), 'max_marches', v_max_marches);
+  INSERT INTO public.mutation_idempotency_keys (idempotency_key, user_id, action, response)
+  VALUES (p_idempotency_key, v_user_id, 'dispatch_world_march', v_result)
+  ON CONFLICT (idempotency_key) DO NOTHING;
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.dispatch_world_march(text, int, int, jsonb, uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.dispatch_world_march(text, int, int, jsonb, uuid, jsonb) TO authenticated;
+
+
+-- =============================================================================
+-- KOM 2 - Step 6.36: Force-Purge Stale Depleted Resource Tiles & Local Respawn
+-- =============================================================================
+-- Instant SQL-only fix (no APK/IPA rebuild needed):
+--   1. Clears stale occupying_march_id on resource tiles whose march is no longer
+--      actively 'gathering' or 'camping'.
+--   2. Upgrades _cleanup_and_respawn_resource_tile() to:
+--        - Ignore stale occupying_march_id if no active 'gathering' march exists.
+--        - Respawn replacement nodes of the SAME type & SAME level within ±35
+--          tiles of the depleted tile (so active player zones keep fresh Lv.8-10
+--          nodes instead of drifting 400 tiles away to empty corners).
+--   3. Adds an auto-sweep inside get_world_map_viewport() so depleted resource
+--      tiles in any viewed area are immediately cleaned & respawned.
+--   4. Purges ALL currently depleted resource tiles across the entire map and
+--      respawns fresh Lv.8/9/10 replacements locally.
+-- =============================================================================
+
+-- 1. Upgrade _cleanup_and_respawn_resource_tile with local ±35 respawn + stale-march guard
+CREATE OR REPLACE FUNCTION public._cleanup_and_respawn_resource_tile(
+  p_x int,
+  p_y int,
+  p_tile_type text,
+  p_level int DEFAULT 1
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now timestamptz := timezone('utc', now());
+  v_clean_type text := lower(trim(COALESCE(p_tile_type, '')));
+  v_nx int;
+  v_ny int;
+  v_lvl int;
+  v_cap bigint;
+  v_label text;
+  i int;
+BEGIN
+  IF v_clean_type NOT IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant') THEN
+    RETURN;
+  END IF;
+
+  -- Never delete if an active gathering march is still on this tile
+  IF EXISTS (
+    SELECT 1
+    FROM public.world_marches m
+    WHERE m.target_x = p_x
+      AND m.target_y = p_y
+      AND m.status = 'gathering'
+      AND (m.gathering_ends_at IS NULL OR m.gathering_ends_at > v_now)
+  ) THEN
+    RETURN;
+  END IF;
+
+  DELETE FROM public.world_map_tiles
+  WHERE x = p_x
+    AND y = p_y
+    AND tile_type = v_clean_type
+    AND COALESCE(resource_remaining, 0) <= 0;
+
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  v_lvl := LEAST(10, GREATEST(1, CASE
+    WHEN COALESCE(p_level, 1) BETWEEN 1 AND 10 THEN p_level
+    ELSE 1 + floor(random() * 10)::int
+  END));
+  v_cap := (30000::bigint + (v_lvl::bigint * 20000::bigint));
+  v_label := CASE v_clean_type
+    WHEN 'oil_well' THEN 'بئر بترول'
+    WHEN 'mineral_mine' THEN 'منجم معادن'
+    WHEN 'farmland' THEN 'أرض زراعية'
+    ELSE 'محطة طاقة'
+  END;
+
+  -- First 35 attempts: respawn locally within ±35 tiles so active regions keep Lv.8-10 nodes
+  -- Next 25 attempts: fallback anywhere on 600x600 map
+  FOR i IN 1..60 LOOP
+    IF i <= 35 THEN
+      v_nx := GREATEST(0, LEAST(599, p_x + floor((random() * 71) - 35)::int));
+      v_ny := GREATEST(0, LEAST(599, p_y + floor((random() * 71) - 35)::int));
+    ELSE
+      v_nx := floor(random() * 600)::int;
+      v_ny := floor(random() * 600)::int;
+    END IF;
+
+    IF (v_nx = p_x AND v_ny = p_y)
+       OR (v_nx BETWEEN 297 AND 303 AND v_ny BETWEEN 297 AND 303)
+       OR (v_nx BETWEEN 148 AND 152 AND v_ny BETWEEN 148 AND 152)
+       OR (v_nx BETWEEN 448 AND 452 AND v_ny BETWEEN 148 AND 152)
+       OR (v_nx BETWEEN 148 AND 152 AND v_ny BETWEEN 448 AND 452)
+       OR (v_nx BETWEEN 448 AND 452 AND v_ny BETWEEN 448 AND 452) THEN
+      CONTINUE;
+    END IF;
+
+    BEGIN
+      INSERT INTO public.world_map_tiles (
+        x, y, tile_type, level, owner_name,
+        resource_remaining, resource_capacity, updated_at
+      )
+      VALUES (
+        v_nx, v_ny, v_clean_type, v_lvl, v_label,
+        v_cap, v_cap, v_now
+      );
+      RETURN;
+    EXCEPTION WHEN unique_violation THEN
+      -- Collision on (x, y), retry another coordinate
+    END;
+  END LOOP;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public._cleanup_and_respawn_resource_tile(int, int, text, int) FROM PUBLIC, anon, authenticated;
+
+-- 2. Update trigger so even resource_remaining <= 0 with stale march gets swept
+CREATE OR REPLACE FUNCTION public._trg_cleanup_depleted_resource_tile()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+     AND COALESCE(NEW.resource_remaining, 0) <= 0 THEN
+    PERFORM public._cleanup_and_respawn_resource_tile(
+      NEW.x,
+      NEW.y,
+      NEW.tile_type,
+      COALESCE(NEW.level, 1)
+    );
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_world_map_tiles_cleanup_depleted ON public.world_map_tiles;
+CREATE TRIGGER trg_world_map_tiles_cleanup_depleted
+AFTER UPDATE OF resource_remaining, occupying_march_id ON public.world_map_tiles
+FOR EACH ROW
+WHEN (
+  NEW.tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+  AND COALESCE(NEW.resource_remaining, 0) <= 0
+)
+EXECUTE FUNCTION public._trg_cleanup_depleted_resource_tile();
+
+-- 3. Auto-sweep depleted resource tiles inside get_world_map_viewport()
+CREATE OR REPLACE FUNCTION public.get_world_map_viewport(
+  p_min_x int,
+  p_max_x int,
+  p_min_y int,
+  p_max_y int
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_now timestamptz := timezone('utc', now());
+  v_min_x int := GREATEST(0, LEAST(599, COALESCE(p_min_x, 290)));
+  v_max_x int;
+  v_min_y int := GREATEST(0, LEAST(599, COALESCE(p_min_y, 290)));
+  v_max_y int;
+  v_cx int;
+  v_cy int;
+  v_dep record;
+  v_tiles jsonb := '[]'::jsonb;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Unauthenticated request';
+  END IF;
+
+  v_max_x := LEAST(599, GREATEST(v_min_x, LEAST(v_min_x + 28, COALESCE(p_max_x, v_min_x + 14))));
+  v_max_y := LEAST(599, GREATEST(v_min_y, LEAST(v_min_y + 28, COALESCE(p_max_y, v_min_y + 14))));
+
+  FOR v_cx IN (v_min_x / 10)..(v_max_x / 10)
+  LOOP
+    FOR v_cy IN (v_min_y / 10)..(v_max_y / 10)
+    LOOP
+      PERFORM public.seed_world_map_chunk(v_cx, v_cy);
+    END LOOP;
+  END LOOP;
+
+  -- Sweep any depleted resource tiles inside this viewport
+  FOR v_dep IN
+    SELECT t.x, t.y, t.tile_type, t.level
+    FROM public.world_map_tiles t
+    WHERE t.x BETWEEN v_min_x AND v_max_x
+      AND t.y BETWEEN v_min_y AND v_max_y
+      AND t.tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+      AND COALESCE(t.resource_remaining, 0) <= 0
+  LOOP
+    PERFORM public._cleanup_and_respawn_resource_tile(
+      v_dep.x, v_dep.y, v_dep.tile_type, COALESCE(v_dep.level, 1)
+    );
+  END LOOP;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.y, t.x), '[]'::jsonb)
+  INTO v_tiles
+  FROM public.world_map_tiles t
+  WHERE t.x BETWEEN v_min_x AND v_max_x
+    AND t.y BETWEEN v_min_y AND v_max_y
+    AND NOT (
+      t.tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+      AND COALESCE(t.resource_remaining, 0) <= 0
+    );
+
+  RETURN jsonb_build_object(
+    'server_now_utc', v_now,
+    'min_x', v_min_x,
+    'max_x', v_max_x,
+    'min_y', v_min_y,
+    'max_y', v_max_y,
+    'tiles', v_tiles
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_world_map_viewport(int, int, int, int) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_world_map_viewport(int, int, int, int) TO authenticated;
+
+-- 4. One-time global cleanup right now: clear stale occupying_march_id & purge/respawn all depleted resource tiles
+DO $$
+DECLARE
+  v_rec record;
+BEGIN
+  -- Clear stale occupying_march_id on resource tiles whose march already ended
+  UPDATE public.world_map_tiles t
+  SET occupying_march_id = NULL,
+      occupying_user_id = NULL,
+      occupying_owner_name = NULL,
+      occupying_alliance_tag = NULL,
+      occupying_ends_at = NULL
+  WHERE t.tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+    AND t.occupying_march_id IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.world_marches m
+      WHERE m.id = t.occupying_march_id
+        AND m.status = 'gathering'
+    );
+
+  -- Purge and locally respawn EVERY depleted resource tile across the entire map
+  FOR v_rec IN
+    SELECT x, y, tile_type, level
+    FROM public.world_map_tiles
+    WHERE tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+      AND COALESCE(resource_remaining, 0) <= 0
+  LOOP
+    PERFORM public._cleanup_and_respawn_resource_tile(
+      v_rec.x,
+      v_rec.y,
+      v_rec.tile_type,
+      COALESCE(v_rec.level, 1)
+    );
+  END LOOP;
+END;
+$$;
+
+
+-- =============================================================================
+-- KOM 2 - Step 6.37: Fix Missing resource_capacity on 600x600 Seeded Tiles
+-- =============================================================================
+-- Root cause: seed_world_map_chunk() in step6_29 inserted `resource_remaining`
+-- without `resource_capacity`, leaving `resource_capacity = 0`. Flutter then
+-- clamped `resourceRemaining.clamp(0, resourceCapacity)` -> 0, making FULL
+-- Lv.8/9/10 resource tiles display "0" in the UI!
+--
+-- Instant SQL-only fix (no APK/IPA rebuild needed):
+--   1. Backfills resource_capacity on all existing resource tiles immediately.
+--   2. Fixes seed_world_map_chunk() to populate BOTH resource_remaining and
+--      resource_capacity for all newly seeded chunks.
+-- =============================================================================
+
+-- 1. Backfill resource_capacity on all existing resource tiles right now
+UPDATE public.world_map_tiles
+SET resource_capacity = GREATEST(
+      COALESCE(resource_remaining, 0),
+      30000::bigint + (GREATEST(1, LEAST(10, COALESCE(level, 1)))::bigint * 20000::bigint)
+    ),
+    updated_at = timezone('utc', now())
+WHERE tile_type IN ('oil_well', 'mineral_mine', 'farmland', 'power_plant')
+  AND COALESCE(resource_capacity, 0) < GREATEST(
+      COALESCE(resource_remaining, 0),
+      30000::bigint + (GREATEST(1, LEAST(10, COALESCE(level, 1)))::bigint * 20000::bigint)
+    );
+
+-- 2. Fix seed_world_map_chunk() to always write resource_capacity
+CREATE OR REPLACE FUNCTION public.seed_world_map_chunk(
+  p_chunk_x int,
+  p_chunk_y int
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_cx int := GREATEST(0, LEAST(59, COALESCE(p_chunk_x, 0)));
+  v_cy int := GREATEST(0, LEAST(59, COALESCE(p_chunk_y, 0)));
+  v_inserted_chunk int := 0;
+  v_x int;
+  v_y int;
+  v_hash int;
+  v_roll int;
+  v_dist double precision;
+  v_level int;
+  v_rebel_lvl int;
+  v_tile_type text;
+  v_capacity bigint;
+  v_firm_name text;
+  v_power bigint;
+BEGIN
+  INSERT INTO public.world_map_seeded_chunks (chunk_x, chunk_y)
+  VALUES (v_cx, v_cy)
+  ON CONFLICT (chunk_x, chunk_y) DO NOTHING;
+
+  GET DIAGNOSTICS v_inserted_chunk = ROW_COUNT;
+  IF v_inserted_chunk = 0 THEN
+    RETURN;
+  END IF;
+
+  FOR v_x IN (v_cx * 10)..(v_cx * 10 + 9)
+  LOOP
+    FOR v_y IN (v_cy * 10)..(v_cy * 10 + 9)
+    LOOP
+      IF (v_x BETWEEN 297 AND 303 AND v_y BETWEEN 297 AND 303)
+         OR (v_x BETWEEN 148 AND 152 AND v_y BETWEEN 148 AND 152)
+         OR (v_x BETWEEN 448 AND 452 AND v_y BETWEEN 148 AND 152)
+         OR (v_x BETWEEN 148 AND 152 AND v_y BETWEEN 448 AND 452)
+         OR (v_x BETWEEN 448 AND 452 AND v_y BETWEEN 448 AND 452) THEN
+        CONTINUE;
+      END IF;
+
+      IF public._is_water_tile(v_x, v_y) THEN
+        CONTINUE;
+      END IF;
+
+      v_hash := abs(hashtext(v_x::text || ':' || v_y::text || ':kom_v3_spaced'));
+      v_roll := v_hash % 100;
+      IF v_roll >= 7 THEN
+        CONTINUE;
+      END IF;
+
+      IF EXISTS (
+        SELECT 1
+        FROM public.world_map_tiles t
+        WHERE t.x BETWEEN v_x - 1 AND v_x + 1
+          AND t.y BETWEEN v_y - 1 AND v_y + 1
+      ) THEN
+        CONTINUE;
+      END IF;
+
+      v_dist := sqrt(power(v_x - 300, 2) + power(v_y - 300, 2));
+      v_level := GREATEST(1, LEAST(10, 10 - FLOOR(v_dist / 42.0)::int + (v_hash % 2)));
+
+      IF v_roll < 5 THEN
+        CASE ((v_hash / 100) % 4)
+          WHEN 0 THEN
+            v_tile_type := 'oil_well';
+            v_capacity := (30000::bigint + (v_level::bigint * 20000::bigint));
+            v_firm_name := 'بئر بترول';
+          WHEN 1 THEN
+            v_tile_type := 'mineral_mine';
+            v_capacity := (30000::bigint + (v_level::bigint * 20000::bigint));
+            v_firm_name := 'منجم معادن';
+          WHEN 2 THEN
+            v_tile_type := 'farmland';
+            v_capacity := (30000::bigint + (v_level::bigint * 20000::bigint));
+            v_firm_name := 'أرض زراعية';
+          ELSE
+            v_tile_type := 'power_plant';
+            v_capacity := (30000::bigint + (v_level::bigint * 20000::bigint));
+            v_firm_name := 'محطة طاقة';
+        END CASE;
+        v_power := 0;
+      ELSE
+        v_rebel_lvl := GREATEST(1, LEAST(30,
+          CASE WHEN (v_hash / 17) % 3 = 0 THEN 1 + ((v_hash / 29) % 10)
+               ELSE LEAST(30, 1 + FLOOR(GREATEST(0, 420 - v_dist) / 14.0)::int + ((v_hash / 7) % 4))
+          END
+        ));
+        v_tile_type := 'rebel_camp';
+        v_level := v_rebel_lvl;
+        v_capacity := 0;
+        v_firm_name := 'متمردون Lv.' || v_rebel_lvl::text;
+        v_power := (v_rebel_lvl::bigint * v_rebel_lvl::bigint * 120::bigint);
+      END IF;
+
+      INSERT INTO public.world_map_tiles (
+        x, y, tile_type, level, owner_name, owner_power,
+        resource_remaining, resource_capacity, metadata
+      )
+      VALUES (
+        v_x, v_y, v_tile_type, v_level, v_firm_name, v_power,
+        v_capacity, v_capacity,
+        jsonb_build_object('seeded_chunk', true, 'capacity', v_capacity)
+      )
+      ON CONFLICT (x, y) DO NOTHING;
+    END LOOP;
+  END LOOP;
+END;
+$$;
+

@@ -139,6 +139,17 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
       if (heroCurrent.heroes.isEmpty && !heroCurrent.isLoading) {
         unawaited(ref.read(heroControllerProvider.notifier).initializeHeroes());
       }
+      final ScienceState sciCurrent = ref.read(scienceControllerProvider);
+      if (profile != null &&
+          sciCurrent.progressByKey.isEmpty &&
+          !sciCurrent.isLoading) {
+        unawaited(
+          ref.read(scienceControllerProvider.notifier).initializeScience(
+                userId: profile.id,
+                fallbackProfile: profile,
+              ),
+        );
+      }
     });
   }
 
@@ -301,6 +312,129 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
       }
     }
     return entries;
+  }
+
+  int _heroCommandCapacity(
+    PlayerHero hero, {
+    required int hqLevel,
+    required int sciMarchPct,
+  }) {
+    final int base =
+        1000 + (hero.level * 120) + (hero.stars * 350) + (hqLevel * 30);
+    return (base * (1.0 + (sciMarchPct / 10000.0))).round();
+  }
+
+  void _syncTroopsFromSelectedHeroes({
+    required List<PlayerHero> unlockedHeroes,
+    required List<PlayerUnitStack> readyStacks,
+    required int hqLevel,
+    required int sciMarchPct,
+  }) {
+    final Map<UnitType, int> classBudget = <UnitType, int>{};
+    for (final String heroKey in _selectedHeroKeys) {
+      PlayerHero? match;
+      for (final PlayerHero h in unlockedHeroes) {
+        if (h.heroKey == heroKey) {
+          match = h;
+          break;
+        }
+      }
+      if (match == null) {
+        continue;
+      }
+      final UnitType cls = match.definition.unitClass;
+      classBudget[cls] = (classBudget[cls] ?? 0) +
+          _heroCommandCapacity(
+            match,
+            hqLevel: hqLevel,
+            sciMarchPct: sciMarchPct,
+          );
+    }
+
+    final Map<UnitType, List<PlayerUnitStack>> stacksByClass =
+        <UnitType, List<PlayerUnitStack>>{};
+    for (final PlayerUnitStack s in readyStacks) {
+      stacksByClass.putIfAbsent(s.unitType, () => <PlayerUnitStack>[]).add(s);
+    }
+    for (final List<PlayerUnitStack> list in stacksByClass.values) {
+      list.sort((PlayerUnitStack a, PlayerUnitStack b) =>
+          b.tier.compareTo(a.tier));
+    }
+
+    _selectedCounts.clear();
+    for (final UnitType cls in UnitType.values) {
+      int rem = classBudget[cls] ?? 0;
+      final List<PlayerUnitStack> list =
+          stacksByClass[cls] ?? const <PlayerUnitStack>[];
+      for (final PlayerUnitStack s in list) {
+        final String key = _stackKey(s);
+        final int take = rem > 0 ? math.min(s.readyCount, rem) : 0;
+        rem -= take;
+        _selectedCounts[key] = take;
+        final TextEditingController ctrl = _controllerForStack(key, take);
+        final String txt = '$take';
+        ctrl.value = TextEditingValue(
+          text: txt,
+          selection: TextSelection.collapsed(offset: txt.length),
+        );
+      }
+    }
+  }
+
+  void _smartHeroQuickFill({
+    required List<PlayerHero> unlockedHeroes,
+    required Set<String> busyHeroKeys,
+    required List<PlayerUnitStack> readyStacks,
+    required int maxHeroes,
+    required int hqLevel,
+    required int sciMarchPct,
+  }) {
+    final Map<UnitType, int> readyByClass = <UnitType, int>{};
+    for (final PlayerUnitStack s in readyStacks) {
+      readyByClass[s.unitType] = (readyByClass[s.unitType] ?? 0) + s.readyCount;
+    }
+
+    final List<PlayerHero> available = unlockedHeroes
+        .where((PlayerHero h) => !busyHeroKeys.contains(h.heroKey))
+        .toList();
+
+    final bool shouldClear = _selectedHeroKeys.isNotEmpty &&
+        (_selectedHeroKeys.length >= math.min(maxHeroes, available.length));
+
+    setState(() {
+      _selectedHeroKeys.clear();
+      if (!shouldClear) {
+        available.sort((PlayerHero a, PlayerHero b) {
+          final bool aHasTroops =
+              (readyByClass[a.definition.unitClass] ?? 0) > 0;
+          final bool bHasTroops =
+              (readyByClass[b.definition.unitClass] ?? 0) > 0;
+          if (aHasTroops != bHasTroops) {
+            return aHasTroops ? -1 : 1;
+          }
+          if (widget.marchType == MarchType.gather) {
+            final bool aCargo = a.definition.unitClass == UnitType.cargo;
+            final bool bCargo = b.definition.unitClass == UnitType.cargo;
+            if (aCargo != bCargo) {
+              return aCargo ? -1 : 1;
+            }
+          }
+          return b.powerScore.compareTo(a.powerScore);
+        });
+        for (final PlayerHero h in available.take(maxHeroes)) {
+          if ((readyByClass[h.definition.unitClass] ?? 0) > 0 ||
+              _selectedHeroKeys.isEmpty) {
+            _selectedHeroKeys.add(h.heroKey);
+          }
+        }
+      }
+      _syncTroopsFromSelectedHeroes(
+        unlockedHeroes: unlockedHeroes,
+        readyStacks: readyStacks,
+        hqLevel: hqLevel,
+        sciMarchPct: sciMarchPct,
+      );
+    });
   }
 
   void _fastPickTroops({
@@ -467,11 +601,34 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
 
     final int hqLevel = hqState.parentHqLevel.clamp(1, 30);
     final int sciMarchPct = sciBonuses.bps('mil_march_capacity_bps');
+    final bool isHeroCouncilMode =
+        widget.joinRallyId == null && unlockedHeroes.isNotEmpty;
     final int baseMarchCap = 10000 +
         (hqLevel * 450) +
         (_selectedHeroKeys.length * 1200);
-    final int marchCapacity =
-        (baseMarchCap * (1.0 + (sciMarchPct / 10000.0))).round();
+    int selectedHeroCapSum = 0;
+    for (final String hk in _selectedHeroKeys) {
+      for (final PlayerHero h in unlockedHeroes) {
+        if (h.heroKey == hk) {
+          selectedHeroCapSum += _heroCommandCapacity(
+            h,
+            hqLevel: hqLevel,
+            sciMarchPct: sciMarchPct,
+          );
+          break;
+        }
+      }
+    }
+    final int marchCapacity = isHeroCouncilMode
+        ? (selectedHeroCapSum > 0
+            ? selectedHeroCapSum
+            : _heroCommandCapacity(
+                  unlockedHeroes.first,
+                  hqLevel: hqLevel,
+                  sciMarchPct: sciMarchPct,
+                ) *
+                maxHeroes)
+        : (baseMarchCap * (1.0 + (sciMarchPct / 10000.0))).round();
 
     final MapCoord origin =
         mapState.myHqCoord ?? WorldMapConfig.exchangeCoord;
@@ -511,13 +668,23 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
               gatherEta: gatherEta,
               marchCapacity: marchCapacity,
             );
-            final Widget heroBanner = _buildHeroBannerSection(
-              context,
-              isArabic: isArabic,
-              unlockedHeroes: unlockedHeroes,
-              busyHeroKeys: busyHeroKeys,
-              maxHeroes: maxHeroes,
-            );
+            final Widget heroBanner = isHeroCouncilMode
+                ? _buildImperialHeroFan(
+                    context,
+                    isArabic: isArabic,
+                    unlockedHeroes: unlockedHeroes,
+                    readyStacks: readyStacks,
+                    maxHeroes: maxHeroes,
+                    hqLevel: hqLevel,
+                    sciMarchPct: sciMarchPct,
+                  )
+                : _buildHeroBannerSection(
+                    context,
+                    isArabic: isArabic,
+                    unlockedHeroes: unlockedHeroes,
+                    busyHeroKeys: busyHeroKeys,
+                    maxHeroes: maxHeroes,
+                  );
             final Widget presetStrip = _buildPresetBar(
               context,
               readyStacks: readyStacks,
@@ -574,30 +741,56 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
               ],
             );
 
-            final Widget troopRowsContent = readyStacks.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 24,
-                    ),
-                    child: Center(
-                      child: Text(
-                        isArabic
-                            ? 'لا توجد وحدات جاهزة في المقر حالياً — قم بتدريب القوات أولاً.'
-                            : 'No ready units in HQ — train squads first.',
-                        textAlign: TextAlign.center,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  )
-                : Column(
+            final Widget troopRowsContent = isHeroCouncilMode
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: readyStacks.map((PlayerUnitStack s) {
-                      return _buildTroopRow(context, s, isArabic: isArabic);
-                    }).toList(),
-                  );
+                    children: <Widget>[
+                      _buildImperialFourClassColumns(
+                        context,
+                        isArabic: isArabic,
+                        unlockedHeroes: unlockedHeroes,
+                        busyHeroKeys: busyHeroKeys,
+                        readyStacks: readyStacks,
+                        maxHeroes: maxHeroes,
+                        hqLevel: hqLevel,
+                        sciMarchPct: sciMarchPct,
+                      ),
+                      const SizedBox(height: 8),
+                      _buildClassDistributionStrip(
+                        context,
+                        isArabic: isArabic,
+                        readyStacks: readyStacks,
+                      ),
+                    ],
+                  )
+                : (readyStacks.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 24,
+                        ),
+                        child: Center(
+                          child: Text(
+                            isArabic
+                                ? 'لا توجد وحدات جاهزة في المقر حالياً — قم بتدريب القوات أولاً.'
+                                : 'No ready units in HQ — train squads first.',
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: readyStacks.map((PlayerUnitStack s) {
+                          return _buildTroopRow(
+                            context,
+                            s,
+                            isArabic: isArabic,
+                          );
+                        }).toList(),
+                      ));
 
             final Widget footer = _buildStickyFooter(
               context,
@@ -610,6 +803,12 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
               slotsFull: slotsFull,
               readyStacks: readyStacks,
               entries: entries,
+              isHeroCouncilMode: isHeroCouncilMode,
+              unlockedHeroes: unlockedHeroes,
+              busyHeroKeys: busyHeroKeys,
+              maxHeroes: maxHeroes,
+              hqLevel: hqLevel,
+              sciMarchPct: sciMarchPct,
             );
 
             if (!bounded) {
@@ -664,7 +863,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
   Widget _buildTopHeaderBar(BuildContext context, {required bool isArabic}) {
     final String title = widget.joinRallyId != null
         ? (isArabic ? 'انضمام للحشد' : 'Join Rally')
-        : (isArabic ? 'إرسال الحملة' : 'Dispatch');
+        : (isArabic ? 'تشكيلات الأبطال' : 'Hero Formations');
 
     return Container(
       height: 52,
@@ -1425,6 +1624,596 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
     );
   }
 
+  Widget _buildImperialHeroFan(
+    BuildContext context, {
+    required bool isArabic,
+    required List<PlayerHero> unlockedHeroes,
+    required List<PlayerUnitStack> readyStacks,
+    required int maxHeroes,
+    required int hqLevel,
+    required int sciMarchPct,
+  }) {
+    final int slotCount = maxHeroes.clamp(2, 5);
+    final int centerIdx = slotCount ~/ 2;
+
+    return Container(
+      key: const Key('march_hero_picker'),
+      width: double.infinity,
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 10, 8, 8),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            Color(0xFF1A1410),
+            Color(0xFF101521),
+            Color(0xFF0A0E17),
+          ],
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.goldPrimary.withValues(alpha: 0.45),
+            width: 1.2,
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const Icon(
+                LucideIcons.crown,
+                size: 13,
+                color: AppColors.goldBright,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                isArabic
+                    ? 'مجلس الحرب الإمبراطوري (${_selectedHeroKeys.length}/$slotCount)'
+                    : 'Imperial War Council (${_selectedHeroKeys.length}/$slotCount)',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.goldBright,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: List<Widget>.generate(slotCount, (int idx) {
+              final String? heroKey =
+                  idx < _selectedHeroKeys.length ? _selectedHeroKeys[idx] : null;
+              PlayerHero? hero;
+              if (heroKey != null) {
+                for (final PlayerHero h in unlockedHeroes) {
+                  if (h.heroKey == heroKey) {
+                    hero = h;
+                    break;
+                  }
+                }
+              }
+              final bool isCenter = idx == centerIdx;
+              final int distFromCenter = (idx - centerIdx).abs();
+              final double topPad = distFromCenter * 5.0;
+              final int cap = hero == null
+                  ? 0
+                  : _heroCommandCapacity(
+                      hero,
+                      hqLevel: hqLevel,
+                      sciMarchPct: sciMarchPct,
+                    );
+
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    idx == 0 ? 0 : 3,
+                    topPad,
+                    idx == slotCount - 1 ? 0 : 3,
+                    0,
+                  ),
+                  child: GestureDetector(
+                    onTap: hero == null
+                        ? null
+                        : () {
+                            setState(() {
+                              _selectedHeroKeys.remove(hero!.heroKey);
+                              _syncTroopsFromSelectedHeroes(
+                                unlockedHeroes: unlockedHeroes,
+                                readyStacks: readyStacks,
+                                hqLevel: hqLevel,
+                                sciMarchPct: sciMarchPct,
+                              );
+                            });
+                          },
+                    child: Container(
+                      height: isCenter ? 96 : 88,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: hero != null
+                              ? const <Color>[
+                                  Color(0xFF2B2111),
+                                  Color(0xFF141824),
+                                ]
+                              : const <Color>[
+                                  Color(0xFF151923),
+                                  Color(0xFF0C1018),
+                                ],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: hero != null
+                              ? (isCenter
+                                  ? const Color(0xFFFDE68A)
+                                  : AppColors.goldPrimary)
+                              : const Color(0xFF333B4D),
+                          width: hero != null ? (isCenter ? 1.8 : 1.3) : 1.0,
+                        ),
+                        boxShadow: hero != null
+                            ? <BoxShadow>[
+                                BoxShadow(
+                                  color: AppColors.goldPrimary
+                                      .withValues(alpha: isCenter ? 0.35 : 0.18),
+                                  blurRadius: isCenter ? 10 : 6,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: hero == null
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Icon(
+                                  LucideIcons.shield,
+                                  size: 20,
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  isArabic ? 'قائد' : 'Slot',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Colors.white.withValues(alpha: 0.3),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Stack(
+                              children: <Widget>[
+                                Positioned.fill(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(3),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: <Widget>[
+                                        HeroPortraitAvatar(
+                                          heroKey: hero.heroKey,
+                                          size: isCenter ? 46 : 40,
+                                          borderColor: AppColors.goldBright,
+                                          borderWidth: 1.4,
+                                        ),
+                                        Text(
+                                          'Lv.${hero.level}',
+                                          maxLines: 1,
+                                          style: AppTypography.tabular(
+                                            const TextStyle(
+                                              color: Color(0xFFFDE68A),
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF0A0E17)
+                                                .withValues(alpha: 0.88),
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                            border: Border.all(
+                                              color: hero
+                                                  .definition
+                                                  .unitClass
+                                                  .accentColor
+                                                  .withValues(alpha: 0.65),
+                                              width: 0.7,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '+${NumberFormatter.compact(cap)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTypography.tabular(
+                                              TextStyle(
+                                                color: hero
+                                                    .definition
+                                                    .unitClass
+                                                    .accentColor,
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                PositionedDirectional(
+                                  top: 2,
+                                  end: 2,
+                                  child: Container(
+                                    width: 14,
+                                    height: 14,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFB91C1C),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      LucideIcons.x,
+                                      size: 9,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImperialFourClassColumns(
+    BuildContext context, {
+    required bool isArabic,
+    required List<PlayerHero> unlockedHeroes,
+    required Set<String> busyHeroKeys,
+    required List<PlayerUnitStack> readyStacks,
+    required int maxHeroes,
+    required int hqLevel,
+    required int sciMarchPct,
+  }) {
+    const List<UnitType> order = <UnitType>[
+      UnitType.infantry,
+      UnitType.warMachines,
+      UnitType.snipers,
+      UnitType.cargo,
+    ];
+    final Map<UnitType, List<PlayerHero>> byClass =
+        <UnitType, List<PlayerHero>>{};
+    for (final UnitType cls in order) {
+      byClass[cls] = unlockedHeroes
+          .where((PlayerHero h) => h.definition.unitClass == cls)
+          .toList()
+        ..sort((PlayerHero a, PlayerHero b) => b.level.compareTo(a.level));
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 8, 6, 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: order.map((UnitType cls) {
+          final List<PlayerHero> classHeroes =
+              byClass[cls] ?? const <PlayerHero>[];
+          return Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 3),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  // Hammered-Gold Military Banner Header
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[
+                          cls.accentColor.withValues(alpha: 0.28),
+                          const Color(0xFF141824),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: cls.accentColor.withValues(alpha: 0.65),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Column(
+                      children: <Widget>[
+                        Icon(cls.icon, size: 13, color: cls.accentColor),
+                        const SizedBox(height: 2),
+                        Text(
+                          cls.label(isArabic: isArabic),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFF3E7C9),
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (classHeroes.isEmpty)
+                    Container(
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0E131E),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(0xFF232B3A),
+                        ),
+                      ),
+                      child: Text(
+                        isArabic ? 'لا يوجد' : 'None',
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                    )
+                  else
+                    for (final PlayerHero hero in classHeroes)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: _buildImperialHeroColumnTile(
+                          hero: hero,
+                          isArabic: isArabic,
+                          busy: busyHeroKeys.contains(hero.heroKey),
+                          selected: _selectedHeroKeys.contains(hero.heroKey),
+                          atCap: !_selectedHeroKeys.contains(hero.heroKey) &&
+                              _selectedHeroKeys.length >= maxHeroes,
+                          cap: _heroCommandCapacity(
+                            hero,
+                            hqLevel: hqLevel,
+                            sciMarchPct: sciMarchPct,
+                          ),
+                          onTap: () {
+                            if (busyHeroKeys.contains(hero.heroKey)) {
+                              return;
+                            }
+                            setState(() {
+                              if (_selectedHeroKeys.contains(hero.heroKey)) {
+                                _selectedHeroKeys.remove(hero.heroKey);
+                              } else if (_selectedHeroKeys.length < maxHeroes) {
+                                _selectedHeroKeys.add(hero.heroKey);
+                              }
+                              _syncTroopsFromSelectedHeroes(
+                                unlockedHeroes: unlockedHeroes,
+                                readyStacks: readyStacks,
+                                hqLevel: hqLevel,
+                                sciMarchPct: sciMarchPct,
+                              );
+                            });
+                          },
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildImperialHeroColumnTile({
+    required PlayerHero hero,
+    required bool isArabic,
+    required bool busy,
+    required bool selected,
+    required bool atCap,
+    required int cap,
+    required VoidCallback onTap,
+  }) {
+    final HeroDefinition def = hero.definition;
+    return Opacity(
+      opacity: busy ? 0.45 : (atCap ? 0.65 : 1.0),
+      child: InkWell(
+        key: Key('march_hero_chip_${hero.heroKey}'),
+        onTap: busy || atCap ? null : onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: selected
+                  ? const <Color>[Color(0xFF2B2212), Color(0xFF141B29)]
+                  : const <Color>[Color(0xFF151C2B), Color(0xFF0C111C)],
+            ),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFF4ADE80)
+                  : AppColors.goldPrimary.withValues(alpha: 0.4),
+              width: selected ? 1.6 : 0.9,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  HeroPortraitAvatar(
+                    heroKey: hero.heroKey,
+                    size: 46,
+                    borderColor: selected
+                        ? const Color(0xFF4ADE80)
+                        : def.accentColor,
+                    borderWidth: 1.4,
+                  ),
+                  if (selected)
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: Container(
+                        width: 17,
+                        height: 17,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.1),
+                        ),
+                        child: const Icon(
+                          LucideIcons.check,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  if (busy)
+                    Positioned(
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          isArabic ? 'مشغول' : 'Busy',
+                          style: const TextStyle(
+                            color: Color(0xFFFCA5A5),
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Lv.${hero.level}',
+                maxLines: 1,
+                style: AppTypography.tabular(
+                  const TextStyle(
+                    color: Color(0xFFFDE68A),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(
+                '+${NumberFormatter.compact(cap)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.tabular(
+                  TextStyle(
+                    color: selected
+                        ? const Color(0xFF4ADE80)
+                        : AppColors.textSecondary,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClassDistributionStrip(
+    BuildContext context, {
+    required bool isArabic,
+    required List<PlayerUnitStack> readyStacks,
+  }) {
+    const List<UnitType> order = <UnitType>[
+      UnitType.infantry,
+      UnitType.warMachines,
+      UnitType.snipers,
+      UnitType.cargo,
+    ];
+    final Map<UnitType, int> readyByClass = <UnitType, int>{};
+    final Map<UnitType, int> selectedByClass = <UnitType, int>{};
+    for (final PlayerUnitStack s in readyStacks) {
+      readyByClass[s.unitType] = (readyByClass[s.unitType] ?? 0) + s.readyCount;
+      selectedByClass[s.unitType] = (selectedByClass[s.unitType] ?? 0) +
+          (_selectedCounts[_stackKey(s)] ?? 0).clamp(0, s.readyCount);
+    }
+
+    return Container(
+      margin: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 6,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B101B),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: AppColors.goldPrimary.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        children: order.map((UnitType cls) {
+          final int sel = selectedByClass[cls] ?? 0;
+          final int avail = readyByClass[cls] ?? 0;
+          return Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                UnitTierAvatar(
+                  unitType: cls,
+                  tier: 10,
+                  size: 32,
+                  showTierBadge: false,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${NumberFormatter.compact(sel)}/${NumberFormatter.compact(avail)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.tabular(
+                    TextStyle(
+                      color: sel > 0
+                          ? const Color(0xFF4ADE80)
+                          : AppColors.textSecondary,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   Widget _buildStickyFooter(
     BuildContext context, {
     required bool isArabic,
@@ -1436,6 +2225,12 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
     required bool slotsFull,
     required List<PlayerUnitStack> readyStacks,
     required List<UnitOrderEntry> entries,
+    bool isHeroCouncilMode = false,
+    List<PlayerHero> unlockedHeroes = const <PlayerHero>[],
+    Set<String> busyHeroKeys = const <String>{},
+    int maxHeroes = 5,
+    int hqLevel = 1,
+    int sciMarchPct = 0,
   }) {
     final bool overCapacity = eval.totalUnits > marchCapacity;
 
@@ -1557,17 +2352,34 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                 flex: 10,
                 child: _BeveledActionButton(
                   key: const Key('march_fast_pick_button'),
-                  topColor: const Color(0xFF28894B),
-                  bottomColor: const Color(0xFF14532D),
-                  borderColor: const Color(0xFF4ADE80),
+                  topColor: isHeroCouncilMode
+                      ? const Color(0xFFD49A3A)
+                      : const Color(0xFF28894B),
+                  bottomColor: isHeroCouncilMode
+                      ? const Color(0xFF8C5B12)
+                      : const Color(0xFF14532D),
+                  borderColor: isHeroCouncilMode
+                      ? const Color(0xFFFDE68A)
+                      : const Color(0xFF4ADE80),
                   onPressed: readyStacks.isEmpty || combatState.isMutating
                       ? null
-                      : () => _fastPickTroops(
-                            readyStacks: readyStacks,
-                            capacity: marchCapacity,
-                          ),
+                      : () => isHeroCouncilMode
+                          ? _smartHeroQuickFill(
+                              unlockedHeroes: unlockedHeroes,
+                              busyHeroKeys: busyHeroKeys,
+                              readyStacks: readyStacks,
+                              maxHeroes: maxHeroes,
+                              hqLevel: hqLevel,
+                              sciMarchPct: sciMarchPct,
+                            )
+                          : _fastPickTroops(
+                              readyStacks: readyStacks,
+                              capacity: marchCapacity,
+                            ),
                   child: Text(
-                    isArabic ? 'تعبئة سريعة' : 'Fast Pick',
+                    isHeroCouncilMode
+                        ? (isArabic ? 'تشكيل سريع' : 'Quick Squad')
+                        : (isArabic ? 'تعبئة سريعة' : 'Fast Pick'),
                     style: const TextStyle(
                       color: Color(0xFFECFDF5),
                       fontSize: 14,

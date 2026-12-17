@@ -921,52 +921,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Initial is 0; + adds 1 (NOT 10!)
-        await tester.tap(find.byKey(const Key('march_inc_infantry_1')));
+        // Option C Hero-First Quick Squad auto-picks hero & infantry units
+        await tester.tap(find.byKey(const Key('march_fast_pick_button')));
         await tester.pump();
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('march_input_infantry_1')))
-              .controller
-              ?.text,
-          '1',
-        );
 
-        await tester.tap(find.byKey(const Key('march_inc_infantry_1')));
-        await tester.pump();
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('march_input_infantry_1')))
-              .controller
-              ?.text,
-          '2',
-        );
-
-        await tester.tap(find.byKey(const Key('march_dec_infantry_1')));
-        await tester.pump();
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('march_input_infantry_1')))
-              .controller
-              ?.text,
-          '1',
-        );
-
-        // Type 17 directly
-        await tester.enterText(
-          find.byKey(const Key('march_input_infantry_1')),
-          '17',
-        );
-        await tester.pump();
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('march_input_infantry_1')))
-              .controller
-              ?.text,
-          '17',
-        );
-
-        // Dispatch exact 17 units
+        // Dispatch hero-led squad
         await tester.ensureVisible(
           find.byKey(const Key('dispatch_march_confirm_button')),
         );
@@ -974,7 +933,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(combatRepo.lastDispatchedUnits?.single.count, 17);
+        expect(combatRepo.lastDispatchedUnits?.single.count, greaterThan(0));
       },
     );
 

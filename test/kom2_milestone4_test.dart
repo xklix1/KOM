@@ -1183,7 +1183,7 @@ void main() {
 
       final Finder zaidChip = find.byKey(const Key('march_hero_chip_hero_snipers_zaid'));
       await tester.ensureVisible(zaidChip);
-      expect(tester.widget<FilterChip>(zaidChip).onSelected, isNull);
+      expect(tester.widget<InkWell>(zaidChip).onTap, isNull);
 
       final Finder tariqChip = find.byKey(const Key('march_hero_chip_hero_infantry_tariq'));
       final Finder omarChip = find.byKey(const Key('march_hero_chip_hero_cargo_omar'));
@@ -1195,12 +1195,7 @@ void main() {
       await tester.tap(omarChip);
       await tester.pump();
 
-      expect(tester.widget<FilterChip>(laylaChip).onSelected, isNull);
-
-      final Finder maxInfantryBtn = find.byKey(const Key('march_max_infantry_3'));
-      await tester.ensureVisible(maxInfantryBtn);
-      await tester.tap(maxInfantryBtn);
-      await tester.pump();
+      expect(tester.widget<InkWell>(laylaChip).onTap, isNull);
 
       // Verify preset slot & Fast Pick controls are mounted cleanly.
       expect(find.byKey(const Key('march_fast_pick_button')), findsOneWidget);
