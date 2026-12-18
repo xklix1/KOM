@@ -630,7 +630,7 @@ void main() {
     expect(find.text('120'), findsOneWidget);
     expect(find.text('القوة 1,450'), findsOneWidget);
     expect(find.text('البناء متاح'), findsOneWidget);
-    expect(find.byKey(const Key('dock_projects_button')), findsOneWidget);
+    expect(find.byKey(const Key('dock_projects_button')), findsNothing);
     expect(find.text('VIP 1'), findsOneWidget);
     expect(find.byKey(const Key('dock_heroes_button')), findsOneWidget);
     expect(find.byKey(const Key('dock_bag_button')), findsOneWidget);
@@ -808,7 +808,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.byKey(const Key('dock_projects_button')));
+    final BuildContext hqCtx = tester.element(find.byType(HqCityScreen));
+    unawaited(
+      ProjectsQuickSheet.show(
+        hqCtx,
+        onSelectBuilding: (PlayerBuilding b) =>
+            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -902,8 +909,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byKey(const Key('dock_forces_button')), findsOneWidget);
-      expect(find.text('القوات'), findsOneWidget);
+      expect(find.byKey(const Key('dock_forces_button')), findsNothing);
       expect(find.text('الأهداف'), findsOneWidget);
       expect(find.byKey(const Key('dock_bag_button')), findsOneWidget);
       expect(find.byKey(const Key('dock_mail_button')), findsOneWidget);
@@ -1013,7 +1019,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.byKey(const Key('dock_projects_button')));
+      final BuildContext hqCtx = tester.element(find.byType(HqCityScreen));
+    unawaited(
+      ProjectsQuickSheet.show(
+        hqCtx,
+        onSelectBuilding: (PlayerBuilding b) =>
+            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+      ),
+    );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -1326,7 +1339,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Bank (revenue building) shows both Upgrade and Operations tabs.
-      await tester.tap(find.byKey(const Key('dock_projects_button')));
+      final BuildContext hqCtx = tester.element(find.byType(HqCityScreen));
+    unawaited(
+      ProjectsQuickSheet.show(
+        hqCtx,
+        onSelectBuilding: (PlayerBuilding b) =>
+            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+      ),
+    );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       final Finder sheetList = find.descendant(
@@ -1454,7 +1474,14 @@ void main() {
 
       expect(find.byKey(const Key('hud_collect_all_pill')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('dock_projects_button')));
+      final BuildContext hqCtx = tester.element(find.byType(HqCityScreen));
+    unawaited(
+      ProjectsQuickSheet.show(
+        hqCtx,
+        onSelectBuilding: (PlayerBuilding b) =>
+            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+      ),
+    );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

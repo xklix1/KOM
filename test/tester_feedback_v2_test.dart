@@ -581,51 +581,17 @@ void main() {
           await tester.pump();
         }
 
-        // With 500 idle/ready units & 250 training, but 0 marches/rallies -> NO badge!
+        // Start-side vertical rail (Projects, Forces, Bank, Gear) was removed for clean 3D city view.
         await pumpHud(
           readyUnitsCount: 500,
           trainingUnitsCount: 250,
           activeMarchesCount: 0,
           activeRalliesCount: 0,
         );
-        final Finder forcesBtn = find.byKey(const Key('dock_forces_button'));
-        expect(forcesBtn, findsOneWidget);
-        expect(
-          find.descendant(of: forcesBtn, matching: find.text('+99')),
-          findsNothing,
-        );
-        expect(
-          find.descendant(of: forcesBtn, matching: find.text('99+')),
-          findsNothing,
-        );
-        expect(
-          find.descendant(of: forcesBtn, matching: find.text('500')),
-          findsNothing,
-        );
-
-        // With 2 active marches + 1 active rally -> badge displays '3'
-        await pumpHud(
-          readyUnitsCount: 500,
-          trainingUnitsCount: 250,
-          activeMarchesCount: 2,
-          activeRalliesCount: 1,
-        );
-        expect(
-          find.descendant(of: forcesBtn, matching: find.text('3')),
-          findsOneWidget,
-        );
-
-        // With > 99 active operational queues -> badge caps at '99+'
-        await pumpHud(
-          readyUnitsCount: 0,
-          trainingUnitsCount: 0,
-          activeMarchesCount: 95,
-          activeRalliesCount: 10,
-        );
-        expect(
-          find.descendant(of: forcesBtn, matching: find.text('99+')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('dock_forces_button')), findsNothing);
+        expect(find.byKey(const Key('dock_projects_button')), findsNothing);
+        expect(find.byKey(const Key('dock_bank_button')), findsNothing);
+        expect(find.byKey(const Key('dock_gear_button')), findsNothing);
       },
     );
 

@@ -110,10 +110,6 @@ class CityHudOverlay extends StatelessWidget {
         onHeroesTap ?? () => onFutureFeatureTap(isArabic ? 'الأبطال' : 'Heroes');
     final VoidCallback openBag =
         onBagTap ?? () => onFutureFeatureTap(isArabic ? 'الحقيبة' : 'Bag');
-    final VoidCallback openCombat = onCombatTap ??
-        () => onFutureFeatureTap(
-              isArabic ? 'مركز العمليات والقوات' : 'Forces',
-            );
     final VoidCallback openAlliance = onAllianceTap ??
         () => onFutureFeatureTap(isArabic ? 'التحالف' : 'Alliance');
     final VoidCallback openObjectives = onObjectivesTap ??
@@ -124,10 +120,6 @@ class CityHudOverlay extends StatelessWidget {
         () => onFutureFeatureTap(
               isArabic ? 'البريد والتقارير' : 'Mail & Reports',
             );
-
-    // Show only active operational queues (marches + active rallies),
-    // never standing soldier headcounts that look like an unread 99+ alert.
-    final int forcesBadgeCount = activeMarchesCount + activeRalliesCount;
 
     return Stack(
       children: <Widget>[
@@ -198,56 +190,7 @@ class CityHudOverlay extends StatelessWidget {
             ),
           ),
 
-        // 3. Start vertical rail: compact city management shortcuts
-        PositionedDirectional(
-          top: 130,
-          start: 8,
-          child: Column(
-            children: <Widget>[
-              _OrnateSideMedallion(
-                key: const Key('dock_projects_button'),
-                assetPath: GameAssets.hudDockProjects,
-                icon: LucideIcons.briefcase,
-                label: isArabic ? 'المشاريع' : 'Projects',
-                tooltip: isArabic ? 'مشاريع الإمبراطورية' : 'Projects',
-                accentColor: AppColors.goldBright,
-                onTap: onProjectsTap,
-              ),
-              const SizedBox(height: 6),
-              _OrnateSideMedallion(
-                key: const Key('dock_forces_button'),
-                assetPath: GameAssets.hudDockForces,
-                assetPadding: 4,
-                icon: LucideIcons.swords,
-                label: isArabic ? 'القوات' : 'Forces',
-                tooltip: isArabic ? 'التجنيد والعمليات' : 'Forces',
-                accentColor: AppColors.statusDanger,
-                badgeCount: forcesBadgeCount,
-                onTap: openCombat,
-              ),
-              const SizedBox(height: 6),
-              _OrnateSideMedallion(
-                key: const Key('dock_bank_button'),
-                assetPath: GameAssets.hudDockBank,
-                icon: LucideIcons.landmark,
-                label: isArabic ? 'البنك' : 'Bank',
-                tooltip: isArabic ? 'البنك والتحويلات' : 'Bank',
-                accentColor: AppColors.statusInfo,
-                onTap: onBankTap,
-              ),
-              const SizedBox(height: 6),
-              _OrnateSideMedallion(
-                key: const Key('dock_gear_button'),
-                assetPath: GameAssets.hudDockGear,
-                icon: LucideIcons.wrench,
-                label: isArabic ? 'العتاد' : 'Gear',
-                tooltip: isArabic ? 'ملف القائد والعتاد' : 'Commander & Gear',
-                accentColor: AppColors.goldPrimary,
-                onTap: onGearTap,
-              ),
-            ],
-          ),
-        ),
+        // 3. Start vertical rail removed per user request for clean 3D city view.
 
         // 4. End vertical rail: Goals, Build Timer Orb, Center, Refresh
         PositionedDirectional(

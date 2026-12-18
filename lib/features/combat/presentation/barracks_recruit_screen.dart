@@ -188,7 +188,16 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
         .where((PlayerUnitStack u) => u.unitType == widget.unitType)
         .fold<int>(0, (int s, PlayerUnitStack u) => s + u.readyCount);
 
+    int highestUnlockedTier = CombatCatalog.minTier;
+    for (int t = CombatCatalog.minTier; t <= CombatCatalog.maxTier; t++) {
+      if (CombatCatalog.statsFor(widget.unitType, t).requiredBarracksLevel <=
+          barracksLevel) {
+        highestUnlockedTier = t;
+      }
+    }
     final bool isUnlocked = barracksLevel >= stats.requiredBarracksLevel;
+    final bool isSupersededTier =
+        isUnlocked && _selectedTier < highestUnlockedTier;
     final bool isTrainingThis = stack?.isTrainingActiveAt(nowUtc) ?? false;
     final Duration activeRem = isTrainingThis && stack?.trainingEndsAtUtc != null
         ? stack!.trainingEndsAtUtc!.toUtc().difference(nowUtc.toUtc())
@@ -216,6 +225,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
 
     final bool canStartTrain = !combatState.isMutating &&
         isUnlocked &&
+        !isSupersededTier &&
         !isTrainingThis &&
         qty > 0 &&
         balances.canAfford(costBundle);
@@ -520,6 +530,40 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                 ),
                               ],
                             ),
+                            if (isSupersededTier) ...<Widget>[
+                              const SizedBox(height: 10),
+                              InkWell(
+                                onTap: () => setState(
+                                  () => _selectedTier = highestUnlockedTier,
+                                ),
+                                borderRadius: AppRadii.chipRadius,
+                                child: Container(
+                                  padding: const EdgeInsetsDirectional.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.statusSuccess
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: AppRadii.chipRadius,
+                                    border: Border.all(
+                                      color: AppColors.statusSuccess
+                                          .withValues(alpha: 0.65),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isArabic
+                                        ? 'مُرقّى تلقائياً إلى T$highestUnlockedTier — يتم التجنيد على أعلى فئة مفتوحة (اضغط للانتقال)'
+                                        : 'Auto-promoted to T$highestUnlockedTier — training is locked to highest unlocked tier (tap to switch)',
+                                    textAlign: TextAlign.center,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: AppColors.statusSuccess,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (!isUnlocked) ...<Widget>[
                               const SizedBox(height: 10),
                               Container(
