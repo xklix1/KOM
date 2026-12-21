@@ -252,6 +252,16 @@ GRANT EXECUTE ON FUNCTION public.mark_all_system_mails_read() TO authenticated;
 -- -----------------------------------------------------------------------------
 -- 4. Seed 4 Gear Crafting Materials & Castle Buff Items into bag_item_catalog
 -- -----------------------------------------------------------------------------
+ALTER TABLE public.bag_item_catalog
+  DROP CONSTRAINT IF EXISTS bag_item_catalog_category_check;
+
+ALTER TABLE public.bag_item_catalog
+  ADD CONSTRAINT bag_item_catalog_category_check
+  CHECK (category IN (
+    'speedup', 'resource', 'shield', 'hero', 'crystal', 'vip',
+    'special', 'combat', 'utility', 'materials', 'buffs'
+  ));
+
 INSERT INTO public.bag_item_catalog (
   item_key, category, rarity, name_ar, name_en, description_ar, description_en,
   effect_type, effect_value, is_usable, sort_order

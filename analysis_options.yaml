@@ -19,6 +19,7 @@ analyzer:
     - android/**
     - ios/**
     - admin_web/**
+    - kom_admin_app/**
 
 linter:
   rules:
