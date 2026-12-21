@@ -180,45 +180,29 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[
-                      // Full-bleed seamless Hero Portrait standing on the 3D pedestal
+                      // Full-bleed transparent cutout Hero standing directly on the 3D pedestal
                       Positioned(
-                        top: 54,
-                        bottom: 16,
-                        left: 48,
-                        right: 48,
+                        top: 52,
+                        bottom: 10,
+                        left: 44,
+                        right: 44,
                         child: Opacity(
-                          opacity: isUnlocked ? 1.0 : 0.6,
-                          child: ShaderMask(
-                            shaderCallback: (Rect bounds) {
-                              return const RadialGradient(
-                                center: Alignment(0, -0.05),
-                                radius: 0.72,
-                                colors: <Color>[
-                                  Colors.white,
-                                  Colors.white,
-                                  Color(0xB3FFFFFF),
-                                  Colors.transparent,
-                                ],
-                                stops: <double>[0.0, 0.52, 0.76, 1.0],
-                              ).createShader(bounds);
-                            },
-                            blendMode: BlendMode.dstIn,
-                            child: Image.asset(
-                              def.assetPath,
-                              fit: BoxFit.contain,
-                              alignment: Alignment.bottomCenter,
-                              filterQuality: FilterQuality.high,
-                              errorBuilder: (
-                                BuildContext _,
-                                Object _,
-                                StackTrace? _,
-                              ) =>
-                                  Center(
-                                child: Icon(
-                                  def.icon,
-                                  size: 96,
-                                  color: AppColors.goldBright,
-                                ),
+                          opacity: isUnlocked ? 1.0 : 0.62,
+                          child: Image.asset(
+                            def.assetPath,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                            filterQuality: FilterQuality.high,
+                            errorBuilder: (
+                              BuildContext _,
+                              Object _,
+                              StackTrace? _,
+                            ) =>
+                                Center(
+                              child: Icon(
+                                def.icon,
+                                size: 96,
+                                color: AppColors.goldBright,
                               ),
                             ),
                           ),

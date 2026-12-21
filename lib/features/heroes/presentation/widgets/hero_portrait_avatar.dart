@@ -75,7 +75,15 @@ class HeroPortraitAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.bgNightSky,
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.25),
+          radius: 0.95,
+          colors: <Color>[
+            ringColor.withValues(alpha: isLocked ? 0.14 : 0.34),
+            const Color(0xFF101A2C),
+            AppColors.bgNightSky,
+          ],
+        ),
         shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: isCircular ? null : borderRadius,
         border: Border.all(color: ringColor, width: borderWidth),

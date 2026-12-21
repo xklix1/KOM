@@ -710,7 +710,15 @@ class _ConquerorsHeroGridTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF0E1522),
+            gradient: RadialGradient(
+              center: const Alignment(0, -0.3),
+              radius: 0.95,
+              colors: <Color>[
+                rarityColor.withValues(alpha: hero.isUnlocked ? 0.34 : 0.10),
+                const Color(0xFF132036),
+                const Color(0xFF0A101C),
+              ],
+            ),
             borderRadius: BorderRadius.circular(11),
             border: Border.all(
               color: frameColor.withValues(alpha: hero.isUnlocked ? 0.9 : 0.3),
