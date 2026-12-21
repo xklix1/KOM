@@ -1,0 +1,76 @@
+name: KOM Admin iOS IPA Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "macOS runner pool"
+        required: false
+        default: "macos-15-intel"
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+          - macos-latest
+
+jobs:
+  build_admin_ios_ipa:
+    name: Build KOM Admin iOS IPA
+    runs-on: ${{ inputs.macos_runner || 'macos-15-intel' }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: kom_admin_app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.8"
+          channel: "stable"
+          cache: true
+
+      - name: Ensure iOS project files exist
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --platforms=ios --org com.kom.admin --project-name kom_admin_app .
+          fi
+
+      - name: Write .env from GitHub Secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing SUPABASE_URL or SUPABASE_ANON_KEY GitHub Secrets."
+            exit 1
+          fi
+          printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > .env
+          chmod 600 .env
+
+      - name: Precache iOS & get packages
+        run: |
+          flutter precache --ios
+          flutter pub get
+
+      - name: Build KOM Admin iOS Release (.app)
+        run: |
+          flutter build ios --release --no-codesign --dart-define-from-file=.env
+          test -d build/ios/iphoneos/Runner.app
+
+      - name: Package Unsigned Admin IPA
+        run: |
+          rm -rf build/ipa_staging build/kom-admin-unsigned*.ipa
+          mkdir -p build/ipa_staging/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa_staging/Payload/
+          (cd build/ipa_staging && zip -r -y "../kom-admin-unsigned-b${{ github.run_number }}.ipa" Payload)
+          ls -lh "build/kom-admin-unsigned-b${{ github.run_number }}.ipa"
+
+      - name: Upload KOM Admin IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kom-admin-ios-ipa-b${{ github.run_number }}
+          path: kom_admin_app/build/kom-admin-unsigned-b${{ github.run_number }}.ipa
+          retention-days: 14
