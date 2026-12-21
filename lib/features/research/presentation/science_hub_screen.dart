@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -120,108 +121,100 @@ class _ScienceHubScreenState extends ConsumerState<ScienceHubScreen> {
     final PlayerScienceProgress? activeProg =
         state.activeResearchAt(serverNowUtc);
 
-    return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
-      appBar: AppBar(
-        title: Text(
-          activeBranch == null
-              ? (isArabic
-                  ? 'المعهد الملكي للأبحاث'
-                  : 'Conquerors Research Institute')
-              : '${isArabic ? 'المعهد' : 'Institute'} · ${activeBranch.localizedTitle(isArabic: isArabic)}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: <Widget>[
-          IconButton(
-            key: const Key('science_sync_button'),
-            tooltip: isArabic ? 'مزامنة العلوم' : 'Sync Science',
-            onPressed: state.isSubmitting ? null : () => controller.syncNow(),
-            icon: const Icon(LucideIcons.refreshCw, size: 20),
+    return AaaVaultScaffold(
+      templateAsset: 'assets/images/ui/research_tree_template.jpg',
+      title: activeBranch == null
+          ? (isArabic
+              ? 'المعهد الملكي للأبحاث'
+              : 'Conquerors Research Institute')
+          : '${isArabic ? 'المعهد' : 'Institute'} · ${activeBranch.localizedTitle(isArabic: isArabic)}',
+      vaultPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      leadingActions: <Widget>[
+        IconButton(
+          key: const Key('science_sync_button'),
+          tooltip: isArabic ? 'مزامنة العلوم' : 'Sync Science',
+          onPressed: state.isSubmitting ? null : () => controller.syncNow(),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            size: 18,
+            color: Color(0xFFFFE59A),
           ),
-        ],
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.nightMetropolisGradient,
         ),
-        child: SafeArea(
-          child: state.isLoading && state.progressByKey.isEmpty
-              ? const Padding(
-                  padding: EdgeInsetsDirectional.all(AppSpacing.md),
-                  child: Column(
-                    children: <Widget>[
-                      KomSkeletonCard(),
-                      SizedBox(height: AppSpacing.md),
-                      KomSkeletonCard(),
-                    ],
+      ],
+      child: state.isLoading && state.progressByKey.isEmpty
+          ? const Padding(
+              padding: EdgeInsetsDirectional.all(AppSpacing.md),
+              child: Column(
+                children: <Widget>[
+                  KomSkeletonCard(),
+                  SizedBox(height: AppSpacing.md),
+                  KomSkeletonCard(),
+                ],
+              ),
+            )
+          : Column(
+              children: <Widget>[
+                if (state.errorMessage != null)
+                  KomOfflineBanner(message: state.errorMessage!),
+                if (state.statusMessage != null)
+                  _StatusBar(
+                    message: state.statusMessage!,
+                    onDismiss: controller.clearMessages,
                   ),
-                )
-              : Column(
-                  children: <Widget>[
-                    if (state.errorMessage != null)
-                      KomOfflineBanner(message: state.errorMessage!),
-                    if (state.statusMessage != null)
-                      _StatusBar(
-                        message: state.statusMessage!,
-                        onDismiss: controller.clearMessages,
-                      ),
-                    _ScienceHeader(state: state, isArabic: isArabic),
-                    if (activeProg != null)
-                      _ActiveResearchBanner(
-                        progress: activeProg,
-                        bullionBalance: state.profile?.bullion ?? 0,
-                        serverNowUtc: serverNowUtc,
-                        isSubmitting: state.isSubmitting,
-                        isArabic: isArabic,
-                        onSpeedup: () => _handleSpeedupActive(
+                _ScienceHeader(state: state, isArabic: isArabic),
+                if (activeProg != null)
+                  _ActiveResearchBanner(
+                    progress: activeProg,
+                    bullionBalance: state.profile?.bullion ?? 0,
+                    serverNowUtc: serverNowUtc,
+                    isSubmitting: state.isSubmitting,
+                    isArabic: isArabic,
+                    onSpeedup: () => _handleSpeedupActive(
+                      context,
+                      controller,
+                      state,
+                      activeProg,
+                      serverNowUtc,
+                      isArabic,
+                    ),
+                    onCancel: () =>
+                        controller.cancelResearch(activeProg.techKey),
+                  ),
+                if (activeBranch == null)
+                  Expanded(
+                    child: _InstituteRadialHub(
+                      state: state,
+                      isArabic: isArabic,
+                      onSelectBranch: (ScienceBranch b) {
+                        setState(() => _selectedBranch = b);
+                      },
+                    ),
+                  )
+                else ...<Widget>[
+                  _buildBranchTabs(
+                    context,
+                    activeBranch: activeBranch,
+                    isArabic: isArabic,
+                  ),
+                  Expanded(
+                    child: ScienceTechTreeView(
+                      branch: activeBranch,
+                      nodes: ScienceCatalog.byBranch(activeBranch),
+                      progressByKey: state.progressByKey,
+                      researchCenterLevel: state.researchCenterLevel,
+                      serverNowUtc: serverNowUtc,
+                      isArabic: isArabic,
+                      onSelectNode: (ScienceTechNode node) {
+                        ScienceNodeDetailSheet.show(
                           context,
-                          controller,
-                          state,
-                          activeProg,
-                          serverNowUtc,
-                          isArabic,
-                        ),
-                        onCancel: () =>
-                            controller.cancelResearch(activeProg.techKey),
-                      ),
-                    if (activeBranch == null)
-                      Expanded(
-                        child: _InstituteRadialHub(
-                          state: state,
-                          isArabic: isArabic,
-                          onSelectBranch: (ScienceBranch b) {
-                            setState(() => _selectedBranch = b);
-                          },
-                        ),
-                      )
-                    else ...<Widget>[
-                      _buildBranchTabs(
-                        context,
-                        activeBranch: activeBranch,
-                        isArabic: isArabic,
-                      ),
-                      Expanded(
-                        child: ScienceTechTreeView(
-                          branch: activeBranch,
-                          nodes: ScienceCatalog.byBranch(activeBranch),
-                          progressByKey: state.progressByKey,
-                          researchCenterLevel: state.researchCenterLevel,
-                          serverNowUtc: serverNowUtc,
-                          isArabic: isArabic,
-                          onSelectNode: (ScienceTechNode node) {
-                            ScienceNodeDetailSheet.show(
-                              context,
-                              techKey: node.techKey,
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-        ),
-      ),
+                          techKey: node.techKey,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
     );
   }
 

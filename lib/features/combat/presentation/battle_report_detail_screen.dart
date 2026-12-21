@@ -243,124 +243,390 @@ class _BattleReportDetailScreenState
     final TextTheme textTheme = Theme.of(context).textTheme;
     final BattleReportDetails details = _resolveDetails(liveReport);
 
+    final bool isVictory = liveReport.outcome == 'victory';
+
     return Scaffold(
-      backgroundColor: const Color(0xFF090F1A),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0E1624),
-        title: Text(
-          isArabic ? 'تفاصيل تقرير المعركة' : 'Battle Report Details',
-          style: textTheme.titleMedium?.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        bottom: liveReport.isBattleReport
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(44),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0B121F),
-                    border: Border(
-                      top: BorderSide(
-                        color: AppColors.neonTechAccent.withValues(alpha: 0.3),
-                      ),
-                      bottom: BorderSide(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.45),
-                      ),
-                    ),
+      backgroundColor: const Color(0xFF060A12),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double w = constraints.maxWidth;
+            final double h = constraints.maxHeight;
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // 1. Rendered AAA Blank Battle Report Template
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/ui/battle_report_template.jpg',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                        const ColoredBox(color: Color(0xFF090F1A)),
                   ),
+                ),
+
+                // 2. Top Header: Compact Actions (Delete/Share/Favorite) + Title + Top-Right Back Button
+                Positioned(
+                  left: w * 0.02,
+                  top: h * 0.008,
+                  width: w * 0.80,
+                  height: h * 0.062,
                   child: Row(
                     children: <Widget>[
-                      _ConquerorsReportTabButton(
-                        key: const Key('report_tab_summary'),
-                        label: isArabic
-                            ? 'تقرير مختصر للمعركة'
-                            : 'Battle Summary',
-                        selected: _selectedTabIndex == 0,
-                        onTap: () => setState(() => _selectedTabIndex = 0),
+                      IconButton(
+                        key: const Key('report_action_delete'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _isBusy
+                            ? null
+                            : () => _handleDelete(liveReport, isArabic),
+                        icon: const Icon(
+                          LucideIcons.trash2,
+                          size: 18,
+                          color: AppColors.statusDanger,
+                        ),
                       ),
-                      _ConquerorsReportTabButton(
-                        key: const Key('report_tab_troops'),
-                        label: isArabic ? 'تفاصيل القوات' : 'Troop Details',
-                        selected: _selectedTabIndex == 1,
-                        onTap: () => setState(() => _selectedTabIndex = 1),
+                      IconButton(
+                        key: const Key('report_action_share'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _isBusy
+                            ? null
+                            : () => _handleShare(liveReport, isArabic),
+                        icon: const Icon(
+                          LucideIcons.share2,
+                          size: 18,
+                          color: AppColors.goldBright,
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('report_action_favorite'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _isBusy
+                            ? null
+                            : () => _handleFavorite(liveReport),
+                        icon: Icon(
+                          liveReport.isFavorite
+                              ? Icons.star_rounded
+                              : LucideIcons.star,
+                          size: 19,
+                          color: liveReport.isFavorite
+                              ? AppColors.goldBright
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isArabic
+                                ? (isVictory ? 'انتصار المعركة' : 'تقرير المعركة')
+                                : (isVictory ? 'Battle Victory' : 'Battle Report'),
+                            style: textTheme.titleMedium?.copyWith(
+                              color: isVictory
+                                  ? AppColors.goldBright
+                                  : const Color(0xFFFCA5A5),
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-              )
-            : null,
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.nightMetropolisGradient,
-        ),
-        child: SafeArea(
-          child: liveReport.isBattleReport
-              ? (_selectedTabIndex == 0
-                  ? _BattleSummaryTab(
-                      report: liveReport,
-                      details: details,
-                      isArabic: isArabic,
-                    )
-                  : _TroopDetailsTab(
-                      report: liveReport,
-                      details: details,
-                      isArabic: isArabic,
-                    ))
-              : _ReconOrGatherDetailBody(
-                  report: liveReport,
-                  details: details,
-                  isArabic: isArabic,
+                Positioned(
+                  left: w * 0.84,
+                  top: h * 0.006,
+                  width: w * 0.15,
+                  height: h * 0.064,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.arrowRight,
+                          color: Color(0xFFF6E7C3),
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          height: 62,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[Color(0xFF121C2D), Color(0xFF090F1A)],
-            ),
-            border: Border(
-              top: BorderSide(
-                color: AppColors.neonTechAccent.withValues(alpha: 0.45),
-                width: 1.3,
-              ),
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              _BottomActionItem(
-                key: const Key('report_action_delete'),
-                icon: LucideIcons.trash2,
-                label: isArabic ? 'حذف' : 'Delete',
-                color: AppColors.statusDanger,
-                onTap: _isBusy ? null : () => _handleDelete(liveReport, isArabic),
-              ),
-              _BottomActionItem(
-                key: const Key('report_action_share'),
-                icon: LucideIcons.share2,
-                label: isArabic ? 'مشاركة' : 'Share',
-                color: AppColors.goldBright,
-                onTap: _isBusy ? null : () => _handleShare(liveReport, isArabic),
-              ),
-              _BottomActionItem(
-                key: const Key('report_action_favorite'),
-                icon: LucideIcons.star,
-                label: isArabic ? 'مفضلة' : 'Favorite',
-                color: liveReport.isFavorite
-                    ? AppColors.goldBright
-                    : AppColors.textSecondary,
-                filled: liveReport.isFavorite,
-                onTap:
-                    _isBusy ? null : () => _handleFavorite(liveReport),
-              ),
-            ],
-          ),
+
+                // 3. Dual Commander Clash Row (mounted inside the 2 painted commander plaques!)
+                // Left Plaque: Defender
+                Positioned(
+                  left: w * 0.048,
+                  top: h * 0.132,
+                  width: w * 0.410,
+                  height: h * 0.125,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      children: <Widget>[
+                        SizedBox(
+                          width: w * 0.155,
+                          child: Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.asset(
+                                GameAssets.hudExecAvatar,
+                                width: (w * 0.125).clamp(38.0, 56.0),
+                                height: (w * 0.125).clamp(38.0, 56.0),
+                                fit: BoxFit.cover,
+                                errorBuilder:
+                                    (BuildContext _, Object _, StackTrace? _) =>
+                                        const Icon(
+                                  LucideIcons.shield,
+                                  color: AppColors.statusInfo,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    liveReport.defenderName.isEmpty
+                                        ? (isArabic ? 'المدافع' : 'Defender')
+                                        : liveReport.defenderName,
+                                    style: const TextStyle(
+                                      color: Color(0xFFF6E7C3),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${isArabic ? 'خسائر' : 'Lost'}: ${NumberFormatter.compact(liveReport.defenderLosses)}',
+                                    style: const TextStyle(
+                                      color: Color(0xFFFCA5A5),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Right Plaque: Attacker
+                Positioned(
+                  left: w * 0.542,
+                  top: h * 0.132,
+                  width: w * 0.410,
+                  height: h * 0.125,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    liveReport.attackerName.isEmpty
+                                        ? (isArabic ? 'المهاجم' : 'Attacker')
+                                        : liveReport.attackerName,
+                                    style: const TextStyle(
+                                      color: Color(0xFFF6E7C3),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${isArabic ? 'خسائر' : 'Lost'}: ${NumberFormatter.compact(liveReport.attackerLosses)}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF93C5FD),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: w * 0.155,
+                          child: Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.asset(
+                                GameAssets.hudCommanderPortrait,
+                                width: (w * 0.125).clamp(38.0, 56.0),
+                                height: (w * 0.125).clamp(38.0, 56.0),
+                                fit: BoxFit.cover,
+                                errorBuilder:
+                                    (BuildContext _, Object _, StackTrace? _) =>
+                                        const Icon(
+                                  LucideIcons.swords,
+                                  color: AppColors.goldBright,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 4. Three-Cell Bar (Tab Summary | Power Delta | Tab Troop Details) inside painted 3 cells!
+                if (liveReport.isBattleReport) ...<Widget>[
+                  Positioned(
+                    left: w * 0.056,
+                    top: h * 0.326,
+                    width: w * 0.285,
+                    height: h * 0.054,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('report_tab_troops'),
+                        onTap: () => setState(() => _selectedTabIndex = 1),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
+                          decoration: _selectedTabIndex == 1
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppColors.goldBright,
+                                    width: 1.4,
+                                  ),
+                                  color: AppColors.goldPrimary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                )
+                              : null,
+                          alignment: Alignment.center,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              isArabic ? 'تفاصيل القوات' : 'Troop Details',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: _selectedTabIndex == 1
+                                    ? const Color(0xFFFFF8E1)
+                                    : AppColors.textSecondary,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: w * 0.356,
+                    top: h * 0.326,
+                    width: w * 0.288,
+                    height: h * 0.054,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          liveReport.target.formatted,
+                          style: AppTypography.tabular(
+                            textTheme.labelSmall!.copyWith(
+                              color: AppColors.neonTechAccent,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: w * 0.658,
+                    top: h * 0.326,
+                    width: w * 0.286,
+                    height: h * 0.054,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('report_tab_summary'),
+                        onTap: () => setState(() => _selectedTabIndex = 0),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
+                          decoration: _selectedTabIndex == 0
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppColors.goldBright,
+                                    width: 1.4,
+                                  ),
+                                  color: AppColors.goldPrimary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                )
+                              : null,
+                          alignment: Alignment.center,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              isArabic ? 'تقرير مختصر' : 'Summary',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: _selectedTabIndex == 0
+                                    ? const Color(0xFFFFF8E1)
+                                    : AppColors.textSecondary,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+
+                // 5. Recessed Troop Breakdown Vault (mounted cleanly INSIDE painted lower frame!)
+                Positioned(
+                  left: w * 0.056,
+                  top: h * 0.436,
+                  width: w * 0.888,
+                  height: h * 0.538,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: liveReport.isBattleReport
+                        ? (_selectedTabIndex == 0
+                            ? _BattleSummaryTab(
+                                report: liveReport,
+                                details: details,
+                                isArabic: isArabic,
+                              )
+                            : _TroopDetailsTab(
+                                report: liveReport,
+                                details: details,
+                                isArabic: isArabic,
+                              ))
+                        : _ReconOrGatherDetailBody(
+                            report: liveReport,
+                            details: details,
+                            isArabic: isArabic,
+                          ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -2331,101 +2597,6 @@ class _ReconRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ConquerorsReportTabButton extends StatelessWidget {
-  const _ConquerorsReportTabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: selected
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[Color(0xFF4A3B21), Color(0xFF2B2112)],
-                  )
-                : null,
-            border: selected
-                ? const Border(
-                    bottom: BorderSide(color: AppColors.goldBright, width: 2.2),
-                  )
-                : null,
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: selected
-                      ? AppColors.goldBright
-                      : AppColors.textSecondary,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BottomActionItem extends StatelessWidget {
-  const _BottomActionItem({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-    this.filled = false,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(
-              icon,
-              size: 19,
-              color: filled ? AppColors.goldBright : color,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ],
-        ),
       ),
     );
   }

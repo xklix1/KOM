@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -119,40 +120,39 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
 
     final bool inEventDetail = _openedEventKey != null;
 
-    return Scaffold(
+    return AaaVaultScaffold(
       key: const Key('events_center_screen'),
-      backgroundColor: const Color(0xFF13110E),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1C1711),
-        elevation: 0,
-        leading: inEventDetail
-            ? IconButton(
-                key: const Key('events_back_to_hub_btn'),
-                onPressed: () => setState(() => _openedEventKey = null),
-                icon: const Icon(LucideIcons.arrowRight),
-              )
-            : null,
-        title: Text(
-          inEventDetail
-              ? (isArabic ? def.titleAr : def.titleEn)
-              : (isArabic ? 'مركز الأحداث' : 'Events Center'),
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.goldBright,
-                fontWeight: FontWeight.w900,
-              ),
-        ),
-        actions: <Widget>[
+      title: inEventDetail
+          ? (isArabic ? def.titleAr : def.titleEn)
+          : (isArabic ? 'مركز الأحداث' : 'Events Center'),
+      onBack: inEventDetail
+          ? () => setState(() => _openedEventKey = null)
+          : null,
+      leadingActions: <Widget>[
+        if (inEventDetail)
           IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: state.isLoading
-                ? null
-                : () =>
-                    ref.read(eventsControllerProvider.notifier).loadEvents(),
-            icon: const Icon(LucideIcons.refreshCw, size: 18),
+            key: const Key('events_back_to_hub_btn'),
+            onPressed: () => setState(() => _openedEventKey = null),
+            icon: const Icon(
+              LucideIcons.layoutGrid,
+              size: 18,
+              color: Color(0xFFFFE59A),
+            ),
           ),
-        ],
-      ),
-      body: !inEventDetail
+        IconButton(
+          tooltip: isArabic ? 'تحديث' : 'Refresh',
+          onPressed: state.isLoading
+              ? null
+              : () =>
+                  ref.read(eventsControllerProvider.notifier).loadEvents(),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            size: 18,
+            color: Color(0xFFFFE59A),
+          ),
+        ),
+      ],
+      child: !inEventDetail
           ? _buildConquerorsEventsHub(
               context,
               state: state,

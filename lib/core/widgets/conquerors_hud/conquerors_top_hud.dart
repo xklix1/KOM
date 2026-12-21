@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/economy/resource_bundle.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
-import 'package:kom/core/widgets/tactical_chamfered_box.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Art-First Top HUD mounted directly over the rendered blank transparent
+/// template `assets/images/ui/hud_top_template.png` (1344x408, aspect 3.294).
+/// Transparent below all plates so the City & World Map shine right underneath.
 class ConquerorsTopHud extends StatelessWidget {
   const ConquerorsTopHud({
     required this.profile,
@@ -37,6 +38,8 @@ class ConquerorsTopHud extends StatelessWidget {
   final bool showDailyVipBadge;
   final Key resourceButtonKey;
 
+  static const double _templateAspect = 1344 / 408;
+
   @override
   Widget build(BuildContext context) {
     final ResourceBundle resources = profile?.resources ??
@@ -50,55 +53,178 @@ class ConquerorsTopHud extends StatelessWidget {
     final int vipLevel = (profile?.vipLevel ?? 1).clamp(1, 15);
     final int powerScore = profile?.powerScore ?? 0;
     final int commanderLevel = profile?.commanderLevel ?? 1;
+    final ProfileAvatarOption avatar =
+        GearCatalog.avatarById(profile?.avatarId ?? 'exec_gold');
+    final int xpTarget = commanderLevel > 0 ? commanderLevel * 100 : 100;
+    final double xpProgress =
+        ((profile?.commanderXp ?? 0) / xpTarget).clamp(0.08, 1.0);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        // Row 1: Full-width Compact 4-Resource Strip + Optional Locale Switch
-        Container(
-          height: 26,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[Color(0xFF182236), Color(0xFF0E1524)],
-            ),
-            border: Border(
-              bottom: BorderSide(
-                color: AppColors.goldBright.withValues(alpha: 0.88),
-                width: 1.5,
-              ),
-            ),
-          ),
-          child: Row(
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double w = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final double h = (w / _templateAspect).clamp(96.0, 134.0);
+
+        return SizedBox(
+          width: w,
+          height: h,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: <Widget>[
-              Expanded(
+              // 1. Rendered AAA Transparent Top HUD Template
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/ui/hud_top_template.png',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      Container(color: const Color(0xFF0E1524)),
+                ),
+              ),
+
+              // 2. Optional Locale Switch Pill (top-left edge of resource strip)
+              if (onToggleLocale != null)
+                Positioned(
+                  left: w * 0.006,
+                  top: h * 0.135,
+                  width: w * 0.050,
+                  height: h * 0.195,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const Key('hq_locale_toggle'),
+                      onTap: onToggleLocale,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isArabic ? 'EN' : 'AR',
+                            style: AppTypography.tabular(
+                              Theme.of(context).textTheme.labelSmall!.copyWith(
+                                    color: AppColors.goldBright,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 9.5,
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // 3. Four Resource Slots (mounted cleanly inside the 4 recessed slots)
+              Positioned(
+                left: w * 0.058,
+                top: h * 0.125,
+                width: w * 0.742,
+                height: h * 0.215,
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
                     key: resourceButtonKey,
                     onTap: onResourcesTap,
-                    borderRadius: AppRadii.pillRadius,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Row(
+                      children: <Widget>[
+                        for (final GameResourceType type
+                            in GameResourceType.values)
+                          Expanded(
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _TopResourceChip(
+                                    type: type,
+                                    amount: resources.amountOf(type),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // 4. Far-Left Warm Gold Store / Bullion Plate
+              Positioned(
+                left: w * 0.028,
+                top: h * 0.495,
+                width: w * 0.228,
+                height: h * 0.345,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('hud_bullion_store_button'),
+                    onTap: onStoreTap,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            for (int i = 0;
-                                i < GameResourceType.values.length;
-                                i++) ...<Widget>[
-                              if (i > 0) const SizedBox(width: 10),
-                              _TopResourceChip(
-                                type: GameResourceType.values[i],
-                                amount: resources.amountOf(
-                                  GameResourceType.values[i],
-                                ),
+                            Image.asset(
+                              GameAssets.hudBullion,
+                              width: 16,
+                              height: 16,
+                              errorBuilder:
+                                  (BuildContext _, Object _, StackTrace? _) =>
+                                      const Icon(
+                                LucideIcons.gem,
+                                size: 15,
+                                color: Color(0xFF2B1800),
                               ),
-                            ],
+                            ),
+                            const SizedBox(width: 4),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  isArabic ? 'متجر' : 'Store',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: const Color(0xFFFFF8E1),
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 10,
+                                        height: 1.0,
+                                        shadows: const <Shadow>[
+                                          Shadow(
+                                            color: Colors.black87,
+                                            blurRadius: 3,
+                                          ),
+                                        ],
+                                      ),
+                                ),
+                                Text(
+                                  NumberFormatter.compact(bullion),
+                                  style: AppTypography.tabular(
+                                    Theme.of(context)
+                                        .textTheme
+                                        .labelSmall!
+                                        .copyWith(
+                                          color: const Color(0xFF1F1200),
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 11,
+                                          height: 1.05,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -106,111 +232,198 @@ class ConquerorsTopHud extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onToggleLocale != null) ...<Widget>[
-                const SizedBox(width: 6),
-                InkWell(
-                  key: const Key('hq_locale_toggle'),
-                  onTap: onToggleLocale,
-                  borderRadius: AppRadii.chipRadius,
-                  child: Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: 7,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A101D),
-                      borderRadius: AppRadii.chipRadius,
-                      border: Border.all(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    child: Text(
-                      isArabic ? 'EN' : 'AR',
-                      style: AppTypography.tabular(
-                        Theme.of(context).textTheme.labelSmall!.copyWith(
-                              color: AppColors.goldBright,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 10.0,
-                            ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
 
-        // Row 2: Conquerors Crest Bar docked flush underneath Row 1 gold trim
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              // Start: Commander Avatar + VIP Crest
-              Flexible(
-                flex: 3,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    _CommanderAvatarBox(
-                      key: const Key('hud_profile_crest'),
-                      hqLevel: hqLevel,
-                      commanderLevel: commanderLevel,
-                      commanderXp: profile?.commanderXp ?? 0,
-                      avatarId: profile?.avatarId ?? 'exec_gold',
-                      isArabic: isArabic,
-                      onTap: onProfileTap,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: _VipAmberTab(
-                        key: const Key('hud_vip_crest'),
-                        vipLevel: vipLevel,
-                        showBadge: showDailyVipBadge,
-                        onTap: onVipTap,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(width: 4),
-
-              // Center: Royal Sapphire Combat Power Shield (Tappable -> City & Power Details)
-              Expanded(
-                flex: 3,
-                child: Align(
-                  alignment: AlignmentDirectional.topCenter,
-                  child: _SapphirePowerBanner(
+              // 5. Center Winged Royal Sapphire Combat Power Shield
+              Positioned(
+                left: w * 0.382,
+                top: h * 0.425,
+                width: w * 0.236,
+                height: h * 0.465,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
                     key: const Key('hud_power_crest'),
-                    powerScore: powerScore,
-                    isArabic: isArabic,
                     onTap: onPowerTap,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              isArabic
+                                  ? 'القوة ${NumberFormatter.compact(powerScore)}'
+                                  : 'Power ${NumberFormatter.compact(powerScore)}',
+                              style: AppTypography.tabular(
+                                Theme.of(context)
+                                    .textTheme
+                                    .titleSmall!
+                                    .copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13.5,
+                                      shadows: const <Shadow>[
+                                        Shadow(
+                                          color: Colors.black87,
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
 
-              const SizedBox(width: 4),
+              // 6. Far-Right Commander Avatar Frame (portrait -> Profile)
+              Positioned(
+                left: w * 0.818,
+                top: h * 0.055,
+                width: w * 0.156,
+                height: h * 0.560,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('hud_profile_crest'),
+                    onTap: onProfileTap,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        // Portrait seated cleanly inside the beveled gold square
+                        Positioned(
+                          left: w * 0.011,
+                          right: w * 0.011,
+                          top: h * 0.048,
+                          bottom: h * 0.042,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: <Widget>[
+                                Image.asset(
+                                  avatar.assetPath ?? GameAssets.hudExecAvatar,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.topCenter,
+                                  filterQuality: FilterQuality.medium,
+                                  errorBuilder: (
+                                    BuildContext _,
+                                    Object _,
+                                    StackTrace? _,
+                                  ) =>
+                                      ColoredBox(
+                                    color: AppColors.hudPanelElevated,
+                                    child: Icon(
+                                      avatar.icon,
+                                      color: avatar.accentColor,
+                                      size: 22,
+                                    ),
+                                  ),
+                                ),
+                                // Slim XP progress line at bottom edge of portrait
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  height: 3,
+                                  child: ColoredBox(
+                                    color: Colors.black54,
+                                    child: FractionallySizedBox(
+                                      alignment: Alignment.centerLeft,
+                                      widthFactor: xpProgress,
+                                      child: const ColoredBox(
+                                        color: Color(0xFF38BDF8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
 
-              // End: Golden Amber Store Tab + Bullion Balance
-              Flexible(
-                flex: 3,
-                child: Align(
-                  alignment: AlignmentDirectional.topEnd,
-                  child: _StoreAmberTab(
-                    key: const Key('hud_bullion_store_button'),
-                    bullion: bullion,
-                    isArabic: isArabic,
-                    onTap: onStoreTap,
+              // 7. VIP Button mounted directly in the nameplate tab under Commander Avatar
+              Positioned(
+                left: w * 0.822,
+                top: h * 0.616,
+                width: w * 0.148,
+                height: h * 0.160,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('hud_vip_crest'),
+                    onTap: onVipTap,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: <Widget>[
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'VIP $vipLevel',
+                                style: AppTypography.tabular(
+                                  Theme.of(context)
+                                      .textTheme
+                                      .labelSmall!
+                                      .copyWith(
+                                        color: AppColors.goldBright,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 10.5,
+                                        shadows: const <Shadow>[
+                                          Shadow(
+                                            color: Colors.black87,
+                                            blurRadius: 3,
+                                          ),
+                                        ],
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (showDailyVipBadge)
+                          Positioned(
+                            top: -2,
+                            right: -2,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: AppColors.statusDanger,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.1,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -232,377 +445,28 @@ class _TopResourceChip extends StatelessWidget {
         if (type == GameResourceType.cash)
           Image.asset(
             GameAssets.hudCash,
-            width: 15,
-            height: 15,
+            width: 13,
+            height: 13,
             errorBuilder: (BuildContext _, Object _, StackTrace? _) => Icon(
               type.icon,
-              size: 14,
+              size: 12,
               color: type.accentColor,
             ),
           )
         else
-          Icon(type.icon, size: 14, color: type.accentColor),
-        const SizedBox(width: 4),
+          Icon(type.icon, size: 12, color: type.accentColor),
+        const SizedBox(width: 3),
         Text(
           NumberFormatter.compact(amount),
           style: AppTypography.tabular(
             Theme.of(context).textTheme.labelMedium!.copyWith(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 12,
+                  fontSize: 11,
                 ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _CommanderAvatarBox extends StatelessWidget {
-  const _CommanderAvatarBox({
-    required this.hqLevel,
-    required this.commanderLevel,
-    this.commanderXp = 0,
-    this.avatarId = 'exec_gold',
-    required this.isArabic,
-    required this.onTap,
-    super.key,
-  });
-
-  final int hqLevel;
-  final int commanderLevel;
-  final int commanderXp;
-  final String avatarId;
-  final bool isArabic;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ProfileAvatarOption avatar = GearCatalog.avatarById(avatarId);
-    final int xpTarget = commanderLevel > 0 ? commanderLevel * 100 : 100;
-    final double xpProgress = (commanderXp / xpTarget).clamp(0.08, 1.0);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.cardRadius,
-        child: Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(8),
-              bottomRight: Radius.circular(8),
-            ),
-            border: Border.all(color: AppColors.goldBright, width: 1.6),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.72),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(6.5),
-              bottomRight: Radius.circular(6.5),
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                Image.asset(
-                  avatar.assetPath ?? GameAssets.hudExecAvatar,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  filterQuality: FilterQuality.medium,
-                  errorBuilder: (BuildContext _, Object _, StackTrace? _) {
-                    return ColoredBox(
-                      color: AppColors.hudPanelElevated,
-                      child: Icon(
-                        avatar.icon,
-                        color: avatar.accentColor,
-                        size: 24,
-                      ),
-                    );
-                  },
-                ),
-                PositionedDirectional(
-                  bottom: 0,
-                  start: 0,
-                  end: 0,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: 3,
-                          vertical: 1.5,
-                        ),
-                        color: Colors.black.withValues(alpha: 0.78),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            isArabic ? 'مقر $hqLevel' : 'HQ $hqLevel',
-                            textAlign: TextAlign.center,
-                            style: AppTypography.tabular(
-                              Theme.of(context).textTheme.labelSmall!.copyWith(
-                                    color: AppColors.goldBright,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 9.5,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Container(
-                        height: 3.5,
-                        color: Colors.black.withValues(alpha: 0.85),
-                        alignment: AlignmentDirectional.centerStart,
-                        child: FractionallySizedBox(
-                          widthFactor: xpProgress,
-                          child: Container(color: AppColors.statusSuccess),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _VipAmberTab extends StatelessWidget {
-  const _VipAmberTab({
-    required this.vipLevel,
-    required this.showBadge,
-    required this.onTap,
-    super.key,
-  });
-
-  final int vipLevel;
-  final bool showBadge;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(14),
-          bottomRight: Radius.circular(14),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            Container(
-              height: 35,
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[
-                    Color(0xFFDF9325),
-                    Color(0xFFA96210),
-                    Color(0xFF6B3D06),
-                  ],
-                ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(14),
-                  bottomRight: Radius.circular(14),
-                ),
-                border: Border.all(color: AppColors.goldBright, width: 1.4),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.65),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'VIP $vipLevel',
-                    style: AppTypography.tabular(
-                      Theme.of(context).textTheme.labelLarge!.copyWith(
-                            color: const Color(0xFFFFF4D2),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13.5,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (showBadge)
-              PositionedDirectional(
-                top: 2,
-                end: -2,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: AppColors.statusDanger,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.goldBright),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SapphirePowerBanner extends StatelessWidget {
-  const _SapphirePowerBanner({
-    required this.powerScore,
-    required this.isArabic,
-    this.onTap,
-    super.key,
-  });
-
-  final int powerScore;
-  final bool isArabic;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap ?? () => GoRouter.maybeOf(context)?.push('/commander-power'),
-      child: TacticalChamferedBox(
-        height: 34,
-        cut: 8,
-        borderWidth: 1.4,
-        borderColor: TacticalPalette.cyanGlow,
-        fillColors: TacticalPalette.sapphirePowerFill,
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Image.asset(
-                  GameAssets.hudPower,
-                  width: 15,
-                  height: 15,
-                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                      const Icon(
-                    LucideIcons.swords,
-                    size: 14,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  isArabic
-                      ? 'القوة ${NumberFormatter.compact(powerScore)}'
-                      : NumberFormatter.compact(powerScore),
-                  style: AppTypography.tabular(
-                    Theme.of(context).textTheme.labelMedium!.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12.5,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StoreAmberTab extends StatelessWidget {
-  const _StoreAmberTab({
-    required this.bullion,
-    required this.isArabic,
-    required this.onTap,
-    super.key,
-  });
-
-  final int bullion;
-  final bool isArabic;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: TacticalChamferedBox(
-        height: 35,
-        cut: 8,
-        borderWidth: 1.5,
-        borderColor: TacticalPalette.goldBorder,
-        fillColors: const <Color>[
-          Color(0xFFD18A22),
-          Color(0xFF8D500C),
-          Color(0xFF4F2B05),
-        ],
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Image.asset(
-                  GameAssets.hudBullion,
-                  width: 18,
-                  height: 18,
-                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                      const Icon(
-                    LucideIcons.gem,
-                    size: 16,
-                    color: Color(0xFFFFF4D2),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      isArabic ? 'متجر' : 'Store',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: const Color(0xFFFFF4D2),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 11,
-                            height: 1.0,
-                          ),
-                    ),
-                    Text(
-                      NumberFormatter.compact(bullion),
-                      style: AppTypography.tabular(
-                        Theme.of(context).textTheme.labelSmall!.copyWith(
-                              color: AppColors.bgNightSky,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10.5,
-                              height: 1.05,
-                            ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

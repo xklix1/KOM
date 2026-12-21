@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/bag/domain/bag_models.dart';
@@ -445,53 +446,42 @@ class _CastleBuffsScreenState extends ConsumerState<CastleBuffsScreen> {
     final BagState bag = ref.watch(bagControllerProvider);
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF17130E),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF211B13),
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(LucideIcons.chevronRight, color: AppColors.goldBright),
-        ),
-        title: Text(
-          isArabic ? 'حالة القلعة' : 'Castle Buffs',
-          style: textTheme.titleLarge?.copyWith(
-            color: AppColors.goldBright,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        actions: <Widget>[
-          Container(
-            margin: const EdgeInsetsDirectional.only(end: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF2F261A),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.goldBright.withValues(alpha: 0.6)),
+    return AaaVaultScaffold(
+      title: isArabic ? 'حالة القلعة' : 'Castle Buffs',
+      leadingActions: <Widget>[
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xCC121A2B),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.goldBright.withValues(alpha: 0.65),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Icon(LucideIcons.coins, size: 15, color: AppColors.goldBright),
-                const SizedBox(width: 5),
-                Text(
-                  '$bullion',
-                  style: AppTypography.tabular(
-                    textTheme.labelLarge!.copyWith(
-                      color: AppColors.goldBright,
-                      fontWeight: FontWeight.w900,
-                    ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                LucideIcons.coins,
+                size: 13,
+                color: AppColors.goldBright,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '$bullion',
+                style: AppTypography.tabular(
+                  textTheme.labelSmall!.copyWith(
+                    color: AppColors.goldBright,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(10),
+        ),
+      ],
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         itemCount: _kCastleBuffCategories.length,
         separatorBuilder: (BuildContext _, int _) => const SizedBox(height: 8),
         itemBuilder: (BuildContext context, int index) {

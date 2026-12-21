@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
@@ -49,24 +50,21 @@ class _ServerRankingsScreenState extends ConsumerState<ServerRankingsScreen> {
     final bool showFullError =
         !state.isLoading && entries.isEmpty && state.errorMessage != null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isArabic ? 'تصنيفات السيرفر' : 'Server Rankings'),
-        actions: <Widget>[
-          IconButton(
-            key: const Key('rankings_refresh_button'),
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: () => unawaited(notifier.refreshActive()),
-            icon: const Icon(LucideIcons.refreshCw, size: 20),
+    return AaaVaultScaffold(
+      title: isArabic ? 'تصنيفات السيرفر' : 'Server Rankings',
+      leadingActions: <Widget>[
+        IconButton(
+          key: const Key('rankings_refresh_button'),
+          tooltip: isArabic ? 'تحديث' : 'Refresh',
+          onPressed: () => unawaited(notifier.refreshActive()),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            size: 18,
+            color: Color(0xFFFFE59A),
           ),
-        ],
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: AppColors.nightMetropolisGradient,
         ),
-        child: SafeArea(
-          child: KomResponsiveBody(
+      ],
+      child: KomResponsiveBody(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -304,8 +302,6 @@ class _ServerRankingsScreenState extends ConsumerState<ServerRankingsScreen> {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 }

@@ -1900,4 +1900,36 @@ final class HeroCatalog {
         return 0;
     }
   }
+
+  /// Single source of truth for a single hero's march troop capacity across
+  /// HeroDetailSheet and MarchDispatchSheet (~50K for a max Lv.60 5★ hero
+  /// with Science march-capacity research; ~250K for a 5-hero march).
+  static int heroCommandCapacity({
+    required int level,
+    required int stars,
+    required int hqLevel,
+    required int sciMarchPct,
+  }) {
+    final int lvl = level.clamp(1, maxLevel);
+    final int st = stars.clamp(1, maxStars);
+    final int hq = hqLevel.clamp(1, 30);
+    final int base = 2500 + (lvl * 300) + (st * 900) + (hq * 50);
+    return (base * (1.0 + (sciMarchPct / 10000.0))).round();
+  }
+
+  /// Maximum total ally heroes a player's HQ can host for EITHER defensive
+  /// ally reinforcements OR outgoing alliance rallies:
+  /// HQ 1–5 → 20 | HQ 6–15 → 40 | HQ 16–25 → 60 | HQ 26–30 → 80.
+  static int maxAllyHeroCap(int hqLevel) {
+    if (hqLevel <= 5) {
+      return 20;
+    }
+    if (hqLevel <= 15) {
+      return 40;
+    }
+    if (hqLevel <= 25) {
+      return 60;
+    }
+    return 80;
+  }
 }

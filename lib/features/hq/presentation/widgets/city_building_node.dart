@@ -123,25 +123,29 @@ class _CityBuildingNodeState extends State<CityBuildingNode>
                             isSelected: widget.isSelected,
                           ),
                         ),
-                        Image.asset(
-                          def.assetPath,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.bottomCenter,
-                          filterQuality: FilterQuality.medium,
-                          errorBuilder: (
-                            BuildContext _,
-                            Object _,
-                            StackTrace? _,
-                          ) {
-                            return CustomPaint(
-                              painter: _BuildingArtworkPainter(
-                                archetype: def.archetype,
-                                accentColor: def.accentColor,
-                                tierIndex: building.visualTierIndex,
-                                isUpgrading: isUpgrading,
-                              ),
-                            );
-                          },
+                        Transform.flip(
+                          flipX: building.buildingKey == 'gear_workshop' ||
+                              building.buildingKey == 'research_center',
+                          child: Image.asset(
+                            def.assetPath,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                            filterQuality: FilterQuality.medium,
+                            errorBuilder: (
+                              BuildContext _,
+                              Object _,
+                              StackTrace? _,
+                            ) {
+                              return CustomPaint(
+                                painter: _BuildingArtworkPainter(
+                                  archetype: def.archetype,
+                                  accentColor: def.accentColor,
+                                  tierIndex: building.visualTierIndex,
+                                  isUpgrading: isUpgrading,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ],
                     ),

@@ -88,43 +88,93 @@ class _CapitalPalaceSheetState extends ConsumerState<CapitalPalaceSheet> {
     final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-        ),
-        child: SingleChildScrollView(
-          padding: AppSpacing.pagePadding,
-          child: Column(
-            key: const Key('capital_palace_sheet_root'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const Icon(
-                    LucideIcons.crown,
-                    color: AppColors.goldBright,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      isArabic
-                          ? 'العاصمة الملكية (100, 100) — ديوان الملك'
-                          : 'Royal Capital (100, 100) — King\'s Court',
-                      style: textTheme.titleLarge?.copyWith(
-                        color: AppColors.goldBright,
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.90,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // 1. Dedicated Blank AAA Capital Palace Template
+                Image.asset(
+                  'assets/images/ui/capital_conquest_template.jpg',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      const ColoredBox(color: Color(0xFF0A101D)),
+                ),
+
+                // 2. Top Imperial Title
+                Positioned(
+                  left: w * 0.14,
+                  right: w * 0.16,
+                  top: h * 0.016,
+                  height: h * 0.062,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isArabic
+                            ? 'العاصمة الملكية — ديوان الملك'
+                            : 'Royal Capital — King\'s Court',
+                        style: const TextStyle(
+                          color: Color(0xFFFFE7A0),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          shadows: <Shadow>[
+                            Shadow(
+                              color: Colors.black87,
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(LucideIcons.x),
+                ),
+
+                // 3. Top-Right Close Button inside painted square plate
+                Positioned(
+                  left: w * 0.858,
+                  top: h * 0.018,
+                  width: w * 0.120,
+                  height: h * 0.062,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(10),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.x,
+                          color: Color(0xFFFFE59A),
+                          size: 20,
+                        ),
+                      ),
+                    ),
                   ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
+                ),
+
+                // 4. Scrollable Palace Content mounted inside the Imperial Frame
+                Positioned(
+                  left: w * 0.056,
+                  right: w * 0.056,
+                  top: h * 0.125,
+                  bottom: h * 0.035,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      key: const Key('capital_palace_sheet_root'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
 
               if (ui.feedbackMessage != null || ui.errorMessage != null)
                 Padding(
@@ -370,7 +420,12 @@ class _CapitalPalaceSheetState extends ConsumerState<CapitalPalaceSheet> {
               ),
             ],
           ),
-        ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

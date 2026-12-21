@@ -134,7 +134,7 @@ final class BuildingCatalog {
       tier: 1,
       baseCashCost: 1200,
       baseDurationSeconds: 45,
-      mapPosition: Offset(768, 536),
+      mapPosition: Offset(768, 492),
       footprintSize: Size(340, 310),
       accentColor: AppColors.goldBright,
       icon: LucideIcons.crown,

@@ -246,53 +246,131 @@ class _HeroRecruitmentScreenState extends ConsumerState<HeroRecruitmentScreen> {
         bullion >= HeroRecruitmentScreen.tenDrawBullionCost;
 
     return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
-      appBar: AppBar(
-        backgroundColor: AppColors.hudPanelDark,
-        title: Text(
-          isArabic ? 'قاعدة تجنيد الأبطال' : 'Hero Recruitment Base',
-          style: textTheme.titleLarge?.copyWith(
-            color: AppColors.goldBright,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        actions: <Widget>[
-          TextButton.icon(
-            key: const Key('hero_recruit_open_hall_button'),
-            onPressed: () {
-              final GoRouter? router = GoRouter.maybeOf(context);
-              router?.push('/heroes');
-            },
-            icon: const Icon(
-              LucideIcons.users,
-              size: 16,
-              color: AppColors.goldBright,
-            ),
-            label: Text(
-              isArabic ? 'الأبطال' : 'Hall',
-              style: textTheme.labelMedium?.copyWith(
-                color: AppColors.goldBright,
-                fontWeight: FontWeight.w700,
+      backgroundColor: const Color(0xFF060A12),
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // 1. Dedicated Blank AAA Hero Summon Command Altar Template
+              Image.asset(
+                'assets/images/ui/hero_summon_template.jpg',
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                    const ColoredBox(color: Color(0xFF0A101D)),
               ),
-            ),
-          ),
-          IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: heroState.isLoading
-                ? null
-                : () => unawaited(
-                      ref
-                          .read(heroControllerProvider.notifier)
-                          .initializeHeroes(),
+
+              // 2. Top-Left Hall Shortcut + Refresh
+              Positioned(
+                left: w * 0.02,
+                top: h * 0.014,
+                height: h * 0.060,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    TextButton.icon(
+                      key: const Key('hero_recruit_open_hall_button'),
+                      onPressed: () {
+                        final GoRouter? router = GoRouter.maybeOf(context);
+                        router?.push('/heroes');
+                      },
+                      icon: const Icon(
+                        LucideIcons.users,
+                        size: 15,
+                        color: AppColors.goldBright,
+                      ),
+                      label: Text(
+                        isArabic ? 'الأبطال' : 'Hall',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.goldBright,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-            icon: const Icon(LucideIcons.refreshCw, size: 18),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsetsDirectional.all(AppSpacing.md),
-          children: <Widget>[
+                    IconButton(
+                      tooltip: isArabic ? 'تحديث' : 'Refresh',
+                      onPressed: heroState.isLoading
+                          ? null
+                          : () => unawaited(
+                                ref
+                                    .read(heroControllerProvider.notifier)
+                                    .initializeHeroes(),
+                              ),
+                      icon: const Icon(
+                        LucideIcons.refreshCw,
+                        size: 17,
+                        color: Color(0xFFFFE59A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 3. Top Banner Title
+              Positioned(
+                left: w * 0.24,
+                right: w * 0.20,
+                top: h * 0.014,
+                height: h * 0.058,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isArabic ? 'قاعدة تجنيد الأبطال' : 'Hero Recruitment Base',
+                      style: const TextStyle(
+                        color: Color(0xFFFFE7A0),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        shadows: <Shadow>[
+                          Shadow(
+                            color: Color(0xCC000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 4. Top-Right Back Arrow (inside painted square plate)
+              Positioned(
+                left: w * 0.858,
+                top: h * 0.016,
+                width: w * 0.120,
+                height: h * 0.062,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: const Center(
+                      child: Icon(
+                        Icons.arrow_forward,
+                        color: Color(0xFFFFE59A),
+                        size: 21,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 5. Scrollable Command Chamber Content (above bottom summon console)
+              Positioned(
+                left: w * 0.045,
+                right: w * 0.045,
+                top: h * 0.115,
+                bottom: h * 0.195,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  children: <Widget>[
             if (heroState.isOffline) ...<Widget>[
               const KomOfflineBanner(),
               const SizedBox(height: AppSpacing.xs),
@@ -679,8 +757,97 @@ class _HeroRecruitmentScreenState extends ConsumerState<HeroRecruitmentScreen> {
                 ],
               ),
             ),
-          ],
-        ),
+                  ],
+                ),
+              ),
+
+              // 6A. Bottom-Left Painted Cyan Summon Plate: Quick 1x Summon
+              Positioned(
+                left: w * 0.068,
+                top: h * 0.862,
+                width: w * 0.405,
+                height: h * 0.082,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: heroState.isMutating
+                        ? null
+                        : (freeReady
+                            ? () => unawaited(_executeDraw('free', isArabic))
+                            : (canSingleKey
+                                ? () =>
+                                    unawaited(_executeDraw('ticket', isArabic))
+                                : (canSingleBullion
+                                    ? () => unawaited(
+                                          _executeDraw('bullion', isArabic),
+                                        )
+                                    : null))),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          freeReady
+                              ? (isArabic ? 'استدعاء مجاني ×1' : 'Free Summon x1')
+                              : (canSingleKey
+                                  ? (isArabic ? 'استدعاء ×1 (مفتاح)' : 'Summon x1 (Key)')
+                                  : (isArabic ? 'استدعاء ×1 (1,000)' : 'Summon x1 (1K)')),
+                          style: const TextStyle(
+                            color: Color(0xFFE0F7FF),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w900,
+                            shadows: <Shadow>[
+                              Shadow(color: Colors.black87, blurRadius: 4),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 6B. Bottom-Right Painted Gold Summon Plate: Quick 10x Summon
+              Positioned(
+                left: w * 0.525,
+                top: h * 0.862,
+                width: w * 0.405,
+                height: h * 0.082,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: heroState.isMutating
+                        ? null
+                        : (canTenKey
+                            ? () =>
+                                unawaited(_executeDraw('ticket_10', isArabic))
+                            : (canTenBullion
+                                ? () => unawaited(
+                                      _executeDraw('bullion_10', isArabic),
+                                    )
+                                : null)),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          canTenKey
+                              ? (isArabic ? 'استدعاء ×10 (10 مفاتيح)' : 'Summon x10 (Keys)')
+                              : (isArabic ? 'استدعاء ملكي ×10' : 'Royal Summon x10'),
+                          style: const TextStyle(
+                            color: Color(0xFF1F1200),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

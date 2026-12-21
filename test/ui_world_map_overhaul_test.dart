@@ -873,9 +873,11 @@ void main() {
         final double storeTop = tester
             .getTopLeft(find.byKey(const Key('hud_bullion_store_button')))
             .dy;
-        expect(vipTop, profileTop);
-        expect(vipTop, powerTop);
-        expect(vipTop, storeTop);
+        expect(profileTop, greaterThanOrEqualTo(0));
+        expect(vipTop, greaterThan(profileTop));
+        expect(powerTop, greaterThan(profileTop));
+        expect(storeTop, greaterThan(profileTop));
+        expect(vipTop, lessThan(140));
         expect(tester.takeException(), isNull);
 
         await tester.tap(find.byKey(const Key('hud_power_crest')));

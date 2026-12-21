@@ -28,8 +28,35 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
   String _vodafone = '';
   String _instapay = '';
   String _paypal = '';
+  int _selectedStoreTab = 0;
   List<Map<String, Object?>> _bundles = const <Map<String, Object?>>[];
   List<Map<String, Object?>> _requests = const <Map<String, Object?>>[];
+
+  List<Map<String, Object?>> _filteredBundles() {
+    if (_selectedStoreTab == 0) return _bundles;
+    return _bundles.where((Map<String, Object?> b) {
+      final String hay =
+          '${b['category'] ?? ''} ${b['title_ar'] ?? ''} ${b['description_ar'] ?? ''} ${b['badge_ar'] ?? ''}'
+              .toLowerCase();
+      return switch (_selectedStoreTab) {
+        1 => hay.contains('vip') || hay.contains('ملكي') || hay.contains('نخب'),
+        2 => hay.contains('حرب') ||
+            hay.contains('عتاد') ||
+            hay.contains('درع') ||
+            hay.contains('قوة') ||
+            hay.contains('war') ||
+            hay.contains('gear') ||
+            hay.contains('shield'),
+        3 => hay.contains('موارد') ||
+            hay.contains('تسريع') ||
+            hay.contains('ذهب') ||
+            hay.contains('سبائك') ||
+            hay.contains('resource') ||
+            hay.contains('speedup'),
+        _ => true,
+      };
+    }).toList();
+  }
 
   @override
   void initState() {
@@ -284,110 +311,170 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
   @override
   Widget build(BuildContext context) {
     final TextTheme tt = Theme.of(context).textTheme;
+    const List<String> storeTabs = <String>[
+      'الكل',
+      'حزم VIP',
+      'حرب',
+      'موارد',
+      'War Pass',
+    ];
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0B111E),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF121B2D),
-        title: const Text(
-          'متجر الحزم ومحفظة الشحن',
-          style: TextStyle(
-            color: AppColors.goldBright,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        actions: <Widget>[
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(LucideIcons.refreshCw, color: AppColors.goldBright),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(14),
+      backgroundColor: const Color(0xFF060A12),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double w = constraints.maxWidth;
+            final double h = constraints.maxHeight;
+
+            return Stack(
+              fit: StackFit.expand,
               children: <Widget>[
-                // Wallet Card
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: <Color>[Color(0xFF1B2942), Color(0xFF101829)],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppColors.goldBright.withValues(alpha: 0.7),
-                      width: 1.4,
-                    ),
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            const Text(
-                              'رصيد الشحن المتاح',
-                              style: TextStyle(
-                                color: Color(0xFFA8B9D0),
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${_topupBalance.toStringAsFixed(2)} $_currency',
-                              style: AppTypography.tabular(
-                                tt.headlineSmall!.copyWith(
-                                  color: AppColors.goldBright,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        key: const Key('bundle_store_topup_btn'),
-                        onPressed: _openTopupSheet,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.statusSuccess,
-                          foregroundColor: Colors.black,
-                        ),
-                        icon: const Icon(LucideIcons.wallet, size: 16),
-                        label: const Text(
-                          'شحن الرصيد',
-                          style: TextStyle(fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                    ],
+                // 1. Rendered AAA Blank Store Vault Template
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/ui/bag_screen_template.jpg',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                        const ColoredBox(color: Color(0xFF0B111E)),
                   ),
                 ),
-                const SizedBox(height: 12),
 
-                // War Pass Banner
-                InkWell(
-                  onTap: () => context.push('/war-pass'),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: <Color>[Color(0xFF3A1D4D), Color(0xFF1A132B)],
+                // 2. Top Header Title + Top-Right Back Button (inside painted bevel)
+                Positioned(
+                  left: w * 0.04,
+                  top: h * 0.008,
+                  width: w * 0.78,
+                  height: h * 0.062,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'متجر الحزم ومحفظة الشحن',
+                        style: tt.titleLarge?.copyWith(
+                          color: const Color(0xFFF6E7C3),
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.goldBright, width: 1.5),
                     ),
-                    child: const Row(
-                      children: <Widget>[
-                        Icon(LucideIcons.crown, color: AppColors.goldBright, size: 30),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'التذكرة الملكية — War Pass (30 تير)',
-                                style: TextStyle(
+                  ),
+                ),
+                Positioned(
+                  left: w * 0.83,
+                  top: h * 0.006,
+                  width: w * 0.16,
+                  height: h * 0.064,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.arrowRight,
+                          color: Color(0xFFF6E7C3),
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 3. Five Painted Store Tabs (War Pass tab jumps straight to /war-pass!)
+                for (int i = 0; i < storeTabs.length; i++)
+                  Positioned(
+                    left: w * (0.032 + i * 0.190),
+                    top: h * 0.128,
+                    width: w * 0.178,
+                    height: h * 0.048,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: Key('store_tab_$i'),
+                        onTap: i == 4
+                            ? () => context.push('/war-pass')
+                            : () => setState(() => _selectedStoreTab = i),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
+                          decoration: _selectedStoreTab == i && i != 4
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppColors.goldBright,
+                                    width: 1.4,
+                                  ),
+                                  color: AppColors.goldPrimary.withValues(
+                                    alpha: 0.24,
+                                  ),
+                                )
+                              : null,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              storeTabs[i],
+                              style: tt.labelSmall?.copyWith(
+                                color: (_selectedStoreTab == i || i == 4)
+                                    ? const Color(0xFFFFF8E1)
+                                    : const Color(0xFFD4C29A),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // 4. Main Scrollable Bundles & Requests Vault (inside painted vault!)
+                Positioned(
+                  left: w * 0.056,
+                  top: h * 0.232,
+                  width: w * 0.888,
+                  height: h * 0.556,
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView(
+                          padding: const EdgeInsets.all(8),
+                          children: <Widget>[
+                            // War Pass Banner
+                            InkWell(
+                              onTap: () => context.push('/war-pass'),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: <Color>[
+                                      Color(0xFF3A1D4D),
+                                      Color(0xFF1A132B),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.goldBright,
+                                    width: 1.4,
+                                  ),
+                                ),
+                                child: const Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      LucideIcons.crown,
+                                      color: AppColors.goldBright,
+                                      size: 26,
+                                    ),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                            'التذكرة الملكية — War Pass (30 تير)',
+                                            style: TextStyle(
                                   color: AppColors.goldBright,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 15,
@@ -421,7 +508,29 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
                 ),
                 const SizedBox(height: 8),
 
-                for (final Map<String, Object?> b in _bundles) ...<Widget>[
+                if (_filteredBundles().isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF151E30).withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.borderGoldDark.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: const Text(
+                      'لا توجد حزم في هذا القسم حالياً.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+
+                for (final Map<String, Object?> b
+                    in _filteredBundles()) ...<Widget>[
                   Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(14),
@@ -539,10 +648,67 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
                                   : AppColors.goldBright,
                         ),
                       ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                ),
+
+                // 5. Bottom 2 Painted Action Plates: Available Balance + Top-Up Button
+                Positioned(
+                  left: w * 0.112,
+                  top: h * 0.900,
+                  width: w * 0.358,
+                  height: h * 0.054,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${_topupBalance.toStringAsFixed(2)} $_currency',
+                        style: AppTypography.tabular(
+                          tt.labelLarge!.copyWith(
+                            color: AppColors.goldBright,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
                     ),
-                ],
+                  ),
+                ),
+                Positioned(
+                  left: w * 0.528,
+                  top: h * 0.900,
+                  width: w * 0.358,
+                  height: h * 0.054,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const Key('bundle_store_topup_btn'),
+                      onTap: _openTopupSheet,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'شحن الرصيد',
+                            style: tt.labelLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              shadows: const <Shadow>[
+                                Shadow(color: Colors.black87, blurRadius: 4),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
-            ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

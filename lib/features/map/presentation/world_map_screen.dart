@@ -70,6 +70,12 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
         ref.read(worldMapControllerProvider.notifier).initializeWorldMap(
               userId: profile.id,
             );
+      } else if (current.myHqCoord != null) {
+        unawaited(
+          ref
+              .read(worldMapControllerProvider.notifier)
+              .jumpToCoord(current.myHqCoord!),
+        );
       }
       final CombatState combatState = ref.read(combatControllerProvider);
       if (profile != null &&

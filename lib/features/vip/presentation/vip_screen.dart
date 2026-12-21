@@ -81,18 +81,85 @@ class _VipScreenState extends ConsumerState<VipScreen> {
         : BagCatalog.byKey(currentTier.dailyChestSpeedupKey).nameEn;
 
     return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
-      appBar: AppBar(
-        backgroundColor: AppColors.hudPanelDark,
-        title: Text(
-          isArabic ? 'القاعة الملكية VIP' : 'Royal VIP Hall',
-          style: textTheme.titleLarge?.copyWith(color: AppColors.goldBright),
-        ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: AppSpacing.pagePadding,
-          children: <Widget>[
+      backgroundColor: const Color(0xFF060A12),
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // 1. Clean Full-Height Blank AAA Vault Template (NO peeking top tabs or bottom plates)
+              Image.asset(
+                'assets/images/ui/vault_clean_template.jpg',
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                    const ColoredBox(color: Color(0xFF0A101D)),
+              ),
+
+              // 2. Top Banner Title
+              Positioned(
+                left: 0.16 * w,
+                right: 0.16 * w,
+                top: 0.014 * h,
+                height: 0.058 * h,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isArabic ? 'القاعة الملكية VIP' : 'Royal VIP Hall',
+                      style: const TextStyle(
+                        color: Color(0xFFFFE7A0),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        shadows: <Shadow>[
+                          Shadow(
+                            color: Color(0xCC000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 3. Top-Right Back Arrow
+              Positioned(
+                left: 0.862 * w,
+                top: 0.016 * h,
+                width: 0.120 * w,
+                height: 0.056 * h,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: const Center(
+                      child: Icon(
+                        Icons.arrow_forward,
+                        color: Color(0xFFFFE59A),
+                        size: 21,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 4. Full-Height Scrollable VIP Vault Content
+              Positioned(
+                left: 0.058 * w,
+                right: 0.058 * w,
+                top: 0.152 * h,
+                bottom: 0.040 * h,
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  children: <Widget>[
             if (vipState.feedbackMessage != null) ...<Widget>[
               KomPanelCard(
                 borderColor: AppColors.statusSuccess,
@@ -552,8 +619,12 @@ class _VipScreenState extends ConsumerState<VipScreen> {
                 ],
               ),
             ),
-          ],
-        ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

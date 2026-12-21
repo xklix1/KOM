@@ -146,7 +146,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
 
         // 2. Commander Stamina Bar + Floating Home Direction Indicator
         PositionedDirectional(
-          top: 80,
+          top: 132,
           start: AppSpacing.xs,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,7 +293,7 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
 
         // 3. End-Edge Tactical Medallion Rail (Clean Conquerors Style)
         PositionedDirectional(
-          top: 94,
+          top: 132,
           end: AppSpacing.xs,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -579,16 +579,6 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
                         ],
                       ),
                     ),
-                    if (widget.onCombatHubTap != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      _WorldMiniActionPill(
-                        key: const Key('map_combat_hub_button'),
-                        icon: LucideIcons.swords,
-                        label: isArabic ? 'القيادة' : 'Combat',
-                        accentColor: AppColors.statusDanger,
-                        onTap: widget.onCombatHubTap!,
-                      ),
-                    ],
                   ],
                   ),
                 ),
@@ -611,61 +601,6 @@ class _WorldMapHudOverlayState extends State<WorldMapHudOverlay> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _WorldMiniActionPill extends StatelessWidget {
-  const _WorldMiniActionPill({
-    required this.icon,
-    required this.label,
-    required this.accentColor,
-    required this.onTap,
-    super.key,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color accentColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.pillRadius,
-        child: Container(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 8,
-            vertical: 5,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.hudPanelDark.withValues(alpha: 0.92),
-            borderRadius: AppRadii.pillRadius,
-            border: Border.all(
-              color: accentColor.withValues(alpha: 0.65),
-              width: 1.0,
-            ),
-          ),
-            child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(icon, size: 13, color: accentColor),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 10.5,
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

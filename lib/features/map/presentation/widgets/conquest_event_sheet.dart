@@ -774,57 +774,95 @@ class ConquestEventSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        key: const Key('conquest_event_sheet'),
-        height: MediaQuery.sizeOf(context).height * 0.86,
-        margin: const EdgeInsetsDirectional.fromSTEB(10, 0, 10, 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFF13110E),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.goldBright.withValues(alpha: 0.72),
-            width: 1.4,
-          ),
-        ),
-        child: Column(
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 4),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      isArabic
-                          ? 'حرب السيطرة على العاصمة والمدن'
-                          : 'Royal Capital & Cities Conquest',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.goldBright,
-                            fontWeight: FontWeight.w900,
-                          ),
+    return SizedBox(
+      key: const Key('conquest_event_sheet'),
+      height: MediaQuery.sizeOf(context).height * 0.92,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // 1. Dedicated Blank AAA Capital Conquest Template
+                Image.asset(
+                  'assets/images/ui/capital_conquest_template.jpg',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      const ColoredBox(color: Color(0xFF0A101D)),
+                ),
+
+                // 2. Top Imperial Title
+                Positioned(
+                  left: w * 0.14,
+                  right: w * 0.16,
+                  top: h * 0.016,
+                  height: h * 0.062,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isArabic
+                            ? 'حرب السيطرة على العاصمة والمدن'
+                            : 'Royal Capital & Cities Conquest',
+                        style: const TextStyle(
+                          color: Color(0xFFFFE7A0),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          shadows: <Shadow>[
+                            Shadow(
+                              color: Colors.black87,
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      LucideIcons.x,
-                      color: AppColors.textSecondary,
-                      size: 20,
+                ),
+
+                // 3. Top-Right Close / Back Button inside painted square plate
+                Positioned(
+                  left: w * 0.858,
+                  top: h * 0.018,
+                  width: w * 0.120,
+                  height: h * 0.062,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(10),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.x,
+                          color: Color(0xFFFFE59A),
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+
+                // 4. Conquest Hub Body mounted cleanly inside the imperial template
+                Positioned(
+                  left: w * 0.056,
+                  right: w * 0.056,
+                  top: h * 0.125,
+                  bottom: h * 0.035,
+                  child: ConquestHubBody(
+                    isArabic: isArabic,
+                    onJumpToCoord: onJumpToCoord,
+                    closeSheetOnAction: true,
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: ConquestHubBody(
-                isArabic: isArabic,
-                onJumpToCoord: onJumpToCoord,
-                closeSheetOnAction: true,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

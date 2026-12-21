@@ -103,162 +103,249 @@ class _BagScreenState extends ConsumerState<BagScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
-      appBar: AppBar(
-        backgroundColor: AppColors.hudPanelDark,
-        title: Text(
-          isArabic ? 'الحقيبة والمخزون' : 'Commander Bag',
-          style: textTheme.titleLarge?.copyWith(color: AppColors.goldBright),
-        ),
-      ),
+      backgroundColor: const Color(0xFF060A12),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            SizedBox(
-              height: 50,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 8,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double w = constraints.maxWidth;
+            final double h = constraints.maxHeight;
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // 1. Rendered AAA Blank Bag Vault Template
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/ui/bag_screen_template.jpg',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                        const ColoredBox(color: Color(0xFF0A101B)),
+                  ),
                 ),
-                itemCount: tabLabels.length,
-                separatorBuilder: (BuildContext _, int _) =>
-                    const SizedBox(width: 8),
-                itemBuilder: (BuildContext context, int index) {
-                  final bool selected = _selectedFilterIndex == index;
-                  return InkWell(
-                    key: Key('bag_filter_tab_$index'),
-                    onTap: () => setState(() => _selectedFilterIndex = index),
-                    borderRadius: AppRadii.pillRadius,
-                    child: Container(
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.goldBright
-                            : AppColors.hudPanelDark,
-                        borderRadius: AppRadii.pillRadius,
-                        border: Border.all(
-                          color: selected
-                              ? AppColors.goldBright
-                              : AppColors.borderGoldDark,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          tabLabels[index],
-                          style: textTheme.labelMedium?.copyWith(
-                            color: selected
-                                ? AppColors.bgNightSky
-                                : AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
+
+                // 2. Top Header Title + Top-Right Back Button (inside painted bevel)
+                Positioned(
+                  left: w * 0.04,
+                  top: h * 0.008,
+                  width: w * 0.78,
+                  height: h * 0.062,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isArabic ? 'الحقيبة والمخزون' : 'Commander Bag',
+                        style: textTheme.titleLarge?.copyWith(
+                          color: const Color(0xFFF6E7C3),
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-            if (bagState.feedbackMessage != null)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.md,
-                  0,
-                  AppSpacing.md,
-                  8,
+                  ),
                 ),
-                child: KomPanelCard(
-                  borderColor: AppColors.statusSuccess,
-                  startAccentColor: AppColors.statusSuccess,
-                  padding: AppSpacing.compactPadding,
-                  child: Text(
-                    bagState.feedbackMessage!,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.statusSuccess,
+                Positioned(
+                  left: w * 0.83,
+                  top: h * 0.006,
+                  width: w * 0.16,
+                  height: h * 0.064,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.arrowRight,
+                          color: Color(0xFFF6E7C3),
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            if (bagState.errorMessage != null)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.md,
-                  0,
-                  AppSpacing.md,
-                  8,
-                ),
-                child: KomPanelCard(
-                  borderColor: AppColors.statusDanger,
-                  startAccentColor: AppColors.statusDanger,
-                  padding: AppSpacing.compactPadding,
-                  child: Text(
-                    bagState.errorMessage!,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.statusDanger,
-                    ),
-                  ),
-                ),
-              ),
-            Expanded(
-              child: visibleItems.isEmpty
-                  ? Center(
-                      child: KomPanelCard(
-                        padding: AppSpacing.pagePadding,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(
-                              LucideIcons.backpack,
-                              size: 36,
-                              color: AppColors.goldPrimary,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              isArabic
-                                  ? 'لا توجد عناصر في هذا التصنيف حالياً.'
-                                  : 'No items in this category yet.',
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: AppColors.textSecondary,
+
+                // 3. Five Category Tabs (mounted directly over the 5 painted tabs)
+                for (int i = 0; i < tabLabels.length; i++)
+                  Positioned(
+                    left: w * (0.032 + i * 0.190),
+                    top: h * 0.128,
+                    width: w * 0.178,
+                    height: h * 0.048,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: Key('bag_filter_tab_$i'),
+                        onTap: () => setState(() => _selectedFilterIndex = i),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
+                          decoration: _selectedFilterIndex == i
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppColors.goldBright,
+                                    width: 1.4,
+                                  ),
+                                  color: AppColors.goldPrimary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                )
+                              : null,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              tabLabels[i],
+                              style: textTheme.labelSmall?.copyWith(
+                                color: _selectedFilterIndex == i
+                                    ? const Color(0xFFFFF8E1)
+                                    : AppColors.textSecondary,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10,
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    )
-                  : GridView.builder(
-                      padding: AppSpacing.pagePadding,
-                      gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 86,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 0.96,
-                      ),
-                      itemCount: visibleItems.length,
-                      itemBuilder: (BuildContext context, int index) {
-                        final PlayerBagItem item = visibleItems[index];
-                        final BagItemDefinition def = BagCatalog.byKey(
-                          item.itemKey,
-                          catalog: bagState.catalog,
-                        );
-                        return _BagGridCard(
-                          key: Key('bag_item_card_${item.itemKey}'),
-                          item: item,
-                          definition: def,
-                          isArabic: isArabic,
-                          onTap: () => unawaited(
-                            _openItemSheet(item, def, isArabic),
-                          ),
-                        );
-                      },
                     ),
-            ),
-          ],
+                  ),
+
+                // 4. Main Scrollable Item Grid (mounted cleanly INSIDE painted vault)
+                Positioned(
+                  left: w * 0.056,
+                  top: h * 0.232,
+                  width: w * 0.888,
+                  height: h * 0.556,
+                  child: Column(
+                    children: <Widget>[
+                      if (bagState.feedbackMessage != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: KomPanelCard(
+                            borderColor: AppColors.statusSuccess,
+                            startAccentColor: AppColors.statusSuccess,
+                            padding: AppSpacing.compactPadding,
+                            child: Text(
+                              bagState.feedbackMessage!,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.statusSuccess,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (bagState.errorMessage != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: KomPanelCard(
+                            borderColor: AppColors.statusDanger,
+                            startAccentColor: AppColors.statusDanger,
+                            padding: AppSpacing.compactPadding,
+                            child: Text(
+                              bagState.errorMessage!,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.statusDanger,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: visibleItems.isEmpty
+                            ? Center(
+                                child: Text(
+                                  isArabic
+                                      ? 'لا توجد عناصر في هذا التصنيف حالياً.'
+                                      : 'No items in this category yet.',
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              )
+                            : GridView.builder(
+                                padding: const EdgeInsets.all(6),
+                                gridDelegate:
+                                    const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 86,
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 8,
+                                  childAspectRatio: 0.96,
+                                ),
+                                itemCount: visibleItems.length,
+                                itemBuilder: (BuildContext context, int index) {
+                                  final PlayerBagItem item =
+                                      visibleItems[index];
+                                  final BagItemDefinition def =
+                                      BagCatalog.byKey(
+                                    item.itemKey,
+                                    catalog: bagState.catalog,
+                                  );
+                                  return _BagGridCard(
+                                    key: Key('bag_item_card_${item.itemKey}'),
+                                    item: item,
+                                    definition: def,
+                                    isArabic: isArabic,
+                                    onTap: () => unawaited(
+                                      _openItemSheet(item, def, isArabic),
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 5. Bottom Utility Bar (mounted inside painted 2-button footer)
+                Positioned(
+                  left: w * 0.112,
+                  top: h * 0.900,
+                  width: w * 0.358,
+                  height: h * 0.054,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isArabic
+                            ? 'العناصر: ${visibleItems.length}'
+                            : 'Items: ${visibleItems.length}',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: const Color(0xFFF6E7C3),
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: w * 0.528,
+                  top: h * 0.900,
+                  width: w * 0.358,
+                  height: h * 0.054,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => GoRouter.maybeOf(context)?.push('/store'),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isArabic ? 'متجر الحزم' : 'Bundle Store',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              shadows: const <Shadow>[
+                                Shadow(color: Colors.black87, blurRadius: 4),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/map/application/capital_controller.dart';
@@ -216,62 +217,27 @@ class _RoyalPositionsScreenState extends ConsumerState<RoyalPositionsScreen> {
     final List<RoyalTitleSlot> punishRow1 = punishSlots.take(4).toList();
     final List<RoyalTitleSlot> punishRow2 = punishSlots.skip(4).take(4).toList();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF17130E),
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            // Top bar matching Conquerors style
-            Container(
-              height: 54,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: <Color>[Color(0xFF282117), Color(0xFF1D1710)],
-                ),
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppColors.goldBright.withValues(alpha: 0.45),
-                  ),
-                ),
-              ),
-              child: Row(
-                children: <Widget>[
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      LucideIcons.chevronRight,
-                      color: AppColors.goldBright,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      isArabic ? 'المنصب' : 'Royal Positions',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(capitalControllerProvider.notifier).load(),
-                    icon: const Icon(
-                      LucideIcons.refreshCw,
-                      color: AppColors.goldBright,
-                      size: 19,
-                    ),
-                  ),
-                ],
-              ),
+    return AaaVaultScaffold(
+      title: isArabic ? 'المناصب الملكية' : 'Royal Positions',
+      leadingActions: <Widget>[
+        IconButton(
+          onPressed: () =>
+              ref.read(capitalControllerProvider.notifier).load(),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            color: Color(0xFFFFE59A),
+            size: 18,
+          ),
+        ),
+      ],
+      child: Column(
+        children: <Widget>[
+          if (ui.isLoading)
+            const LinearProgressIndicator(
+              color: AppColors.goldBright,
+              minHeight: 2,
             ),
-            if (ui.isLoading)
-              const LinearProgressIndicator(
-                color: AppColors.goldBright,
-                minHeight: 2,
-              ),
-            Expanded(
+          Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
                 child: Column(
@@ -408,7 +374,6 @@ class _RoyalPositionsScreenState extends ConsumerState<RoyalPositionsScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 

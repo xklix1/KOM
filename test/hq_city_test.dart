@@ -625,7 +625,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(repo.initializeCalls, 1);
-    expect(find.text('مقر 1'), findsOneWidget);
+    expect(find.text('مقر 1'), findsNothing);
     expect(find.text('50K'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('القوة 1,450'), findsOneWidget);
@@ -910,7 +910,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byKey(const Key('dock_forces_button')), findsNothing);
-      expect(find.text('الأهداف'), findsOneWidget);
+      expect(find.text('الأهداف'), findsNothing);
+      expect(find.text('التمركز'), findsNothing);
+      expect(find.text('الأحداث'), findsOneWidget);
       expect(find.byKey(const Key('dock_bag_button')), findsOneWidget);
       expect(find.byKey(const Key('dock_mail_button')), findsOneWidget);
       expect(find.byKey(const Key('dock_heroes_button')), findsOneWidget);

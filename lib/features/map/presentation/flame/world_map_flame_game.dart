@@ -2014,6 +2014,7 @@ class WorldMapGridComponent extends Component
             accent: accent,
           );
         case MarchType.gather:
+        case MarchType.reinforce:
           _drawSupplyConvoyFormation3d(
             canvas,
             center: markerPos,

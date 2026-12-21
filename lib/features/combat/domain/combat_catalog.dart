@@ -402,7 +402,8 @@ enum MarchType {
   attack('attack', LucideIcons.swords, AppColors.statusDanger, 6),
   gather('gather', LucideIcons.truck, AppColors.statusSuccess, 7),
   rally('rally', LucideIcons.users, AppColors.goldBright, 6),
-  camp('camp', LucideIcons.tent, Color(0xFF10B981), 6);
+  camp('camp', LucideIcons.tent, Color(0xFF10B981), 6),
+  reinforce('reinforce', LucideIcons.shieldPlus, Color(0xFF22C55E), 5);
 
   const MarchType(this.key, this.icon, this.accentColor, this.secondsPerTile);
 
@@ -423,6 +424,8 @@ enum MarchType {
         return isArabic ? 'حشد جماعي' : 'Alliance Rally';
       case MarchType.camp:
         return isArabic ? 'احتلال وتخييم' : 'Occupy / Camp';
+      case MarchType.reinforce:
+        return isArabic ? 'دعم الحليف' : 'Reinforce Ally';
     }
   }
 

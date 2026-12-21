@@ -112,10 +112,6 @@ class CityHudOverlay extends StatelessWidget {
         onBagTap ?? () => onFutureFeatureTap(isArabic ? 'الحقيبة' : 'Bag');
     final VoidCallback openAlliance = onAllianceTap ??
         () => onFutureFeatureTap(isArabic ? 'التحالف' : 'Alliance');
-    final VoidCallback openObjectives = onObjectivesTap ??
-        () => onFutureFeatureTap(
-              isArabic ? 'أهداف الإمبراطورية' : 'Empire Objectives',
-            );
     final VoidCallback openMail = onReportsTap ??
         () => onFutureFeatureTap(
               isArabic ? 'البريد والتقارير' : 'Mail & Reports',
@@ -142,88 +138,21 @@ class CityHudOverlay extends StatelessWidget {
           ),
         ),
 
-        // 2. Compact 3-Island Quick-Jump Selector directly below center crest
-        if (onIslandJumpTap != null)
-          PositionedDirectional(
-            top: 76,
-            start: 68,
-            end: 68,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 6,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.hudPanelDark.withValues(alpha: 0.88),
-                  borderRadius: AppRadii.pillRadius,
-                  border: Border.all(
-                    color: AppColors.borderGoldDark.withValues(alpha: 0.8),
-                  ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      for (int i = 0;
-                          i < CityDistrictLayout.islands.length;
-                          i++) ...<Widget>[
-                        if (i > 0) const SizedBox(width: 4),
-                        _IslandJumpChip(
-                          key: Key(
-                            'island_jump_${CityDistrictLayout.islands[i].id.name}',
-                          ),
-                          island: CityDistrictLayout.islands[i],
-                          selected:
-                              activeIsland == CityDistrictLayout.islands[i].id,
-                          isArabic: isArabic,
-                          onTap: () => onIslandJumpTap!(
-                            CityDistrictLayout.islands[i].id,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        // 2. Island quick-jump bar removed per user request for clean City view.
 
         // 3. Start vertical rail removed per user request for clean 3D city view.
 
-        // 4. End vertical rail: Goals, Build Timer Orb, Center, Refresh
+        // 4. End vertical rail: Build Timer Orb + Events only (Goals & Center removed per user request)
         PositionedDirectional(
           top: 130,
           end: 8,
           child: Column(
             children: <Widget>[
-              _OrnateSideMedallion(
-                key: const Key('hud_objectives_orb'),
-                assetPath: GameAssets.hudDockGoals,
-                assetPadding: 4,
-                icon: LucideIcons.scrollText,
-                label: isArabic ? 'الأهداف' : 'Goals',
-                tooltip: isArabic ? 'أهداف الإمبراطورية' : 'Empire Objectives',
-                accentColor: AppColors.goldPrimary,
-                onTap: openObjectives,
-              ),
-              const SizedBox(height: 6),
               _BuildTimerOrb(
                 activeUpgrade: activeUpgrade,
                 serverNowUtc: serverNowUtc,
                 isArabic: isArabic,
                 onTap: onBuildTimerTap,
-              ),
-              const SizedBox(height: 6),
-              _OrnateSideMedallion(
-                assetPath: GameAssets.buildingParentHq,
-                assetPadding: 4,
-                icon: LucideIcons.crosshair,
-                label: isArabic ? 'التمركز' : 'Center',
-                tooltip: isArabic ? 'تمركز المدينة' : 'Center City',
-                accentColor: AppColors.goldPrimary,
-                onTap: onRecenterTap,
               ),
               const SizedBox(height: 6),
               _OrnateSideMedallion(
@@ -325,52 +254,6 @@ class CityHudOverlay extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _IslandJumpChip extends StatelessWidget {
-  const _IslandJumpChip({
-    required this.island,
-    required this.selected,
-    required this.isArabic,
-    required this.onTap,
-    super.key,
-  });
-
-  final CityIslandSpec island;
-  final bool selected;
-  final bool isArabic;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadii.pillRadius,
-      child: Container(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: 8,
-          vertical: 3,
-        ),
-        decoration: BoxDecoration(
-          color: selected
-              ? island.accentColor.withValues(alpha: 0.24)
-              : Colors.transparent,
-          borderRadius: AppRadii.pillRadius,
-          border: Border.all(
-            color: selected ? island.accentColor : Colors.transparent,
-          ),
-        ),
-        child: Text(
-          isArabic ? island.shortLabelAr : island.shortLabelEn,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: selected ? island.accentColor : AppColors.textSecondary,
-                fontWeight: FontWeight.w800,
-                fontSize: 10.5,
-              ),
-        ),
-      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_responsive.dart';
@@ -128,26 +129,20 @@ class CommanderPowerScreen extends ConsumerWidget {
     final AsyncValue<CommanderCityDetails> detailsAsync =
         ref.watch(commanderCityDetailsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          isArabic ? 'معلومات الأمير والمدينة' : 'Commander & City Info',
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: () => ref.invalidate(commanderCityDetailsProvider),
-            icon: const Icon(LucideIcons.refreshCw, size: 19),
+    return AaaVaultScaffold(
+      title: isArabic ? 'معلومات الأمير والمدينة' : 'Commander & City Info',
+      leadingActions: <Widget>[
+        IconButton(
+          tooltip: isArabic ? 'تحديث' : 'Refresh',
+          onPressed: () => ref.invalidate(commanderCityDetailsProvider),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            size: 18,
+            color: Color(0xFFFFE59A),
           ),
-        ],
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: AppColors.nightMetropolisGradient,
         ),
-        child: SafeArea(
-          top: false,
-          child: KomResponsiveBody(
+      ],
+      child: KomResponsiveBody(
             child: detailsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (Object err, StackTrace _) => Center(
@@ -700,12 +695,18 @@ class CommanderPowerScreen extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
-                                  Text(
-                                    'ATK ${_formatPctFromBps(atk)} · DEF ${_formatPctFromBps(def)} · HP ${_formatPctFromBps(hp)}',
-                                    style: AppTypography.tabular(
-                                      textTheme.labelSmall!.copyWith(
-                                        color: AppColors.statusSuccess,
-                                        fontWeight: FontWeight.w700,
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: Text(
+                                        'ATK ${_formatPctFromBps(atk)} · DEF ${_formatPctFromBps(def)} · HP ${_formatPctFromBps(hp)}',
+                                        style: AppTypography.tabular(
+                                          textTheme.labelSmall!.copyWith(
+                                            color: AppColors.statusSuccess,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -721,8 +722,6 @@ class CommanderPowerScreen extends ConsumerWidget {
               },
             ),
           ),
-        ),
-      ),
     );
   }
 

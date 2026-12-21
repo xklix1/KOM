@@ -256,244 +256,291 @@ class _MailInboxScreenState extends ConsumerState<MailInboxScreen> {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF17130E),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF211B13),
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          onPressed: () {
-            if (_openFolder != null) {
-              setState(() => _openFolder = null);
-            } else {
-              Navigator.of(context).maybePop();
-            }
-          },
-          icon: const Icon(LucideIcons.chevronRight, color: AppColors.goldBright),
-        ),
-        title: Text(
-          _openFolder == null
-              ? (isArabic ? 'البريد' : 'Mail')
-              : (isArabic ? _openFolder!.titleAr : _openFolder!.titleEn),
-          style: textTheme.titleLarge?.copyWith(
-            color: AppColors.goldBright,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.5),
-          child: Container(
-            height: 1.5,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: <Color>[
-                  Colors.transparent,
-                  AppColors.goldBright,
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: _openFolder == null
-          ? _buildFolderList(context, allReports, isArabic)
-          : _buildFolderDetail(context, _openFolder!, allReports, isArabic),
-      bottomNavigationBar: _openFolder == null
-          ? SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsetsDirectional.fromSTEB(24, 10, 24, 14),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF1B1610),
-                  border: Border(
-                    top: BorderSide(color: Color(0xFF4A3C26), width: 1),
+      backgroundColor: const Color(0xFF060A12),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double w = constraints.maxWidth;
+            final double h = constraints.maxHeight;
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                // 1. Rendered AAA Blank 6-Folder Mail Hub Template
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/ui/mail_hub_template.jpg',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                    errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                        const ColoredBox(color: Color(0xFF0A101B)),
                   ),
                 ),
-                child: Center(
-                  heightFactor: 1,
-                  child: SizedBox(
-                    width: 190,
-                    height: 42,
-                    child: OutlinedButton(
-                      key: const Key('mail_mark_all_read_button'),
-                      onPressed: _markAllRead,
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFF3E3A34),
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(
-                          color: Color(0xFF8B7D65),
-                          width: 1.2,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
+
+                // 2. Top Header Title + Top-Right Back Button (inside painted bevel)
+                Positioned(
+                  left: w * 0.04,
+                  top: h * 0.012,
+                  width: w * 0.68,
+                  height: h * 0.070,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
                       child: Text(
-                        isArabic ? 'قراءة الكل' : 'Read All',
-                        style: textTheme.titleSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                        _openFolder == null
+                            ? (isArabic ? 'البريد' : 'Mail')
+                            : (isArabic
+                                ? _openFolder!.titleAr
+                                : _openFolder!.titleEn),
+                        style: textTheme.titleLarge?.copyWith(
+                          color: const Color(0xFFF6E7C3),
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            )
-          : null,
-    );
-  }
-
-  Widget _buildFolderList(
-    BuildContext context,
-    List<BattleReport> allReports,
-    bool isArabic,
-  ) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-    return ListView.separated(
-      padding: const EdgeInsetsDirectional.symmetric(vertical: 6),
-      itemCount: _MailFolder.values.length,
-      separatorBuilder: (BuildContext _, int _) => const Divider(
-        height: 1,
-        thickness: 1,
-        color: Color(0xFF32291D),
-      ),
-      itemBuilder: (BuildContext context, int index) {
-        final _MailFolder folder = _MailFolder.values[index];
-        final List<BattleReport> reps = _reportsForFolder(folder, allReports);
-        final List<_SystemMailItem> sys = _systemMailsForFolder(folder);
-        final int totalCount = reps.length + sys.length;
-        final int unreadCount =
-            reps.where((BattleReport r) => !r.isRead).length +
-                sys.where((_SystemMailItem m) => !m.isRead).length;
-
-        String preview = '';
-        String timeLabel = '';
-        if (folder == _MailFolder.favorites) {
-          timeLabel = isArabic ? 'الكمية : $totalCount' : 'Count: $totalCount';
-        } else if (sys.isNotEmpty) {
-          preview = sys.first.titleAr;
-          timeLabel = _formatDate(sys.first.createdAtUtc, isArabic: isArabic);
-        } else if (reps.isNotEmpty) {
-          final BattleReport latest = reps.first;
-          preview = latest.title;
-          timeLabel = _formatDate(latest.createdAtUtc, isArabic: isArabic);
-        } else {
-          timeLabel = isArabic ? 'لا يوجد' : 'Empty';
-        }
-
-        return InkWell(
-          key: Key('mail_folder_${folder.key}'),
-          onTap: () => setState(() => _openFolder = folder),
-          child: Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            color: const Color(0xFF1D1812),
-            child: Row(
-              children: <Widget>[
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: <Widget>[
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const RadialGradient(
-                          colors: <Color>[Color(0xFF3A3122), Color(0xFF1B150E)],
+                Positioned(
+                  left: w * 0.72,
+                  top: h * 0.008,
+                  width: w * 0.27,
+                  height: h * 0.095,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        if (_openFolder != null) {
+                          setState(() => _openFolder = null);
+                        } else {
+                          Navigator.of(context).maybePop();
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.arrowRight,
+                          color: Color(0xFFF6E7C3),
+                          size: 22,
                         ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 3. Six Folder Plates (mounted directly over the 6 painted plates!)
+                if (_openFolder == null)
+                  for (int i = 0; i < _MailFolder.values.length; i++)
+                    Builder(
+                      builder: (BuildContext context) {
+                        final _MailFolder folder = _MailFolder.values[i];
+                        final List<BattleReport> reps =
+                            _reportsForFolder(folder, allReports);
+                        final List<_SystemMailItem> sys =
+                            _systemMailsForFolder(folder);
+                        final int totalCount = reps.length + sys.length;
+                        final int unreadCount = reps
+                                .where((BattleReport r) => !r.isRead)
+                                .length +
+                            sys.where((_SystemMailItem m) => !m.isRead).length;
+                        final String previewText = sys.isNotEmpty
+                            ? sys.first.titleAr
+                            : (reps.isNotEmpty
+                                ? reps.first.title
+                                : (isArabic
+                                    ? 'لا توجد رسائل حالياً'
+                                    : 'No messages yet'));
+
+                        return Positioned(
+                          left: w * 0.052,
+                          top: h * (0.145 + i * 0.122),
+                          width: w * 0.896,
+                          height: h * 0.102,
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              key: Key('mail_folder_${folder.key}'),
+                              onTap: () => setState(() => _openFolder = folder),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Row(
+                                  children: <Widget>[
+                                    const SizedBox(width: 14),
+                                    // Unread badge + Title/Preview across left/center
+                                    if (unreadCount > 0) ...<Widget>[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.statusDanger,
+                                          borderRadius: AppRadii.pillRadius,
+                                        ),
+                                        child: Text(
+                                          unreadCount > 99
+                                              ? '99+'
+                                              : '$unreadCount',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: <Widget>[
+                                          Text(
+                                            '${isArabic ? folder.titleAr : folder.titleEn} ($totalCount)',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: textTheme.titleSmall
+                                                ?.copyWith(
+                                              color: const Color(0xFFF6E7C3),
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            previewText,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: textTheme.labelSmall
+                                                ?.copyWith(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // Real PNG Folder Icon seated DEAD-CENTER inside right gold ring
+                                    SizedBox(
+                                      width: w * 0.140,
+                                      child: Center(
+                                        child: ClipOval(
+                                          child: Image.asset(
+                                            folder.assetPath,
+                                            width: (h * 0.062).clamp(36.0, 48.0),
+                                            height:
+                                                (h * 0.062).clamp(36.0, 48.0),
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (
+                                              BuildContext _,
+                                              Object _,
+                                              StackTrace? _,
+                                            ) =>
+                                                Icon(
+                                              folder.icon,
+                                              color: folder.accent,
+                                              size: 24,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: w * 0.048),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                else
+                  // Open Folder Detail List inside a clean dark tactical drawer
+                  Positioned(
+                    left: w * 0.03,
+                    right: w * 0.03,
+                    top: h * 0.125,
+                    bottom: h * 0.02,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xF20A111D),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: const Color(0xFF6B593B),
+                          color: AppColors.goldPrimary.withValues(alpha: 0.7),
                           width: 1.4,
                         ),
                       ),
-                      padding: const EdgeInsets.all(10),
-                      child: Image.asset(
-                        folder.assetPath,
-                        fit: BoxFit.contain,
-                        errorBuilder:
-                            (BuildContext _, Object _, StackTrace? _) => Icon(
-                          folder.icon,
-                          color: folder.accent,
-                          size: 28,
+                      clipBehavior: Clip.antiAlias,
+                      child: _buildFolderDetail(
+                        context,
+                        _openFolder!,
+                        allReports,
+                        isArabic,
+                      ),
+                    ),
+                  ),
+
+                // 4. Bottom 2 Action Plates (Refresh + Read All)
+                if (_openFolder == null) ...<Widget>[
+                  Positioned(
+                    left: w * 0.072,
+                    top: h * 0.916,
+                    width: w * 0.398,
+                    height: h * 0.056,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: _loadSystemMails,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              isArabic ? 'تحديث البريد' : 'Refresh',
+                              style: textTheme.labelLarge?.copyWith(
+                                color: const Color(0xFFF6E7C3),
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    if (unreadCount > 0)
-                      PositionedDirectional(
-                        top: -2,
-                        end: -2,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.statusDanger,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.white, width: 1),
-                          ),
-                          child: Text(
-                            unreadCount > 99 ? '99+' : '$unreadCount',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              isArabic ? folder.titleAr : folder.titleEn,
-                              style: textTheme.titleMedium?.copyWith(
-                                color: const Color(0xFFF3E4C6),
-                                fontWeight: FontWeight.w800,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Text(
-                            timeLabel,
-                            style: textTheme.labelMedium?.copyWith(
-                              color: const Color(0xFFB5A589),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (preview.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 5),
-                        Text(
-                          preview,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFFA69881),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
                   ),
-                ),
+                  Positioned(
+                    left: w * 0.528,
+                    top: h * 0.916,
+                    width: w * 0.398,
+                    height: h * 0.056,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('mail_mark_all_read_button'),
+                        onTap: _markAllRead,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              isArabic ? 'قراءة الكل' : 'Read All',
+                              style: textTheme.labelLarge?.copyWith(
+                                color: const Color(0xFF1F1200),
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ),
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
     );
   }
 

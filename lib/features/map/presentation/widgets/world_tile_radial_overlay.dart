@@ -530,14 +530,16 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
         _RadialActionItem(
           buttonKey: const Key('tile_radial_ally_support'),
           label: isArabic ? 'دعم الحليف' : 'Reinforce',
-          icon: LucideIcons.handshake,
+          icon: LucideIcons.shieldPlus,
           assetPath: GameAssets.btnReinforce,
           fallbackAssetPath: GameAssets.hudDockAlliance,
           accentColor: AppColors.statusSuccess,
-          onTap: () {
-            widget.onDismiss();
-            context.push('/alliance');
-          },
+          onTap: () => _launchMarch(
+            context,
+            marchType: MarchType.reinforce,
+            tile: tile,
+            isArabic: isArabic,
+          ),
         ),
         detailsAction,
       ];

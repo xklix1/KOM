@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
@@ -214,33 +215,27 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
     final PlayerHero? slot2 =
         heroState.heroes.where((PlayerHero h) => h.garrisonSlot == 2).firstOrNull;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgNightSky,
-      appBar: AppBar(
-        title: Text(
-          isArabic ? 'معسكر الأبطال' : 'Heroes Camp',
-          style: textTheme.titleMedium?.copyWith(
-            color: AppColors.goldBright,
-            fontWeight: FontWeight.w900,
+    return AaaVaultScaffold(
+      title: isArabic ? 'معسكر الأبطال' : 'Heroes Camp',
+      vaultPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      leadingActions: <Widget>[
+        IconButton(
+          tooltip: isArabic ? 'تحديث' : 'Refresh',
+          onPressed: heroState.isLoading
+              ? null
+              : () => unawaited(
+                    ref
+                        .read(heroControllerProvider.notifier)
+                        .initializeHeroes(),
+                  ),
+          icon: const Icon(
+            LucideIcons.refreshCw,
+            size: 18,
+            color: Color(0xFFFFE59A),
           ),
         ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: heroState.isLoading
-                ? null
-                : () => unawaited(
-                      ref
-                          .read(heroControllerProvider.notifier)
-                          .initializeHeroes(),
-                    ),
-            icon: const Icon(LucideIcons.refreshCw, size: 19),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
+      ],
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (heroState.isOffline) const KomOfflineBanner(),
@@ -599,7 +594,6 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }

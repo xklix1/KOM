@@ -319,9 +319,12 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
     required int hqLevel,
     required int sciMarchPct,
   }) {
-    final int base =
-        1000 + (hero.level * 120) + (hero.stars * 350) + (hqLevel * 30);
-    return (base * (1.0 + (sciMarchPct / 10000.0))).round();
+    return HeroCatalog.heroCommandCapacity(
+      level: hero.level,
+      stars: hero.stars,
+      hqLevel: hqLevel,
+      sciMarchPct: sciMarchPct,
+    );
   }
 
   void _syncTroopsFromSelectedHeroes({
@@ -650,148 +653,148 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
     final bool slotsFull = widget.joinRallyId == null &&
         combatState.activeMarches.length >= combatState.maxMarches;
     final bool hasShieldWarning = widget.marchType != MarchType.gather &&
+        widget.marchType != MarchType.reinforce &&
         !widget.isRebelCamp &&
         (combatState.defense?.isShieldActiveAt(nowUtc) ?? false);
 
-    return Container(
-      color: const Color(0xFF0E1117),
-      child: SafeArea(
-        bottom: true,
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool bounded = constraints.hasBoundedHeight;
-            final Widget telemetryStrip = _buildTacticalTelemetryStrip(
-              context,
-              isArabic: isArabic,
-              eval: eval,
-              travelEta: travelEta,
-              gatherEta: gatherEta,
-              marchCapacity: marchCapacity,
-            );
-            final Widget heroBanner = isHeroCouncilMode
-                ? _buildImperialHeroFan(
-                    context,
-                    isArabic: isArabic,
-                    unlockedHeroes: unlockedHeroes,
-                    readyStacks: readyStacks,
-                    maxHeroes: maxHeroes,
-                    hqLevel: hqLevel,
-                    sciMarchPct: sciMarchPct,
-                  )
-                : _buildHeroBannerSection(
-                    context,
-                    isArabic: isArabic,
-                    unlockedHeroes: unlockedHeroes,
-                    busyHeroKeys: busyHeroKeys,
-                    maxHeroes: maxHeroes,
-                  );
-            final Widget presetStrip = _buildPresetBar(
-              context,
-              readyStacks: readyStacks,
-              unlockedHeroes: unlockedHeroes,
-              busyHeroKeys: busyHeroKeys,
-              maxHeroes: maxHeroes,
-              isArabic: isArabic,
-            );
-            final Widget noticesBlock = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (hasShieldWarning)
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.statusWarning.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.statusWarning),
-                    ),
-                    child: Text(
-                      isArabic
-                          ? 'تنبيه: تنفيذ عمليات هجوم أو تجسس سيلغي درع الحماية الحالي لمقرك.'
-                          : 'Warning: Offensive actions drop your active Peace Shield.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.statusWarning,
-                      ),
+    return ColoredBox(
+      color: const Color(0xFF0A111D),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool bounded = constraints.hasBoundedHeight;
+          final Widget telemetryStrip = _buildTacticalTelemetryStrip(
+            context,
+            isArabic: isArabic,
+            eval: eval,
+            travelEta: travelEta,
+            gatherEta: gatherEta,
+            marchCapacity: marchCapacity,
+          );
+          final Widget heroBanner = isHeroCouncilMode
+              ? _buildImperialHeroFan(
+                  context,
+                  isArabic: isArabic,
+                  unlockedHeroes: unlockedHeroes,
+                  readyStacks: readyStacks,
+                  maxHeroes: maxHeroes,
+                  hqLevel: hqLevel,
+                  sciMarchPct: sciMarchPct,
+                )
+              : _buildHeroBannerSection(
+                  context,
+                  isArabic: isArabic,
+                  unlockedHeroes: unlockedHeroes,
+                  busyHeroKeys: busyHeroKeys,
+                  maxHeroes: maxHeroes,
+                );
+          final Widget presetStrip = _buildPresetBar(
+            context,
+            readyStacks: readyStacks,
+            unlockedHeroes: unlockedHeroes,
+            busyHeroKeys: busyHeroKeys,
+            maxHeroes: maxHeroes,
+            isArabic: isArabic,
+          );
+          final Widget noticesBlock = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (hasShieldWarning)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.statusWarning.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.statusWarning),
+                  ),
+                  child: Text(
+                    isArabic
+                        ? 'تنبيه: تنفيذ عمليات هجوم أو تجسس سيلغي درع الحماية الحالي لمقرك.'
+                        : 'Warning: Offensive actions drop your active Peace Shield.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.statusWarning,
                     ),
                   ),
-                if (widget.marchType == MarchType.rally &&
-                    widget.joinRallyId == null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                    child: Row(
-                      children: <Widget>[
-                        Text(
-                          isArabic ? 'مدة التحضير:' : 'Rally Prep:',
-                          style: textTheme.labelLarge,
-                        ),
-                        const SizedBox(width: 8),
-                        for (final int mins in <int>[5, 10, 15, 20])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 6),
-                            child: ChoiceChip(
-                              label: Text('${mins}m'),
-                              selected: _rallyPrepMinutes == mins,
-                              onSelected: (bool _) =>
-                                  setState(() => _rallyPrepMinutes = mins),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-
-            final Widget troopRowsContent = isHeroCouncilMode
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                ),
+              if (widget.marchType == MarchType.rally &&
+                  widget.joinRallyId == null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                  child: Row(
                     children: <Widget>[
-                      _buildImperialFourClassColumns(
-                        context,
-                        isArabic: isArabic,
-                        unlockedHeroes: unlockedHeroes,
-                        busyHeroKeys: busyHeroKeys,
-                        readyStacks: readyStacks,
-                        maxHeroes: maxHeroes,
-                        hqLevel: hqLevel,
-                        sciMarchPct: sciMarchPct,
+                      Text(
+                        isArabic ? 'مدة التحضير:' : 'Rally Prep:',
+                        style: textTheme.labelLarge,
                       ),
-                      const SizedBox(height: 8),
-                      _buildClassDistributionStrip(
-                        context,
-                        isArabic: isArabic,
-                        readyStacks: readyStacks,
-                      ),
-                    ],
-                  )
-                : (readyStacks.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 24,
-                        ),
-                        child: Center(
-                          child: Text(
-                            isArabic
-                                ? 'لا توجد وحدات جاهزة في المقر حالياً — قم بتدريب القوات أولاً.'
-                                : 'No ready units in HQ — train squads first.',
-                            textAlign: TextAlign.center,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                      const SizedBox(width: 8),
+                      for (final int mins in <int>[5, 10, 15, 20])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          child: ChoiceChip(
+                            label: Text('${mins}m'),
+                            selected: _rallyPrepMinutes == mins,
+                            onSelected: (bool _) =>
+                                setState(() => _rallyPrepMinutes = mins),
                           ),
                         ),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: readyStacks.map((PlayerUnitStack s) {
-                          return _buildTroopRow(
-                            context,
-                            s,
-                            isArabic: isArabic,
-                          );
-                        }).toList(),
-                      ));
+                    ],
+                  ),
+                ),
+            ],
+          );
 
+          final Widget troopRowsContent = isHeroCouncilMode
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _buildImperialFourClassColumns(
+                      context,
+                      isArabic: isArabic,
+                      unlockedHeroes: unlockedHeroes,
+                      busyHeroKeys: busyHeroKeys,
+                      readyStacks: readyStacks,
+                      maxHeroes: maxHeroes,
+                      hqLevel: hqLevel,
+                      sciMarchPct: sciMarchPct,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildClassDistributionStrip(
+                      context,
+                      isArabic: isArabic,
+                      readyStacks: readyStacks,
+                    ),
+                  ],
+                )
+              : (readyStacks.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 24,
+                      ),
+                      child: Center(
+                        child: Text(
+                          isArabic
+                              ? 'لا توجد وحدات جاهزة في المقر حالياً — قم بتدريب القوات أولاً.'
+                              : 'No ready units in HQ — train squads first.',
+                          textAlign: TextAlign.center,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: readyStacks.map((PlayerUnitStack s) {
+                        return _buildTroopRow(
+                          context,
+                          s,
+                          isArabic: isArabic,
+                        );
+                      }).toList(),
+                    ));
+
+          if (!bounded) {
             final Widget footer = _buildStickyFooter(
               context,
               isArabic: isArabic,
@@ -810,52 +813,542 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
               hqLevel: hqLevel,
               sciMarchPct: sciMarchPct,
             );
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _buildTopHeaderBar(context, isArabic: isArabic),
+                  telemetryStrip,
+                  heroBanner,
+                  presetStrip,
+                  noticesBlock,
+                  troopRowsContent,
+                  footer,
+                ],
+              ),
+            );
+          }
 
-            if (!bounded) {
-              return SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+          final bool overCapacity = eval.totalUnits > marchCapacity;
+
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // 0. Full-bleed Blank AAA March Formation Template (exact 1:1 coordinate space)
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/ui/march_formation_template.jpg',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      const ColoredBox(color: Color(0xFF0A111D)),
                 ),
+              ),
+
+              // 1. Top Command Header + Right Back Button (seated in painted bevel)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: h * 0.008,
+                height: h * 0.066,
+                child: _buildTopHeaderBar(context, isArabic: isArabic),
+              ),
+
+              // 2. Five Preset Tabs (1..5 seated DEAD-CENTER inside the 5 painted chamfered tabs)
+              Positioned(
+                left: w * 0.032,
+                top: h * 0.128,
+                width: w * 0.936,
+                height: h * 0.048,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    children: <Widget>[
+                      for (int slot = 1; slot <= 5; slot++)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                key: Key('march_preset_$slot'),
+                                onTap: () => _handlePresetTap(
+                                  slot,
+                                  readyStacks: readyStacks,
+                                  unlockedHeroes: unlockedHeroes,
+                                  busyHeroKeys: busyHeroKeys,
+                                  maxHeroes: maxHeroes,
+                                  isArabic: isArabic,
+                                ),
+                                onLongPress: () =>
+                                    unawaited(_savePreset(slot)),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Container(
+                                  decoration: _activePresetSlot == slot
+                                      ? BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: AppColors.goldBright,
+                                            width: 1.5,
+                                          ),
+                                          color: AppColors.goldPrimary
+                                              .withValues(alpha: 0.24),
+                                        )
+                                      : null,
+                                  alignment: Alignment.center,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '$slot',
+                                      style: AppTypography.tabular(
+                                        textTheme.titleSmall!.copyWith(
+                                          color: _activePresetSlot == slot
+                                              ? const Color(0xFFFFF8E1)
+                                              : const Color(0xFFE7D3A3),
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // 3. Upper Squad Deck: Telemetry strip + 5 Active Hero Squad Slots inside painted frames
+              Positioned(
+                key: const Key('march_hero_picker'),
+                left: w * 0.048,
+                top: h * 0.228,
+                width: w * 0.904,
+                height: h * 0.160,
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    _buildTopHeaderBar(context, isArabic: isArabic),
-                    telemetryStrip,
-                    heroBanner,
-                    presetStrip,
-                    noticesBlock,
-                    troopRowsContent,
-                    footer,
+                    SizedBox(
+                      height: h * 0.036,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              LucideIcons.swords,
+                              size: 12,
+                              color: AppColors.goldBright,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${isArabic ? 'القوة' : 'PWR'}: ${NumberFormatter.compact(eval.totalPower)}',
+                              style: const TextStyle(
+                                color: AppColors.goldBright,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Icon(
+                              LucideIcons.clock,
+                              size: 12,
+                              color: Color(0xFF38BDF8),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              formatCountdown(travelEta, isArabic: isArabic),
+                              style: const TextStyle(
+                                color: Color(0xFF38BDF8),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Icon(
+                              LucideIcons.users,
+                              size: 12,
+                              color: Color(0xFF4ADE80),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${NumberFormatter.compact(eval.totalUnits)}/${NumberFormatter.compact(marchCapacity)}',
+                              style: const TextStyle(
+                                color: Color(0xFF4ADE80),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Row(
+                          children: <Widget>[
+                            for (int idx = 0; idx < 5; idx++)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 4,
+                                  ),
+                                  child: Builder(
+                                    builder: (BuildContext _) {
+                                      final bool locked = idx >= maxHeroes;
+                                      final String? hKey =
+                                          idx < _selectedHeroKeys.length
+                                              ? _selectedHeroKeys[idx]
+                                              : null;
+                                      if (locked) {
+                                        return const Center(
+                                          child: Icon(
+                                            LucideIcons.lock,
+                                            size: 16,
+                                            color: Colors.white30,
+                                          ),
+                                        );
+                                      }
+                                      if (hKey == null) {
+                                        return const Center(
+                                          child: Icon(
+                                            LucideIcons.plus,
+                                            size: 18,
+                                            color: Color(0x88E5C158),
+                                          ),
+                                        );
+                                      }
+                                      final HeroDefinition hDef =
+                                          HeroCatalog.byKey(hKey);
+                                      return GestureDetector(
+                                        key: Key('squad_slot_hero_$hKey'),
+                                        onTap: () {
+                                          setState(() {
+                                            _selectedHeroKeys.remove(hKey);
+                                            _syncTroopsFromSelectedHeroes(
+                                              readyStacks: readyStacks,
+                                              unlockedHeroes: unlockedHeroes,
+                                              hqLevel: hqLevel,
+                                              sciMarchPct: sciMarchPct,
+                                            );
+                                          });
+                                        },
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: <Widget>[
+                                            HeroPortraitAvatar(
+                                              heroKey: hKey,
+                                              size: 56,
+                                              isCircular: false,
+                                              borderColor:
+                                                  AppColors.goldBright,
+                                              borderWidth: 1.4,
+                                            ),
+                                            Positioned(
+                                              left: 0,
+                                              right: 0,
+                                              bottom: 0,
+                                              child: Container(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.78),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  vertical: 1,
+                                                ),
+                                                child: Text(
+                                                  isArabic
+                                                      ? hDef.nameAr
+                                                          .split(' ')
+                                                          .last
+                                                      : hDef.nameEn
+                                                          .split(' ')
+                                                          .first,
+                                                  textAlign: TextAlign.center,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 8.5,
+                                                    fontWeight:
+                                                        FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              );
-            }
+              ),
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _buildTopHeaderBar(context, isArabic: isArabic),
-                telemetryStrip,
-                heroBanner,
-                presetStrip,
-                noticesBlock,
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: troopRowsContent,
+              // 4. Main Scrollable Hero Roster Grid (mounted cleanly INSIDE painted vault)
+              Positioned(
+                left: w * 0.056,
+                top: h * 0.436,
+                width: w * 0.888,
+                height: h * 0.348,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      noticesBlock,
+                      troopRowsContent,
+                    ],
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.viewInsetsOf(context).bottom,
-                  ),
-                  child: footer,
+              ),
+
+              // 5A. Bottom Console Upper Telemetry Row (Troops / Cargo / Info)
+              Positioned(
+                left: w * 0.068,
+                right: w * 0.068,
+                top: h * 0.834,
+                height: h * 0.052,
+                child: Row(
+                  children: <Widget>[
+                    const Icon(
+                      LucideIcons.swords,
+                      size: 16,
+                      color: Color(0xFF60A5FA),
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        '${eval.totalUnits}/$marchCapacity',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.tabular(
+                          TextStyle(
+                            color: overCapacity
+                                ? AppColors.statusDanger
+                                : const Color(0xFFE7B963),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      LucideIcons.package,
+                      size: 16,
+                      color: Color(0xFFD49A52),
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        NumberFormatter.compact(eval.totalLoadCapacity),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.tabular(
+                          const TextStyle(
+                            color: Color(0xFFF3F4F6),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _SquareUtilityIconButton(
+                      key: const Key('march_details_info_btn'),
+                      icon: LucideIcons.circleHelp,
+                      tint: const Color(0xFFD1D5DB),
+                      onTap: () => _showSquadBreakdownDialog(
+                        context,
+                        isArabic: isArabic,
+                        eval: eval,
+                        travelEta: travelEta,
+                        gatherEta: gatherEta,
+                        combatState: combatState,
+                        slotsFull: slotsFull,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+
+              // 5B. Left Painted Button Plate: Quick Squad / Fast Pick
+              Positioned(
+                left: w * 0.106,
+                top: h * 0.896,
+                width: w * 0.368,
+                height: h * 0.056,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('march_fast_pick_button'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: readyStacks.isEmpty || combatState.isMutating
+                        ? null
+                        : () => isHeroCouncilMode
+                            ? _smartHeroQuickFill(
+                                unlockedHeroes: unlockedHeroes,
+                                busyHeroKeys: busyHeroKeys,
+                                readyStacks: readyStacks,
+                                maxHeroes: maxHeroes,
+                                hqLevel: hqLevel,
+                                sciMarchPct: sciMarchPct,
+                              )
+                            : _fastPickTroops(
+                                readyStacks: readyStacks,
+                                capacity: marchCapacity,
+                              ),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            isHeroCouncilMode
+                                ? (isArabic ? 'تشكيل سريع' : 'Quick Squad')
+                                : (isArabic ? 'تعبئة سريعة' : 'Fast Pick'),
+                            style: const TextStyle(
+                              color: Color(0xFFFFF8E1),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 5C. Right Painted Fiery-Gold Button Plate: Dispatch / Launch
+              Positioned(
+                left: w * 0.522,
+                top: h * 0.896,
+                width: w * 0.368,
+                height: h * 0.056,
+                child: Opacity(
+                  opacity: (eval.totalUnits <= 0 ||
+                          combatState.isMutating ||
+                          slotsFull)
+                      ? 0.45
+                      : 1.0,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const Key('dispatch_march_confirm_button'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: eval.totalUnits <= 0 ||
+                              combatState.isMutating ||
+                              slotsFull
+                          ? null
+                          : () async {
+                              final CombatController notifier = ref.read(
+                                combatControllerProvider.notifier,
+                              );
+                              final bool ok;
+                              if (widget.joinRallyId != null) {
+                                ok = await notifier.joinRally(
+                                  rallyId: widget.joinRallyId!,
+                                  units: entries,
+                                );
+                              } else if (widget.marchType == MarchType.rally) {
+                                ok = await notifier.launchRally(
+                                  targetX: widget.targetCoord.x,
+                                  targetY: widget.targetCoord.y,
+                                  prepMinutes: _rallyPrepMinutes,
+                                  units: entries,
+                                );
+                              } else {
+                                ok = await notifier.dispatchMarch(
+                                  marchType: widget.marchType,
+                                  targetX: widget.targetCoord.x,
+                                  targetY: widget.targetCoord.y,
+                                  units: entries,
+                                  heroKeys: List<String>.unmodifiable(
+                                    _selectedHeroKeys,
+                                  ),
+                                );
+                              }
+                              if (ok && context.mounted) {
+                                Navigator.of(context).pop(true);
+                              }
+                            },
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const Icon(
+                                  LucideIcons.swords,
+                                  size: 15,
+                                  color: Color(0xFFFFF8E1),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  combatState.isMutating
+                                      ? (isArabic
+                                          ? 'جارٍ الإرسال...'
+                                          : 'Dispatching...')
+                                      : (isArabic ? 'انطلاق' : 'Dispatch'),
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFF8E1),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                    shadows: <Shadow>[
+                                      Shadow(
+                                        color: Colors.black87,
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (!combatState.isMutating) ...<Widget>[
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    formatCountdown(travelEta, isArabic: false),
+                                    style: AppTypography.tabular(
+                                      const TextStyle(
+                                        color: Color(0xFFFFE7A0),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -865,80 +1358,62 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
         ? (isArabic ? 'انضمام للحشد' : 'Join Rally')
         : (isArabic ? 'تشكيلات الأبطال' : 'Hero Formations');
 
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFF1A2A42), Color(0xFF0C1526)],
-        ),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE8BE55), width: 1.5),
-        ),
-      ),
-      child: Row(
-        children: <Widget>[
-          InkWell(
-            key: const Key('dispatch_back_arrow'),
-            onTap: () => Navigator.of(context).maybePop(false),
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              width: 44,
-              height: 36,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: <Color>[Color(0xFF283A52), Color(0xFF141F30)],
-                ),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: const Color(0xFF7FA3C7),
-                  width: 1.3,
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
-                    blurRadius: 8,
+    return SizedBox(
+      height: 54,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: <Widget>[
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: const Color(0xFFF3E7C9),
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                        ),
+                  ),
+                  Text(
+                    '${widget.marchType.label(isArabic: isArabic)} · ${widget.targetLabel} ${widget.targetCoord.formatted}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.goldBright,
+                          fontSize: 10.5,
+                        ),
                   ),
                 ],
               ),
-              child: const Icon(
-                LucideIcons.arrowLeft,
-                size: 20,
-                color: Colors.white,
+            ),
+            // Seated DEAD-CENTER inside the painted top-right beveled back frame
+            SizedBox(
+              width: 66,
+              height: 50,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const Key('dispatch_back_arrow'),
+                  onTap: () => Navigator.of(context).maybePop(false),
+                  borderRadius: BorderRadius.circular(8),
+                  child: const Center(
+                    child: Icon(
+                      LucideIcons.arrowRight,
+                      size: 21,
+                      color: Color(0xFFF6E7C3),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: const Color(0xFFF3E7C9),
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
-                ),
-                Text(
-                  '${widget.marchType.label(isArabic: isArabic)} · ${widget.targetLabel} ${widget.targetCoord.formatted}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.goldBright,
-                        fontSize: 10.5,
-                      ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 44),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1014,12 +1489,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
 
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0A0E17),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFF282218), width: 1.0),
-        ),
-      ),
+      color: const Color(0x660A0E17),
       child: Row(
         children: <Widget>[
           cell(
@@ -2235,17 +2705,8 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
     final bool overCapacity = eval.totalUnits > marchCapacity;
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFF191C22), Color(0xFF0E1015)],
-        ),
-        border: Border(
-          top: BorderSide(color: Color(0xFF4C3F28), width: 1.4),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+      color: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

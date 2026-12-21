@@ -11,7 +11,6 @@ import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
-import 'package:kom/core/widgets/kom_responsive.dart';
 import 'package:kom/core/widgets/resource_cost_strip.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
@@ -234,108 +233,252 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
         bullionBalance >= instantBullionCost;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF080D18),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0E1626),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              widget.unitType.barracksLabel(isArabic: isArabic),
-              style: textTheme.titleMedium?.copyWith(
-                color: AppColors.goldBright,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            Text(
-              isArabic
-                  ? 'المستوى $barracksLevel • جاهز: ${NumberFormatter.compact(totalReadyClass)} • الحد الأقصى: ${NumberFormatter.compact(maxBatch)}'
-                  : 'Lv.$barracksLevel • Ready: ${NumberFormatter.compact(totalReadyClass)} • Max Batch: ${NumberFormatter.compact(maxBatch)}',
-              style: textTheme.labelSmall?.copyWith(
-                color: AppColors.neonTechAccent,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: combatState.isLoading
-                ? null
-                : () => unawaited(
-                      ref.read(combatControllerProvider.notifier).refreshCombat(),
-                    ),
-            icon: const Icon(LucideIcons.refreshCw, size: 19),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: KomResponsiveBody(
-          child: Column(
+      backgroundColor: const Color(0xFF060A12),
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+
+          return Stack(
+            fit: StackFit.expand,
             children: <Widget>[
-              if (combatState.isOffline) const KomOfflineBanner(),
-              if (combatState.errorMessage != null ||
-                  combatState.feedbackMessage != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 0),
-                  child: KomPanelCard(
-                    padding: AppSpacing.compactPadding,
-                    borderColor: combatState.errorMessage != null
-                        ? AppColors.statusDanger
-                        : AppColors.statusSuccess,
-                    startAccentColor: combatState.errorMessage != null
-                        ? AppColors.statusDanger
-                        : AppColors.statusSuccess,
-                    child: Text(
-                      combatState.errorMessage ?? combatState.feedbackMessage!,
-                      style: textTheme.labelMedium?.copyWith(
-                        color: combatState.errorMessage != null
-                            ? AppColors.statusDanger
-                            : AppColors.statusSuccess,
+              // 1. Clean Full-Height Blank AAA Military Vault Template
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/ui/vault_clean_template.jpg',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      const ColoredBox(color: Color(0xFF080D18)),
+                ),
+              ),
+
+              // 2. Top Header Title + Top-Right Back Button (inside painted bevel)
+              Positioned(
+                left: w * 0.14,
+                right: w * 0.14,
+                top: h * 0.014,
+                height: h * 0.058,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          widget.unitType.barracksLabel(isArabic: isArabic),
+                          style: textTheme.titleMedium?.copyWith(
+                            color: const Color(0xFFF6E7C3),
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          ' · Lv.$barracksLevel',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: AppColors.neonTechAccent,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: w * 0.862,
+                top: h * 0.016,
+                width: w * 0.120,
+                height: h * 0.056,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: const Center(
+                      child: Icon(
+                        Icons.arrow_forward,
+                        color: Color(0xFFF6E7C3),
+                        size: 21,
                       ),
                     ),
                   ),
                 ),
+              ),
 
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      // 1. AAA Holographic Tactical Armory Showcase Stage
-                      Container(
-                        padding: const EdgeInsetsDirectional.all(14),
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(0, -0.35),
-                            radius: 1.0,
-                            colors: <Color>[
-                              widget.unitType.accentColor.withValues(alpha: 0.22),
-                              const Color(0xFF10192A),
-                              const Color(0xFF0A101C),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.neonTechAccent.withValues(alpha: 0.48),
-                            width: 1.3,
-                          ),
-                          boxShadow: <BoxShadow>[
-                            BoxShadow(
-                              color: widget.unitType.accentColor
-                                  .withValues(alpha: 0.14),
-                              blurRadius: 18,
-                              offset: const Offset(0, 4),
+              // 3. Full T1–T10 Tier Selector Strip (cleanly seated inside top of vault)
+              Positioned(
+                left: w * 0.062,
+                right: w * 0.062,
+                top: h * 0.152,
+                height: h * 0.056,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A1322),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.borderGoldDark.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      children: <Widget>[
+                        for (int t = CombatCatalog.minTier;
+                            t <= CombatCatalog.maxTier;
+                            t++)
+                          Expanded(
+                            child: Builder(
+                              builder: (BuildContext _) {
+                                final bool tierUnlocked = barracksLevel >=
+                                    CombatCatalog.statsFor(widget.unitType, t)
+                                        .requiredBarracksLevel;
+                                final bool isSelected = _selectedTier == t;
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: Material(
+                                    color: isSelected
+                                        ? const Color(0xFF3E3016)
+                                        : const Color(0xFF142136),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(7),
+                                      side: BorderSide(
+                                        color: isSelected
+                                            ? AppColors.goldBright
+                                            : (tierUnlocked
+                                                ? AppColors.borderGoldDark
+                                                    .withValues(alpha: 0.6)
+                                                : Colors.white12),
+                                        width: isSelected ? 1.5 : 1.0,
+                                      ),
+                                    ),
+                                    child: InkWell(
+                                      key: Key('barracks_tier_tab_$t'),
+                                      onTap: () =>
+                                          setState(() => _selectedTier = t),
+                                      borderRadius: BorderRadius.circular(7),
+                                      child: Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 3,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                if (!tierUnlocked) ...<Widget>[
+                                                  const Icon(
+                                                    LucideIcons.lock,
+                                                    size: 10,
+                                                    color: Colors.white38,
+                                                  ),
+                                                  const SizedBox(width: 2),
+                                                ],
+                                                Text(
+                                                  'T$t',
+                                                  style: AppTypography.tabular(
+                                                    textTheme.labelSmall!
+                                                        .copyWith(
+                                                      color: isSelected
+                                                          ? const Color(
+                                                              0xFFFFE7A0,
+                                                            )
+                                                          : (tierUnlocked
+                                                              ? Colors.white
+                                                              : Colors.white38),
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
-                          ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // 4. Main Barracks Training Showcase & Controls (clean full-height vault)
+              Positioned(
+                left: w * 0.058,
+                right: w * 0.058,
+                top: h * 0.214,
+                bottom: h * 0.095,
+                child: Column(
+                    children: <Widget>[
+                      if (combatState.isOffline) const KomOfflineBanner(),
+                      if (combatState.errorMessage != null ||
+                          combatState.feedbackMessage != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: KomPanelCard(
+                            padding: AppSpacing.compactPadding,
+                            borderColor: combatState.errorMessage != null
+                                ? AppColors.statusDanger
+                                : AppColors.statusSuccess,
+                            startAccentColor: combatState.errorMessage != null
+                                ? AppColors.statusDanger
+                                : AppColors.statusSuccess,
+                            child: Text(
+                              combatState.errorMessage ??
+                                  combatState.feedbackMessage!,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: combatState.errorMessage != null
+                                    ? AppColors.statusDanger
+                                    : AppColors.statusSuccess,
+                              ),
+                            ),
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              // 1. AAA 3D Holographic Military Hangar Stage
+                              Container(
+                                padding: const EdgeInsetsDirectional.all(12),
+                                decoration: BoxDecoration(
+                                  image: const DecorationImage(
+                                    image: AssetImage(
+                                      'assets/images/ui/hero_stage_bg.jpg',
+                                    ),
+                                    fit: BoxFit.cover,
+                                    colorFilter: ColorFilter.mode(
+                                      Color(0x66060A12),
+                                      BlendMode.darken,
+                                    ),
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: AppColors.goldPrimary.withValues(
+                                      alpha: 0.72,
+                                    ),
+                                    width: 1.3,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
                             // Unit Title + Tier + Owned Pill
                             Row(
                               children: <Widget>[
@@ -985,17 +1128,74 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                 ),
                               ],
                             ),
-                          ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
+
+                // 5. Bottom 2 Painted Action Plates: Ready Count + Max Batch Quick Fill
+                Positioned(
+                  left: w * 0.112,
+                  top: h * 0.900,
+                  width: w * 0.358,
+                  height: h * 0.054,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        isArabic
+                            ? 'جاهز: ${NumberFormatter.compact(totalReadyClass)}'
+                            : 'Ready: ${NumberFormatter.compact(totalReadyClass)}',
+                        style: AppTypography.tabular(
+                          textTheme.labelMedium!.copyWith(
+                            color: AppColors.goldBright,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: w * 0.528,
+                  top: h * 0.900,
+                  width: w * 0.358,
+                  height: h * 0.054,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => _setQuantity(maxBatch),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            isArabic
+                                ? 'الحد الأقصى ($maxBatch)'
+                                : 'Max ($maxBatch)',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              shadows: const <Shadow>[
+                                Shadow(color: Colors.black87, blurRadius: 4),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
-      ),
     );
   }
 }

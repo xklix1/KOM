@@ -142,96 +142,181 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _wasInCooldown = true;
     }
 
+    const List<ChatChannel> allowedChannels = <ChatChannel>[
+      ChatChannel.global,
+      ChatChannel.alliance,
+      ChatChannel.dm,
+    ];
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isArabic ? 'الدردشة المباشرة' : 'Live Chat'),
-        actions: <Widget>[
-          IconButton(
-            key: const Key('open_blocked_users_button'),
-            tooltip: isArabic ? 'المحظورون' : 'Blocked Users',
-            onPressed: () {
-              showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: AppColors.hudPanelElevated,
-                builder: (BuildContext _) => const BlockedUsersSheet(),
-              );
-            },
-            icon: const Icon(LucideIcons.shieldOff, size: 20),
-          ),
-          IconButton(
-            tooltip: isArabic ? 'تحديث' : 'Refresh',
-            onPressed: () =>
-                ref.read(chatControllerProvider.notifier).refreshActiveChannel(),
-            icon: const Icon(LucideIcons.refreshCw, size: 20),
-          ),
-        ],
-      ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: AppColors.nightMetropolisGradient,
-        ),
-        child: SafeArea(
-          child: Column(
+      backgroundColor: const Color(0xFF060A12),
+      resizeToAvoidBottomInset: true,
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth;
+          final double h = constraints.maxHeight;
+          return Stack(
+            fit: StackFit.expand,
             children: <Widget>[
-              if (chatState.isOffline) const KomOfflineBanner(),
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                ),
+              // 1. Dedicated Blank AAA Chat Template (3 Tabs + Vault + Input Tray + Gold Send)
+              Image.asset(
+                'assets/images/ui/chat_screen_template.jpg',
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                    const ColoredBox(color: Color(0xFF0A101D)),
+              ),
+
+              // 2. Top-Left Utility Icons (Blocked Users + Refresh)
+              Positioned(
+                left: 0.02 * w,
+                top: 0.014 * h,
+                height: 0.062 * h,
                 child: Row(
-                  children: ChatChannel.values.map((ChatChannel channel) {
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    IconButton(
+                      key: const Key('open_blocked_users_button'),
+                      tooltip: isArabic ? 'المحظورون' : 'Blocked Users',
+                      onPressed: () {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: AppColors.hudPanelElevated,
+                          builder: (BuildContext _) =>
+                              const BlockedUsersSheet(),
+                        );
+                      },
+                      icon: const Icon(
+                        LucideIcons.shieldOff,
+                        size: 18,
+                        color: Color(0xFFFFE59A),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: isArabic ? 'تحديث' : 'Refresh',
+                      onPressed: () => ref
+                          .read(chatControllerProvider.notifier)
+                          .refreshActiveChannel(),
+                      icon: const Icon(
+                        LucideIcons.refreshCw,
+                        size: 18,
+                        color: Color(0xFFFFE59A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 3. Top Banner Title
+              Positioned(
+                left: 0.22 * w,
+                right: 0.22 * w,
+                top: 0.014 * h,
+                height: 0.062 * h,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isArabic ? 'الدردشة المباشرة' : 'Live Chat',
+                      style: const TextStyle(
+                        color: Color(0xFFFFE7A0),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        shadows: <Shadow>[
+                          Shadow(
+                            color: Color(0xCC000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 4. Top-Right Back Arrow (inside painted square plate)
+              Positioned(
+                left: 0.836 * w,
+                top: 0.014 * h,
+                width: 0.136 * w,
+                height: 0.074 * h,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    borderRadius: BorderRadius.circular(12),
+                    child: const Center(
+                      child: Icon(
+                        Icons.arrow_forward,
+                        color: Color(0xFFFFE59A),
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 5. Three Native Painted Channel Tabs (Global, Alliance, Private ONLY)
+              Positioned(
+                left: 0.032 * w,
+                right: 0.032 * w,
+                top: 0.132 * h,
+                height: 0.058 * h,
+                child: Row(
+                  children: allowedChannels.map((ChatChannel channel) {
                     final bool selected = chatState.activeChannel == channel;
                     return Expanded(
                       child: Padding(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: 3,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
                         child: Material(
-                          color: selected
-                              ? AppColors.goldPrimary.withValues(alpha: 0.22)
-                              : AppColors.hudPanelDark,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppRadii.buttonRadius,
-                            side: BorderSide(
-                              color: selected
-                                  ? AppColors.goldBright
-                                  : AppColors.borderGoldDark.withValues(
-                                      alpha: 0.5,
-                                    ),
-                            ),
-                          ),
+                          color: Colors.transparent,
                           child: InkWell(
                             key: Key('chat_tab_${channel.channelKey}'),
                             onTap: () => ref
                                 .read(chatControllerProvider.notifier)
                                 .selectChannel(channel),
-                            borderRadius: AppRadii.buttonRadius,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minHeight: AppSpacing.minTouchTarget,
-                              ),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              decoration: selected
+                                  ? BoxDecoration(
+                                      color: AppColors.goldBright.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: AppColors.goldBright,
+                                        width: 1.4,
+                                      ),
+                                    )
+                                  : null,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: <Widget>[
                                   Icon(
                                     channel.icon,
-                                    size: 14,
+                                    size: 15,
                                     color: selected
-                                        ? AppColors.goldBright
-                                        : AppColors.textSecondary,
+                                        ? const Color(0xFFFFF8E1)
+                                        : Colors.white70,
                                   ),
-                                  const SizedBox(width: 4),
+                                  const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
                                       channel.label(isArabic: isArabic),
-                                      style: textTheme.labelSmall?.copyWith(
+                                      style: TextStyle(
                                         color: selected
-                                            ? AppColors.goldBright
-                                            : AppColors.textPrimary,
+                                            ? const Color(0xFFFFF8E1)
+                                            : Colors.white70,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13.5,
+                                        shadows: const <Shadow>[
+                                          Shadow(
+                                            color: Colors.black87,
+                                            blurRadius: 3,
+                                          ),
+                                        ],
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -247,198 +332,243 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   }).toList(),
                 ),
               ),
-              if (chatState.activeChannel == ChatChannel.dm)
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: TextField(
-                          key: const Key('dm_recipient_code_field'),
-                          controller: _dmRecipientController,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            prefixIcon: const Icon(
-                              LucideIcons.atSign,
-                              size: 16,
-                              color: AppColors.neonTechAccent,
-                            ),
-                            hintText: isArabic
-                                ? 'رقم حساب المستلم (مثل KOM-1234)'
-                                : 'Recipient account code (e.g. KOM-1234)',
-                          ),
-                        ),
-                      ),
-                      if (chatState.activeDmRecipientId != null) ...<Widget>[
-                        const SizedBox(width: AppSpacing.xs),
-                        IconButton(
-                          tooltip: isArabic ? 'مسح المستلم' : 'Clear Recipient',
-                          onPressed: () {
-                            _dmRecipientController.clear();
-                            ref
-                                .read(chatControllerProvider.notifier)
-                                .clearDmTarget();
-                          },
-                          icon: const Icon(LucideIcons.x, size: 18),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: chatState.isLoading && visibleMessages.isEmpty
-                    ? const Padding(
-                        padding: AppSpacing.pagePadding,
-                        child: Column(
+
+              // 6. Main Scrollable Chat Vault
+              Positioned(
+                left: 0.056 * w,
+                right: 0.056 * w,
+                top: 0.232 * h,
+                bottom: 0.154 * h,
+                child: Column(
+                  children: <Widget>[
+                    if (chatState.isOffline) const KomOfflineBanner(),
+                    if (chatState.activeChannel == ChatChannel.dm)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
                           children: <Widget>[
-                            KomSkeletonCard(),
-                            SizedBox(height: AppSpacing.md),
-                            KomSkeletonCard(),
+                            Expanded(
+                              child: TextField(
+                                key: const Key('dm_recipient_code_field'),
+                                controller: _dmRecipientController,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: const Color(0xCC11192B),
+                                  prefixIcon: const Icon(
+                                    LucideIcons.atSign,
+                                    size: 16,
+                                    color: AppColors.neonTechAccent,
+                                  ),
+                                  hintText: isArabic
+                                      ? 'رقم حساب المستلم (مثل KOM-1234)'
+                                      : 'Recipient account code (e.g. KOM-1234)',
+                                ),
+                              ),
+                            ),
+                            if (chatState.activeDmRecipientId != null)
+                              IconButton(
+                                tooltip: isArabic
+                                    ? 'مسح المستلم'
+                                    : 'Clear Recipient',
+                                onPressed: () {
+                                  _dmRecipientController.clear();
+                                  ref
+                                      .read(chatControllerProvider.notifier)
+                                      .clearDmTarget();
+                                },
+                                icon: const Icon(
+                                  LucideIcons.x,
+                                  size: 18,
+                                  color: Colors.white70,
+                                ),
+                              ),
                           ],
                         ),
-                      )
-                    : visibleMessages.isEmpty
-                        ? Center(
-                            child: Text(
-                              isArabic
-                                  ? 'لا توجد رسائل في هذه القناة بعد.'
-                                  : 'No messages in this channel yet.',
-                              style: textTheme.bodyMedium,
-                            ),
-                          )
-                        : ListView.separated(
-                            padding: AppSpacing.pagePadding,
-                            itemCount: visibleMessages.length,
-                            separatorBuilder: (BuildContext _, int _) =>
-                                const SizedBox(height: AppSpacing.xs),
-                            itemBuilder: (BuildContext context, int index) {
-                              final ChatMessage msg = visibleMessages[index];
-                              return ChatMessageBubble(
-                                message: msg,
-                                isMine: msg.senderId == currentUserId,
-                                isArabic: isArabic,
-                                onActionsTap: () =>
-                                    _openMessageActions(msg, isArabic),
-                              );
-                            },
-                          ),
-              ),
-              if (chatState.errorMessage != null ||
-                  chatState.feedbackMessage != null ||
-                  chatState.isMutedAt(nowUtc))
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.xs,
-                  ),
-                  color: (chatState.errorMessage != null ||
-                          chatState.isMutedAt(nowUtc))
-                      ? AppColors.statusDanger.withValues(alpha: 0.16)
-                      : AppColors.statusSuccess.withValues(alpha: 0.16),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        (chatState.errorMessage != null ||
-                                chatState.isMutedAt(nowUtc))
-                            ? LucideIcons.volumeX
-                            : LucideIcons.circleCheck,
-                        size: 16,
-                        color: (chatState.errorMessage != null ||
-                                chatState.isMutedAt(nowUtc))
-                            ? AppColors.statusDanger
-                            : AppColors.statusSuccess,
                       ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          chatState.errorMessage ??
-                              chatState.feedbackMessage ??
-                              chatState.muteReason ??
-                              '',
-                          style: textTheme.labelMedium?.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              Container(
-                padding: const EdgeInsetsDirectional.all(AppSpacing.xs),
-                decoration: const BoxDecoration(
-                  color: AppColors.hudPanelDark,
-                  border: Border(
-                    top: BorderSide(color: AppColors.borderGoldDark),
-                  ),
-                ),
-                child: Row(
-                  children: <Widget>[
                     Expanded(
-                      child: TextField(
-                        key: const Key('chat_message_input'),
-                        controller: _messageController,
-                        maxLength: 300,
-                        maxLines: 2,
-                        minLines: 1,
-                        onChanged: (String _) => setState(() {}),
-                        decoration: InputDecoration(
-                          counterText: '',
-                          hintText: isArabic
-                              ? 'اكتب رسالتك (الحد 300 حرف)...'
-                              : 'Type a message (max 300 chars)...',
-                          suffix: Text(
-                            '${_messageController.text.trim().length}/300',
-                            style: AppTypography.tabular(textTheme.labelSmall!),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Material(
-                      color: (cooldownSeconds == 0 && !chatState.isSending)
-                          ? AppColors.goldPrimary
-                          : AppColors.hudPanelElevated,
-                      borderRadius: AppRadii.buttonRadius,
-                      child: InkWell(
-                        key: const Key('chat_send_button'),
-                        onTap: (cooldownSeconds == 0 && !chatState.isSending)
-                            ? _handleSend
-                            : null,
-                        borderRadius: AppRadii.buttonRadius,
-                        child: SizedBox(
-                          width: AppSpacing.minTouchTarget,
-                          height: AppSpacing.minTouchTarget,
-                          child: Center(
-                            child: cooldownSeconds > 0
-                                ? Text(
-                                    '$cooldownSeconds',
-                                    style: AppTypography.tabular(
-                                      textTheme.titleSmall!.copyWith(
-                                        color: AppColors.goldBright,
-                                      ),
+                      child: chatState.isLoading && visibleMessages.isEmpty
+                          ? const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Column(
+                                children: <Widget>[
+                                  KomSkeletonCard(),
+                                  SizedBox(height: AppSpacing.md),
+                                  KomSkeletonCard(),
+                                ],
+                              ),
+                            )
+                          : visibleMessages.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    isArabic
+                                        ? 'لا توجد رسائل في هذه القناة بعد.'
+                                        : 'No messages in this channel yet.',
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: Colors.white70,
                                     ),
-                                  )
-                                : Icon(
-                                    LucideIcons.sendHorizontal,
-                                    size: 20,
-                                    color: chatState.isSending
-                                        ? AppColors.textSecondary
-                                        : AppColors.bgNightSky,
                                   ),
-                          ),
+                                )
+                              : ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 4,
+                                  ),
+                                  itemCount: visibleMessages.length,
+                                  separatorBuilder: (BuildContext _, int _) =>
+                                      const SizedBox(height: AppSpacing.xs),
+                                  itemBuilder:
+                                      (BuildContext context, int index) {
+                                    final ChatMessage msg =
+                                        visibleMessages[index];
+                                    return ChatMessageBubble(
+                                      message: msg,
+                                      isMine: msg.senderId == currentUserId,
+                                      isArabic: isArabic,
+                                      onActionsTap: () =>
+                                          _openMessageActions(msg, isArabic),
+                                    );
+                                  },
+                                ),
+                    ),
+                    if (chatState.errorMessage != null ||
+                        chatState.feedbackMessage != null ||
+                        chatState.isMutedAt(nowUtc))
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: AppSpacing.xs,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (chatState.errorMessage != null ||
+                                  chatState.isMutedAt(nowUtc))
+                              ? AppColors.statusDanger.withValues(alpha: 0.22)
+                              : AppColors.statusSuccess.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              (chatState.errorMessage != null ||
+                                      chatState.isMutedAt(nowUtc))
+                                  ? LucideIcons.volumeX
+                                  : LucideIcons.circleCheck,
+                              size: 15,
+                              color: (chatState.errorMessage != null ||
+                                      chatState.isMutedAt(nowUtc))
+                                  ? AppColors.statusDanger
+                                  : AppColors.statusSuccess,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                chatState.errorMessage ??
+                                    chatState.feedbackMessage ??
+                                    chatState.muteReason ??
+                                    '',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
+
+              // 7A. Far-Left Painted Gold Send Plate
+              Positioned(
+                left: 0.068 * w,
+                top: 0.908 * h,
+                width: 0.205 * w,
+                height: 0.056 * h,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('chat_send_button'),
+                    onTap: (cooldownSeconds == 0 && !chatState.isSending)
+                        ? _handleSend
+                        : null,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Center(
+                      child: cooldownSeconds > 0
+                          ? Text(
+                              '$cooldownSeconds',
+                              style: AppTypography.tabular(
+                                textTheme.titleSmall!.copyWith(
+                                  color: const Color(0xFF1F1200),
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            )
+                          : Icon(
+                              LucideIcons.sendHorizontal,
+                              size: 22,
+                              color: chatState.isSending
+                                  ? Colors.black38
+                                  : const Color(0xFF1F1200),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 7B. Wide Right Painted Dark Input Tray
+              Positioned(
+                left: 0.305 * w,
+                right: 0.068 * w,
+                top: 0.906 * h,
+                height: 0.060 * h,
+                child: Center(
+                  child: TextField(
+                    key: const Key('chat_message_input'),
+                    controller: _messageController,
+                    maxLength: 300,
+                    maxLines: 1,
+                    onChanged: (String _) => setState(() {}),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      counterText: '',
+                      hintText: isArabic
+                          ? 'اكتب رسالتك...'
+                          : 'Type a message...',
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      suffix: Text(
+                        '${_messageController.text.trim().length}/300',
+                        style: AppTypography.tabular(
+                          textTheme.labelSmall!.copyWith(
+                            color: Colors.white54,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
