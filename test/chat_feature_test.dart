@@ -302,7 +302,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('عام'), findsOneWidget);
-    expect(find.text('الصفقات'), findsOneWidget);
+    expect(find.text('الصفقات'), findsNothing);
     expect(find.text('التحالف'), findsOneWidget);
     expect(find.text('خاص'), findsOneWidget);
     expect(find.text('نبحث عن شريك تجاري في الشحن.'), findsOneWidget);

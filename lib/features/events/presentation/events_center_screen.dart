@@ -503,6 +503,7 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
         (status.myScore / def.maxChestScore).clamp(0.0, 1.0);
 
     return ListView(
+      key: const ValueKey<String>('events_details_list'),
       padding: const EdgeInsets.all(14),
       children: <Widget>[
         // Unclaimed Previous Cycle Rank Reward Banner
@@ -831,6 +832,7 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
     required bool isArabic,
   }) {
     return ListView(
+      key: const ValueKey<String>('events_point_rewards_list'),
       padding: const EdgeInsets.all(14),
       children: <Widget>[
         for (final EventChestSpec chest in def.chests.reversed) ...<Widget>[
@@ -888,6 +890,7 @@ class _EventsCenterScreenState extends ConsumerState<EventsCenterScreen> {
     required bool isArabic,
   }) {
     return ListView(
+      key: const ValueKey<String>('events_rank_rewards_list'),
       padding: const EdgeInsets.all(14),
       children: <Widget>[
         for (final EventRankTierSpec tier in def.rankTiers) ...<Widget>[

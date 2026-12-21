@@ -180,6 +180,12 @@ void main() {
     testWidgets(
       'EventsCenterScreen renders 4 events, 3 tabs, rules dialog, chest claim, and rank reward claim',
       (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
         final _FakeEventsRepo repo = _FakeEventsRepo();
         await tester.pumpWidget(
           ProviderScope(
@@ -231,6 +237,8 @@ void main() {
         );
 
         // Claim Chest 2 directly on progress track
+        await tester.ensureVisible(find.byKey(const Key('event_chest_2')));
+        await tester.pump();
         await tester.tap(find.byKey(const Key('event_chest_2')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
@@ -253,6 +261,12 @@ void main() {
     testWidgets(
       'ConquerorsSpeedupDialog increments quantity and applies speedup items via RPC',
       (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
         final _FakeEventsRepo repo = _FakeEventsRepo();
         final BagController bagCtrl = BagController(repository: _StubBagRepo());
         await bagCtrl.refreshBag();

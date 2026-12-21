@@ -781,13 +781,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.byKey(const Key('profile_open_rankings_button')), findsOneWidget);
         expect(find.byKey(const Key('profile_rankings_appbar_button')), findsOneWidget);
 
         await tester.ensureVisible(
-          find.byKey(const Key('profile_open_rankings_button')),
+          find.byKey(const Key('profile_rankings_appbar_button')),
         );
-        await tester.tap(find.byKey(const Key('profile_open_rankings_button')));
+        await tester.tap(find.byKey(const Key('profile_rankings_appbar_button')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 

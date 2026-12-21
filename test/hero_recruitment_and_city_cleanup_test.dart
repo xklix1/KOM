@@ -243,9 +243,13 @@ void main() {
 
       await tester.scrollUntilVisible(
         find.byKey(const Key('hero_recruit_10x_bullion_button')),
-        200,
+        120,
         scrollable: mainScrollable,
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('hero_recruit_10x_bullion_button')),
+      );
+      await tester.pump();
       await tester.tap(find.byKey(const Key('hero_recruit_10x_bullion_button')));
       await tester.pumpAndSettle();
 

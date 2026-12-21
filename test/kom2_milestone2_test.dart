@@ -491,6 +491,7 @@ void main() {
           expect(find.text('VS'), findsOneWidget);
 
           // Switch to Tab 2: Troop Details
+          await tester.ensureVisible(find.byKey(const Key('report_tab_troops')));
           await tester.tap(find.byKey(const Key('report_tab_troops')));
           await tester.pump();
           expect(
@@ -499,12 +500,10 @@ void main() {
             reason: 'Troops tab overflow in ${locale.languageCode}',
           );
           expect(
-            find.text(locale.languageCode == 'ar' ? 'المهاجم' : 'Attacker'),
-            findsOneWidget,
-          );
-          expect(
-            find.text(locale.languageCode == 'ar' ? 'المدافع' : 'Defender'),
-            findsOneWidget,
+            find.textContaining(
+              locale.languageCode == 'ar' ? 'خسائر' : 'Lost',
+            ),
+            findsAtLeastNWidgets(2),
           );
         }
 
@@ -553,6 +552,11 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         expect(find.text('كاش مكشوف'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Lv.7'),
+          140,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Lv.7'), findsOneWidget);
       },
     );

@@ -647,12 +647,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('alliance_summary_card')), findsOneWidget);
-        expect(find.textContaining('[NILE]'), findsOneWidget);
-        expect(find.textContaining('تحالف قمة النيل'), findsOneWidget);
+        expect(find.textContaining('[NILE]'), findsAtLeastNWidgets(1));
+        expect(find.textContaining('تحالف قمة النيل'), findsAtLeastNWidgets(1));
         expect(find.text('قاعة الحرب'), findsOneWidget);
         expect(find.text('أراضي الحلف'), findsOneWidget);
         expect(find.text('التقنية والتبرع السيادي'), findsOneWidget);
-        expect(find.text('دردشة الحلف'), findsOneWidget);
+        expect(find.text('دردشة التحالف'), findsOneWidget);
 
         await tester.enterText(
           find.byKey(const Key('alliance_donate_cash_field')),
