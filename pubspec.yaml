@@ -91,6 +91,7 @@ flutter:
     - assets/images/crystals/
     - assets/images/events/
     - assets/images/ui_actions/
+    - assets/images/ui/
     - assets/images/research/
     - assets/images/titles/
     - assets/images/alliance/
