@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/tactical_chamfered_box.dart';
 import 'package:kom/features/chat/domain/chat_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -97,7 +98,7 @@ class ConquerorsBottomDock extends StatelessWidget {
             ),
           ),
 
-          // Main Conquerors Bottom Bronze-Gold Navigation Dock
+          // Main Tactical Gunmetal-Navy & Gold Navigation Dock (Option A)
           PositionedDirectional(
             top: 34,
             bottom: 0,
@@ -110,18 +111,18 @@ class ConquerorsBottomDock extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: <Color>[
-                    Color(0xFF2B2217),
-                    Color(0xFF17110B),
-                    Color(0xFF0A0805),
+                    Color(0xFF1A2A42),
+                    Color(0xFF0E1728),
+                    Color(0xFF070C16),
                   ],
                 ),
                 border: const Border(
-                  top: BorderSide(color: AppColors.goldBright, width: 1.8),
+                  top: BorderSide(color: TacticalPalette.goldBorder, width: 1.8),
                 ),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.78),
-                    blurRadius: 12,
+                    color: Colors.black.withValues(alpha: 0.82),
+                    blurRadius: 14,
                     offset: const Offset(0, -3),
                   ),
                 ],
@@ -241,20 +242,26 @@ class _ConquerorsDockTab extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: <Widget>[
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: const RadialGradient(
                         colors: <Color>[
-                          Color(0xFF473723),
-                          Color(0xFF1F170E),
+                          Color(0xFF243856),
+                          Color(0xFF0D1728),
                         ],
                       ),
                       border: Border.all(
-                        color: AppColors.goldPrimary.withValues(alpha: 0.78),
-                        width: 1.3,
+                        color: TacticalPalette.goldBorder.withValues(alpha: 0.85),
+                        width: 1.4,
                       ),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: TacticalPalette.cyanGlow.withValues(alpha: 0.16),
+                          blurRadius: 6,
+                        ),
+                      ],
                     ),
                     child: Center(
                       child: assetPath != null
@@ -358,99 +365,72 @@ class _DomeCityWorldButton extends StatelessWidget {
         ? GameAssets.buildingParentHq
         : GameAssets.hudWorldMapBtn;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(38),
-          bottom: Radius.circular(14),
-        ),
-        child: Container(
-          width: 78,
-          height: 92,
-          padding: const EdgeInsetsDirectional.all(3),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                Color(0xFFFFE59E),
-                Color(0xFFC28E36),
-                Color(0xFF704C18),
-              ],
-            ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(40),
-              bottom: Radius.circular(14),
-            ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: AppColors.goldPrimary.withValues(alpha: 0.36),
-                blurRadius: 12,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  Color(0xFF1D3559),
-                  Color(0xFF0E1A30),
-                  Color(0xFF080E1B),
+    return GestureDetector(
+      onTap: onTap,
+      child: TacticalChamferedBox(
+        width: 78,
+        height: 92,
+        cut: 14,
+        borderWidth: 2.0,
+        borderColor: TacticalPalette.goldBorder,
+        fillColors: const <Color>[
+          Color(0xFF1D3A5F),
+          Color(0xFF0D1B30),
+          Color(0xFF070E1C),
+        ],
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: TacticalPalette.cyanGlow.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                  ),
                 ],
               ),
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(37),
-                bottom: Radius.circular(11),
+              child: Image.asset(
+                spritePath,
+                width: 46,
+                height: 46,
+                fit: BoxFit.contain,
+                errorBuilder: (BuildContext _, Object _, StackTrace? _) {
+                  return Icon(
+                    isWorldMap ? LucideIcons.building2 : LucideIcons.globe,
+                    size: 32,
+                    color: AppColors.goldBright,
+                  );
+                },
               ),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Image.asset(
-                  spritePath,
-                  width: 46,
-                  height: 46,
-                  fit: BoxFit.contain,
-                  errorBuilder: (BuildContext _, Object _, StackTrace? _) {
-                    return Icon(
-                      isWorldMap ? LucideIcons.building2 : LucideIcons.globe,
-                      size: 32,
+            const SizedBox(height: 3),
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 8,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0A1424),
+                borderRadius: AppRadii.pillRadius,
+                border: Border.all(
+                  color: TacticalPalette.goldBorder.withValues(alpha: 0.8),
+                  width: 1.0,
+                ),
+              ),
+              child: Text(
+                caption,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.goldBright,
-                    );
-                  },
-                ),
-                const SizedBox(height: 2),
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.bgNightSky.withValues(alpha: 0.9),
-                    borderRadius: AppRadii.pillRadius,
-                    border: Border.all(
-                      color: AppColors.goldBright.withValues(alpha: 0.65),
-                      width: 0.9,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 10.5,
                     ),
-                  ),
-                  child: Text(
-                    caption,
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.goldBright,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 10.5,
-                        ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

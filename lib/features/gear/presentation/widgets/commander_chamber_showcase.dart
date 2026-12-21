@@ -106,15 +106,24 @@ class CommanderChamberShowcase extends StatelessWidget {
             Color(0xFF0A101B),
           ],
         ),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/ui/hero_stage_bg.jpg'),
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          colorFilter: ColorFilter.mode(
+            Color(0x55080F1C),
+            BlendMode.darken,
+          ),
+        ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.goldPrimary.withValues(alpha: 0.55),
-          width: 1.3,
+          color: const Color(0xFFE8BE55).withValues(alpha: 0.78),
+          width: 1.5,
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: AppColors.neonTechAccent.withValues(alpha: 0.08),
-            blurRadius: 14,
+            color: AppColors.neonTechAccent.withValues(alpha: 0.16),
+            blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],

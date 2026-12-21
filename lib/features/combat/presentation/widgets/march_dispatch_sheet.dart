@@ -725,7 +725,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                           style: textTheme.labelLarge,
                         ),
                         const SizedBox(width: 8),
-                        for (final int mins in <int>[1, 5, 10])
+                        for (final int mins in <int>[5, 10, 15, 20])
                           Padding(
                             padding: const EdgeInsetsDirectional.only(end: 6),
                             child: ChoiceChip(
@@ -872,10 +872,10 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFF1A1E28), Color(0xFF0E1219)],
+          colors: <Color>[Color(0xFF1A2A42), Color(0xFF0C1526)],
         ),
         border: Border(
-          bottom: BorderSide(color: Color(0xFF473A23), width: 1.4),
+          bottom: BorderSide(color: Color(0xFFE8BE55), width: 1.5),
         ),
       ),
       child: Row(
@@ -883,30 +883,30 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
           InkWell(
             key: const Key('dispatch_back_arrow'),
             onTap: () => Navigator.of(context).maybePop(false),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: Container(
               width: 44,
               height: 36,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: <Color>[Color(0xFF5EEAD4), Color(0xFF0EA5E9)],
+                  colors: <Color>[Color(0xFF283A52), Color(0xFF141F30)],
                 ),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: const Color(0xFFBAE6FD),
-                  width: 1.2,
+                  color: const Color(0xFF7FA3C7),
+                  width: 1.3,
                 ),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
-                    blurRadius: 10,
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
+                    blurRadius: 8,
                   ),
                 ],
               ),
               child: const Icon(
                 LucideIcons.arrowLeft,
                 size: 20,
-                color: Color(0xFF042F2E),
+                color: Colors.white,
               ),
             ),
           ),

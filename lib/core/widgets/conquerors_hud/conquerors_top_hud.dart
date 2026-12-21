@@ -4,6 +4,7 @@ import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/economy/resource_bundle.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
+import 'package:kom/core/widgets/tactical_chamfered_box.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -478,40 +479,16 @@ class _SapphirePowerBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap ?? () => GoRouter.maybeOf(context)?.push('/commander-power'),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(16),
-          bottomRight: Radius.circular(16),
-        ),
-        child: Container(
-          height: 33,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                Color(0xFF286BB5),
-                Color(0xFF123F73),
-                Color(0xFF0A2444),
-              ],
-            ),
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(16),
-              bottomRight: Radius.circular(16),
-            ),
-            border: Border.all(color: const Color(0xFF8EC5FF), width: 1.2),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.65),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
+    return GestureDetector(
+      onTap: onTap ?? () => GoRouter.maybeOf(context)?.push('/commander-power'),
+      child: TacticalChamferedBox(
+        height: 34,
+        cut: 8,
+        borderWidth: 1.4,
+        borderColor: TacticalPalette.cyanGlow,
+        fillColors: TacticalPalette.sapphirePowerFill,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+        child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -564,40 +541,20 @@ class _StoreAmberTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(14),
-          bottomRight: Radius.circular(14),
-        ),
-        child: Container(
-          height: 35,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                Color(0xFFDF9325),
-                Color(0xFFA96210),
-                Color(0xFF6B3D06),
-              ],
-            ),
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(14),
-              bottomRight: Radius.circular(14),
-            ),
-            border: Border.all(color: AppColors.goldBright, width: 1.4),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.65),
-                blurRadius: 6,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
+    return GestureDetector(
+      onTap: onTap,
+      child: TacticalChamferedBox(
+        height: 35,
+        cut: 8,
+        borderWidth: 1.5,
+        borderColor: TacticalPalette.goldBorder,
+        fillColors: const <Color>[
+          Color(0xFFD18A22),
+          Color(0xFF8D500C),
+          Color(0xFF4F2B05),
+        ],
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+        child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(

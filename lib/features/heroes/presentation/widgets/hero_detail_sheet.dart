@@ -143,91 +143,87 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
     final List<HeroDefinition> roster = HeroCatalog.heroes;
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -0.35),
-          radius: 1.15,
-          colors: <Color>[
-            Color(0xFF192B42),
-            Color(0xFF0C1524),
-            Color(0xFF060A12),
-          ],
-        ),
-      ),
-      child: SafeArea(
-        child: Column(
-          children: <Widget>[
-            // =================================================================
-            // UPPER 58% — FULL-BLEED TACTICAL HERO SHOWCASE STAGE (Option B)
-            // =================================================================
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  // Subtle vertical overhead war-room spotlight beam
-                  IgnorePointer(
-                    child: CustomPaint(
-                      painter: _WarRoomBackdropPainter(),
-                    ),
+      decoration: const BoxDecoration(color: Color(0xFF060A12)),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          // Real AAA 3D War-Room & Glowing Holographic Pedestal Background Image
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/ui/hero_stage_bg.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                  const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0, -0.35),
+                    radius: 1.15,
+                    colors: <Color>[
+                      Color(0xFF192B42),
+                      Color(0xFF0C1524),
+                      Color(0xFF060A12),
+                    ],
                   ),
-
-                  // Glowing circular cyan holographic platform at hero's feet
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 4,
-                    height: 96,
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _HoloPlatformPainter(),
-                      ),
-                    ),
-                  ),
-
-                  // Full-bleed seamless Hero Portrait (NO square border!)
-                  Positioned(
-                    top: 52,
-                    bottom: 24,
-                    left: 56,
-                    right: 56,
-                    child: Opacity(
-                      opacity: isUnlocked ? 1.0 : 0.6,
-                      child: ShaderMask(
-                        shaderCallback: (Rect bounds) {
-                          return const RadialGradient(
-                            center: Alignment(0, -0.08),
-                            radius: 0.78,
-                            colors: <Color>[
-                              Colors.white,
-                              Colors.white,
-                              Color(0xCCFFFFFF),
-                              Colors.transparent,
-                            ],
-                            stops: <double>[0.0, 0.58, 0.80, 1.0],
-                          ).createShader(bounds);
-                        },
-                        blendMode: BlendMode.dstIn,
-                        child: Image.asset(
-                          def.assetPath,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.bottomCenter,
-                          filterQuality: FilterQuality.high,
-                          errorBuilder: (
-                            BuildContext _,
-                            Object _,
-                            StackTrace? _,
-                          ) =>
-                              Center(
-                            child: Icon(
-                              def.icon,
-                              size: 96,
-                              color: AppColors.goldBright,
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: <Widget>[
+                // =================================================================
+                // UPPER 58% — FULL-BLEED TACTICAL HERO SHOWCASE STAGE (Option B)
+                // =================================================================
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      // Full-bleed seamless Hero Portrait standing on the 3D pedestal
+                      Positioned(
+                        top: 54,
+                        bottom: 16,
+                        left: 48,
+                        right: 48,
+                        child: Opacity(
+                          opacity: isUnlocked ? 1.0 : 0.6,
+                          child: ShaderMask(
+                            shaderCallback: (Rect bounds) {
+                              return const RadialGradient(
+                                center: Alignment(0, -0.05),
+                                radius: 0.72,
+                                colors: <Color>[
+                                  Colors.white,
+                                  Colors.white,
+                                  Color(0xB3FFFFFF),
+                                  Colors.transparent,
+                                ],
+                                stops: <double>[0.0, 0.52, 0.76, 1.0],
+                              ).createShader(bounds);
+                            },
+                            blendMode: BlendMode.dstIn,
+                            child: Image.asset(
+                              def.assetPath,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.bottomCenter,
+                              filterQuality: FilterQuality.high,
+                              errorBuilder: (
+                                BuildContext _,
+                                Object _,
+                                StackTrace? _,
+                              ) =>
+                                  Center(
+                                child: Icon(
+                                  def.icon,
+                                  size: 96,
+                                  color: AppColors.goldBright,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
 
                   // Floating Top Header (Back button + Hero Name + 5 solid stars + Rarity ribbon)
                   Positioned(
@@ -613,6 +609,7 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                                 ),
                                 const SizedBox(height: 5),
                                 Container(
+                                  width: double.infinity,
                                   height: 10,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF0A111D),
@@ -623,19 +620,12 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(4),
-                                    child: FractionallySizedBox(
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      widthFactor: xpRatio.clamp(0.04, 1.0),
-                                      child: Container(
-                                        decoration: const BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: <Color>[
-                                              Color(0xFF2CC5D8),
-                                              Color(0xFFF0C65A),
-                                            ],
-                                          ),
-                                        ),
+                                    child: LinearProgressIndicator(
+                                      value: xpRatio.clamp(0.0, 1.0),
+                                      backgroundColor: Colors.transparent,
+                                      valueColor:
+                                          const AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF2CC5D8),
                                       ),
                                     ),
                                   ),
@@ -854,6 +844,8 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
             ),
           ],
         ),
+      ),
+        ],
       ),
     );
   }
@@ -1379,110 +1371,4 @@ class _ChamferedBorderPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ChamferedBorderPainter oldDelegate) =>
       oldDelegate.borderColor != borderColor || oldDelegate.cut != cut;
-}
-
-class _WarRoomBackdropPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path beam = Path()
-      ..moveTo(size.width * 0.30, 0)
-      ..lineTo(size.width * 0.70, 0)
-      ..lineTo(size.width * 0.90, size.height)
-      ..lineTo(size.width * 0.10, size.height)
-      ..close();
-    canvas.drawPath(
-      beam,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            const Color(0xFF4CC9F0).withValues(alpha: 0.10),
-            const Color(0xFF4CC9F0).withValues(alpha: 0.02),
-            Colors.transparent,
-          ],
-        ).createShader(Offset.zero & size),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _HoloPlatformPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Offset c = Offset(size.width / 2, size.height * 0.62);
-    final Rect outer = Rect.fromCenter(
-      center: c,
-      width: size.width * 0.90,
-      height: size.height * 0.62,
-    );
-    final Rect mid = Rect.fromCenter(
-      center: c,
-      width: size.width * 0.68,
-      height: size.height * 0.44,
-    );
-    final Rect inner = Rect.fromCenter(
-      center: c,
-      width: size.width * 0.44,
-      height: size.height * 0.28,
-    );
-
-    // Upward cyan energy glow
-    final Rect glowRect = Rect.fromLTWH(
-      size.width * 0.14,
-      0,
-      size.width * 0.72,
-      size.height * 0.72,
-    );
-    canvas.drawRect(
-      glowRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: <Color>[
-            const Color(0xFF38BDF8).withValues(alpha: 0.32),
-            Colors.transparent,
-          ],
-        ).createShader(glowRect),
-    );
-
-    canvas.drawOval(
-      outer,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            const Color(0xFF38BDF8).withValues(alpha: 0.45),
-            const Color(0xFF0E2B42).withValues(alpha: 0.65),
-            Colors.transparent,
-          ],
-        ).createShader(outer),
-    );
-    canvas.drawOval(
-      outer,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..color = const Color(0xFF56CCF2).withValues(alpha: 0.85),
-    );
-    canvas.drawOval(
-      mid,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = const Color(0xFF9BE7FF).withValues(alpha: 0.75),
-    );
-    canvas.drawOval(
-      inner,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = const Color(0xFFF5C451).withValues(alpha: 0.7),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
