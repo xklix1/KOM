@@ -1159,6 +1159,17 @@ class WorldMapGridComponent extends Component
         );
       }
 
+      if (tile.isProtectedAt(game._serverNowUtc) ||
+          game._serverNowUtc.weekday != DateTime.monday) {
+        _drawHexPeaceShieldDome(
+          canvas: canvas,
+          center: Offset(center.dx, center.dy - tileH * 0.12),
+          tileW: tileW * 2.15,
+          tileH: tileH * 2.15,
+          opacity: opacity,
+        );
+      }
+
       _drawSovereignNameplate(
         canvas: canvas,
         anchor: Offset(center.dx, center.dy + tileH * 0.58),
@@ -1201,6 +1212,16 @@ class WorldMapGridComponent extends Component
           center: center,
           tileW: tileW,
           color: AppColors.goldPrimary,
+          opacity: opacity,
+        );
+      }
+      if (tile.isProtectedAt(game._serverNowUtc) ||
+          game._serverNowUtc.weekday != DateTime.monday) {
+        _drawHexPeaceShieldDome(
+          canvas: canvas,
+          center: Offset(center.dx, center.dy - tileH * 0.08),
+          tileW: tileW * 1.62,
+          tileH: tileH * 1.62,
           opacity: opacity,
         );
       }

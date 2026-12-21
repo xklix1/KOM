@@ -705,7 +705,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                     onStoreTap: () => context.push('/store'),
                     onHeroesTap: () => context.push('/heroes'),
                     onBagTap: () => context.push('/bag'),
-                    onMailTap: () => context.push('/combat?tab=reports'),
+                    onMailTap: () => context.push('/mail'),
                     onChatTap: () => context.push('/chat'),
                     latestChatPreview: ref.watch(latestChatPreviewProvider),
                     bagBadgeCount:

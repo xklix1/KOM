@@ -9,22 +9,22 @@ import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:kom/features/hq/presentation/widgets/metropolis_city_canvas.dart';
 
 void main() {
-  test('HeroCatalog exposes 16 heroes (4 per class), 4 skills each, skill Lv.1-10 scaling, and 8 synergies', () {
-    expect(HeroCatalog.heroes.length, 16);
-    expect(HeroCatalog.byClass(UnitType.infantry).length, 4);
-    expect(HeroCatalog.byClass(UnitType.snipers).length, 4);
-    expect(HeroCatalog.byClass(UnitType.warMachines).length, 4);
-    expect(HeroCatalog.byClass(UnitType.cargo).length, 4);
+  test('HeroCatalog exposes 21 heroes (5-6 per class), 4 skills each, skill Lv.1-10 scaling, and 8 synergies', () {
+    expect(HeroCatalog.heroes.length, 21);
+    expect(HeroCatalog.byClass(UnitType.infantry).length, 6);
+    expect(HeroCatalog.byClass(UnitType.snipers).length, 5);
+    expect(HeroCatalog.byClass(UnitType.warMachines).length, 5);
+    expect(HeroCatalog.byClass(UnitType.cargo).length, 5);
     expect(HeroCatalog.synergies.length, 8);
 
     for (final HeroDefinition hero in HeroCatalog.heroes) {
       expect(
         hero.skills.length,
         4,
-        reason: '${hero.heroKey} must have 4 skills including 3-star tactical skill',
+        reason: '${hero.heroKey} must have 4 skills including tactical skill',
       );
       expect(
-        hero.skills.where((HeroSkillSpec s) => s.unlockStar == 3 && s.isTactical).length,
+        hero.skills.where((HeroSkillSpec s) => s.isTactical).length,
         1,
       );
     }

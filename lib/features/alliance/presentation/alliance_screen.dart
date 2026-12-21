@@ -15,6 +15,7 @@ import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/features/alliance/application/alliance_controller.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
 import 'package:kom/features/alliance/presentation/widgets/alliance_members_roster_tab.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_rallies_panel.dart';
 import 'package:kom/features/alliance/presentation/widgets/alliance_wars_tab.dart';
 import 'package:kom/features/alliance/presentation/widgets/sovereign_projects_tab.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
@@ -817,7 +818,11 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                   .claimProjectDividend(key);
             },
           )
-        else
+        else ...<Widget>[
+          AllianceRalliesPanel(
+            currentUserId: userId,
+            isArabic: isArabic,
+          ),
           AllianceWarsTab(
             myAlliance: alliance,
             canManageWar: alliance.leaderId == userId ||
@@ -828,6 +833,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
             directory: state.directory,
             isArabic: isArabic,
           ),
+        ],
       ],
     );
   }

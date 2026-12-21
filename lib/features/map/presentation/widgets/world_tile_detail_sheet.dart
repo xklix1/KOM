@@ -711,6 +711,99 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
                                         )
                                         .toList(),
                                   ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: Text(
+                                          isArabic
+                                              ? 'مواد العتاد (حشود المتمردين):'
+                                              : 'Gear Material Drops:',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: textTheme.labelSmall?.copyWith(
+                                            color: AppColors.neonTechAccent,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        isArabic
+                                            ? 'الغنائم: 5/5'
+                                            : 'Loots: 5/5',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: AppColors.goldBright,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: const <({String key, String label})>[
+                                      (key: 'gear_mat_titanium', label: 'تيتانيوم'),
+                                      (key: 'gear_mat_blueprint', label: 'مخططات'),
+                                      (key: 'gear_mat_microchip', label: 'شرائح'),
+                                      (key: 'gear_mat_power_core', label: 'نواة طاقة'),
+                                    ]
+                                        .map(
+                                          (({String key, String label}) m) =>
+                                              Expanded(
+                                            child: Container(
+                                              margin: const EdgeInsetsDirectional
+                                                  .only(end: 4),
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF1A2230),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: AppColors.borderGoldDark,
+                                                ),
+                                              ),
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: <Widget>[
+                                                  SizedBox(
+                                                    width: 28,
+                                                    height: 28,
+                                                    child: Image.asset(
+                                                      'assets/images/bag/${m.key}.png',
+                                                      fit: BoxFit.contain,
+                                                      errorBuilder: (
+                                                        BuildContext _,
+                                                        Object _,
+                                                        StackTrace? _,
+                                                      ) =>
+                                                          const Icon(
+                                                        LucideIcons.wrench,
+                                                        size: 18,
+                                                        color: AppColors
+                                                            .goldBright,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    m.label,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 9,
+                                                      color: Color(0xFFE8DCC4),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
                                 ],
                               ),
                             ),

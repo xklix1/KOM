@@ -15,6 +15,17 @@ final class LocalNotificationService {
   static bool _permissionRequested = false;
   static final Set<String> _alertedAttackMarchIds = <String>{};
 
+  /// Deterministic FNV-1a 32-bit hash so notification IDs remain identical
+  /// across app restarts (unlike Dart's salted String.hashCode).
+  static int _stableId(int base, int modulo, String key) {
+    int hash = 0x811c9dc5;
+    for (int i = 0; i < key.length; i++) {
+      hash ^= key.codeUnitAt(i);
+      hash = (hash * 0x01000193) & 0x7fffffff;
+    }
+    return base + (hash % modulo);
+  }
+
   static bool get _isSupportedPlatform {
     if (kIsWeb) {
       return false;
@@ -101,7 +112,7 @@ final class LocalNotificationService {
     if (delay.inSeconds < 5) {
       return;
     }
-    final int id = 2000 + (buildingKey.hashCode.abs() % 500);
+    final int id = _stableId(2000, 500, buildingKey);
     unawaited(
       schedule(
         id: id,
@@ -125,7 +136,7 @@ final class LocalNotificationService {
     if (delay.inSeconds < 5) {
       return;
     }
-    final int id = 3000 + (techKey.hashCode.abs() % 500);
+    final int id = _stableId(3000, 500, techKey);
     unawaited(
       schedule(
         id: id,
@@ -142,14 +153,16 @@ final class LocalNotificationService {
     required DateTime? endsAtUtc,
     required DateTime nowUtc,
   }) {
+    final int id = _stableId(4000, 500, unitKey);
     if (endsAtUtc == null) {
+      unawaited(cancel(id));
       return;
     }
     final Duration delay = endsAtUtc.difference(nowUtc);
     if (delay.inSeconds < 5) {
+      unawaited(cancel(id));
       return;
     }
-    final int id = 4000 + (unitKey.hashCode.abs() % 500);
     unawaited(
       schedule(
         id: id,
@@ -166,14 +179,16 @@ final class LocalNotificationService {
     required DateTime? endsAtUtc,
     required DateTime nowUtc,
   }) {
+    final int id = _stableId(5000, 900, marchId);
     if (endsAtUtc == null) {
+      unawaited(cancel(id));
       return;
     }
     final Duration delay = endsAtUtc.difference(nowUtc);
     if (delay.inSeconds < 5) {
+      unawaited(cancel(id));
       return;
     }
-    final int id = 5000 + (marchId.hashCode.abs() % 900);
     unawaited(
       schedule(
         id: id,
@@ -184,6 +199,11 @@ final class LocalNotificationService {
     );
   }
 
+  static void cancelGatheringComplete(String marchId) {
+    final int id = _stableId(5000, 900, marchId);
+    unawaited(cancel(id));
+  }
+
   static void alertIncomingAttack({
     required String marchId,
     required String attackerName,
@@ -192,7 +212,7 @@ final class LocalNotificationService {
       return;
     }
     unawaited(SoundService.play(KomSfx.battle));
-    final int id = 6000 + (marchId.hashCode.abs() % 900);
+    final int id = _stableId(6000, 900, marchId);
     unawaited(
       showNow(
         id: id,

@@ -843,26 +843,48 @@ class CombatController extends StateNotifier<CombatState> {
         snapshot.ownerUserId ?? _activeUserId ?? state.currentUserId ?? '';
     final DateTime nowUtc = _serverTimeSync.nowUtc;
     for (final PlayerUnitStack u in snapshot.units) {
-      if (u.trainingEndsAtUtc != null) {
-        LocalNotificationService.scheduleTrainingComplete(
-          unitKey: '${u.unitType.key}_${u.tier}',
-          unitNameAr: u.unitType.label(isArabic: true),
-          endsAtUtc: u.trainingEndsAtUtc,
-          nowUtc: nowUtc,
-        );
-      }
+      LocalNotificationService.scheduleTrainingComplete(
+        unitKey: '${u.unitType.key}_${u.tier}',
+        unitNameAr: u.unitType.label(isArabic: true),
+        endsAtUtc: u.trainingCount > 0 ? u.trainingEndsAtUtc : null,
+        nowUtc: nowUtc,
+      );
     }
     for (final WorldMarch m in snapshot.marches) {
       if (uid.isNotEmpty &&
           m.ownerUserId == uid &&
-          m.status == 'gathering' &&
-          m.gatheringEndsAtUtc != null) {
-        LocalNotificationService.scheduleGatheringComplete(
-          marchId: m.id,
-          targetLabel: m.targetLabel.isEmpty ? 'حقل الموارد' : m.targetLabel,
-          endsAtUtc: m.gatheringEndsAtUtc,
-          nowUtc: nowUtc,
-        );
+          m.marchType == MarchType.gather) {
+        final String label =
+            m.targetLabel.isEmpty ? 'حقل الموارد' : m.targetLabel;
+        if (m.status == 'gathering' && m.gatheringEndsAtUtc != null) {
+          LocalNotificationService.scheduleGatheringComplete(
+            marchId: m.id,
+            targetLabel: label,
+            endsAtUtc: m.gatheringEndsAtUtc,
+            nowUtc: nowUtc,
+          );
+        } else if (m.status == 'marching') {
+          // Schedule immediately at dispatch time so closing the app before
+          // arrival still delivers a reliable gathering-complete notification.
+          final DateTime estimatedEndsAt;
+          if (m.gatheringEndsAtUtc != null) {
+            estimatedEndsAt = m.gatheringEndsAtUtc!;
+          } else if (m.gatherRatePerSec > 0 && m.targetResourceCap > 0) {
+            final int gatherSecs =
+                (m.targetResourceCap / m.gatherRatePerSec).ceil().clamp(60, 86400);
+            estimatedEndsAt = m.arrivesAtUtc.add(Duration(seconds: gatherSecs));
+          } else {
+            estimatedEndsAt = m.arrivesAtUtc.add(const Duration(minutes: 30));
+          }
+          LocalNotificationService.scheduleGatheringComplete(
+            marchId: m.id,
+            targetLabel: label,
+            endsAtUtc: estimatedEndsAt,
+            nowUtc: nowUtc,
+          );
+        } else if (m.status == 'returning' || m.status == 'completed') {
+          LocalNotificationService.cancelGatheringComplete(m.id);
+        }
       } else if (uid.isNotEmpty &&
           m.ownerUserId != uid &&
           m.status == 'marching' &&

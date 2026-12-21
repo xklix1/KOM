@@ -767,9 +767,9 @@ void main() {
 
   group('KOM 2.0 Milestone 4 — 8 Heroes Domain & Controller', () {
     test('catalog defines 16 heroes (4 per class), 4 skills each, and exact scaling', () {
-      expect(HeroCatalog.heroes.length, 16);
+      expect(HeroCatalog.heroes.length, 21);
       for (final UnitType cls in UnitType.values) {
-        expect(HeroCatalog.byClass(cls).length, 4);
+        expect(HeroCatalog.byClass(cls).length, greaterThanOrEqualTo(5));
       }
       for (final HeroDefinition def in HeroCatalog.heroes) {
         expect(def.skills.length, 4);

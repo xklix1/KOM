@@ -23,6 +23,7 @@ import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/domain/bullion_speedup.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:kom/features/hq/presentation/widgets/bullion_speedup_dialog.dart';
+import 'package:kom/features/hq/presentation/widgets/conquerors_speedup_dialog.dart';
 import 'package:kom/features/research/application/science_controller.dart';
 import 'package:kom/features/research/domain/science_models.dart';
 import 'package:kom/features/vip/application/vip_controller.dart';
@@ -694,7 +695,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                       ),
 
                       // Active Queue Timer (if this tier is training right now)
-                      if (isTrainingThis) ...<Widget>[
+                      if (isTrainingThis && stack != null) ...<Widget>[
                         const SizedBox(height: 8),
                         KomPanelCard(
                           borderColor: AppColors.neonTechAccent,
@@ -710,8 +711,8 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                               Expanded(
                                 child: Text(
                                   isArabic
-                                      ? 'قيد التجنيد (${stack!.trainingCount}): ${formatCountdown(safeActiveRem, isArabic: true)}'
-                                      : 'Recruiting (${stack!.trainingCount}): ${formatCountdown(safeActiveRem, isArabic: false)}',
+                                      ? 'قيد التجنيد (${stack.trainingCount}): ${formatCountdown(safeActiveRem, isArabic: true)}'
+                                      : 'Recruiting (${stack.trainingCount}): ${formatCountdown(safeActiveRem, isArabic: false)}',
                                   style: AppTypography.tabular(
                                     textTheme.labelLarge!.copyWith(
                                       color: AppColors.neonTechAccent,
@@ -720,6 +721,73 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                                   ),
                                 ),
                               ),
+                              if (stack.trainingEndsAtUtc != null) ...<Widget>[
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  height: 34,
+                                  child: ElevatedButton.icon(
+                                    key: const Key(
+                                      'barracks_active_speedup_button',
+                                    ),
+                                    onPressed: () {
+                                      final int remBullion =
+                                          BullionSpeedupCalculator
+                                              .costForDuration(
+                                        safeActiveRem,
+                                        config: hqState.economyGlobalConfig,
+                                      );
+                                      unawaited(
+                                        ConquerorsSpeedupDialog.show(
+                                          context,
+                                          titleAr:
+                                              'تسريع تدريب ${widget.unitType.label(isArabic: true)}',
+                                          titleEn:
+                                              'Speed Up ${widget.unitType.label(isArabic: false)} Training',
+                                          targetType: 'training',
+                                          targetKey: stack.id,
+                                          endsAtUtc: stack.trainingEndsAtUtc!,
+                                          bullionCost: remBullion,
+                                          onInstantBullionSpeedup: () => ref
+                                              .read(
+                                                combatControllerProvider
+                                                    .notifier,
+                                              )
+                                              .speedupUnitTraining(
+                                                unitType: stack.unitType,
+                                                tier: stack.tier,
+                                              ),
+                                        ),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.neonTechAccent
+                                          .withValues(alpha: 0.22),
+                                      foregroundColor: AppColors.neonTechAccent,
+                                      side: const BorderSide(
+                                        color: AppColors.neonTechAccent,
+                                        width: 1.1,
+                                      ),
+                                      padding: const EdgeInsetsDirectional
+                                          .symmetric(horizontal: 10),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    icon: const Icon(
+                                      LucideIcons.fastForward,
+                                      size: 14,
+                                    ),
+                                    label: Text(
+                                      isArabic ? 'تسريع' : 'Speed Up',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        color: AppColors.neonTechAccent,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),

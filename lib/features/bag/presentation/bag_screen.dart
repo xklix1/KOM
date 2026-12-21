@@ -13,8 +13,11 @@ import 'package:kom/features/bag/domain/bag_catalog.dart';
 import 'package:kom/features/bag/domain/bag_models.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
+import 'package:kom/features/combat/application/combat_controller.dart';
+import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
+import 'package:kom/features/research/application/science_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class BagScreen extends ConsumerStatefulWidget {
@@ -392,8 +395,18 @@ class _BagItemUseSheetState extends ConsumerState<_BagItemUseSheet> {
   Widget build(BuildContext context) {
     final BagState bagState = ref.watch(bagControllerProvider);
     final HqState hqState = ref.watch(hqControllerProvider);
+    final CombatState combatState = ref.watch(combatControllerProvider);
     final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
     final PlayerBuilding? activeBuild = hqState.activeUpgradeAt(nowUtc);
+    PlayerUnitStack? activeTraining;
+    for (final PlayerUnitStack u in combatState.units) {
+      if (u.trainingCount > 0 &&
+          u.trainingEndsAtUtc != null &&
+          u.trainingEndsAtUtc!.isAfter(nowUtc)) {
+        activeTraining = u;
+        break;
+      }
+    }
     final TextTheme textTheme = Theme.of(context).textTheme;
     final BagItemDefinition def = widget.definition;
     final bool isArabic = widget.isArabic;
@@ -533,27 +546,44 @@ class _BagItemUseSheetState extends ConsumerState<_BagItemUseSheet> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: <Widget>[
-                    Expanded(
-                      child: KomSecondaryButton(
-                        label: activeBuild != null
+                    ChoiceChip(
+                      label: Text(
+                        activeBuild != null
                             ? (isArabic
                                 ? 'تطوير (${activeBuild.definition.nameAr})'
                                 : 'Build (${activeBuild.definition.nameEn})')
                             : (isArabic ? 'ترقية المباني' : 'Building'),
-                        onPressed: () => setState(
-                          () => _speedupTargetType = 'building',
-                        ),
+                      ),
+                      selected: _speedupTargetType == 'building',
+                      selectedColor: AppColors.goldBright.withValues(alpha: 0.25),
+                      onSelected: (_) => setState(
+                        () => _speedupTargetType = 'building',
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: KomSecondaryButton(
-                        label: isArabic ? 'البحث العلمي' : 'Research',
-                        onPressed: () => setState(
-                          () => _speedupTargetType = 'science',
-                        ),
+                    ChoiceChip(
+                      label: Text(isArabic ? 'البحث العلمي' : 'Research'),
+                      selected: _speedupTargetType == 'science',
+                      selectedColor: AppColors.neonTechAccent.withValues(alpha: 0.25),
+                      onSelected: (_) => setState(
+                        () => _speedupTargetType = 'science',
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: Text(
+                        activeTraining != null
+                            ? (isArabic
+                                ? 'تدريب (${activeTraining.unitType.label(isArabic: true)})'
+                                : 'Train (${activeTraining.unitType.label(isArabic: false)})')
+                            : (isArabic ? 'تدريب القوات' : 'Training'),
+                      ),
+                      selected: _speedupTargetType == 'training',
+                      selectedColor: AppColors.statusSuccess.withValues(alpha: 0.25),
+                      onSelected: (_) => setState(
+                        () => _speedupTargetType = 'training',
                       ),
                     ),
                   ],
@@ -602,19 +632,40 @@ class _BagItemUseSheetState extends ConsumerState<_BagItemUseSheet> {
                 onPressed: bagState.isMutating
                     ? null
                     : () async {
+                        final String? resolvedTargetId = !isSpeedup
+                            ? null
+                            : switch (_speedupTargetType) {
+                                'building' => activeBuild?.id,
+                                'training' => activeTraining?.id,
+                                _ => null,
+                              };
                         final bool ok = await ref
                             .read(bagControllerProvider.notifier)
                             .useItem(
                               itemKey: widget.item.itemKey,
                               quantity: _qty,
                               targetType: isSpeedup ? _speedupTargetType : null,
-                              targetId: (isSpeedup &&
-                                      _speedupTargetType == 'building')
-                                  ? activeBuild?.id
-                                  : null,
+                              targetId: resolvedTargetId,
                             );
-                        if (ok && context.mounted) {
-                          Navigator.of(context).pop();
+                        if (ok && mounted) {
+                          if (isSpeedup) {
+                            if (_speedupTargetType == 'training') {
+                              unawaited(
+                                ref
+                                    .read(combatControllerProvider.notifier)
+                                    .refreshCombat(),
+                              );
+                            } else if (_speedupTargetType == 'science') {
+                              unawaited(
+                                ref
+                                    .read(scienceControllerProvider.notifier)
+                                    .syncNow(),
+                              );
+                            }
+                          }
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
                         }
                       },
               ),

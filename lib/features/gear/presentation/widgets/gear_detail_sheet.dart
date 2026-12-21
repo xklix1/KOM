@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
+import 'package:kom/features/bag/application/bag_controller.dart';
+import 'package:kom/features/bag/domain/bag_models.dart';
 import 'package:kom/features/gear/application/gear_controller.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:kom/features/gear/domain/gear_models.dart';
@@ -242,19 +244,37 @@ class _GearDetailSheetState extends ConsumerState<GearDetailSheet> {
       ),
     ];
 
+    final List<GearSlot> sameCategorySlots = <GearSlot>[
+      for (int i = 0; i < GearSlot.values.length; i++)
+        if (i % 8 == _activeSlot.index % 8) GearSlot.values[i],
+    ];
+    final BagState bagState = ref.watch(bagControllerProvider);
+    final int reqMatQty = ((item.level + 1) ~/ 2).clamp(1, 20);
+    final bool isWarSlot = def.loadout == GearLoadout.war;
+    final String mat1Key = isWarSlot ? 'gear_mat_titanium' : 'gear_mat_blueprint';
+    final String mat2Key = isWarSlot ? 'gear_mat_power_core' : 'gear_mat_titanium';
+    final String mat1Name = isWarSlot
+        ? (isArabic ? 'سبائك التيتانيوم' : 'Titanium Alloy')
+        : (isArabic ? 'مخططات تكتيكية' : 'Tactical Blueprint');
+    final String mat2Name = isWarSlot
+        ? (isArabic ? 'نواة طاقة عسكرية' : 'Power Core')
+        : (isArabic ? 'سبائك التيتانيوم' : 'Titanium Alloy');
+    final int mat1Owned = bagState.quantityOf(mat1Key);
+    final int mat2Owned = bagState.quantityOf(mat2Key);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // Top Horizontal Gear Slot Strip (4 slots per row style)
+        // Top Horizontal Slot-Filtered Gear Picker (shows ONLY pieces for this body slot)
         SizedBox(
           height: 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: GearSlot.values.length,
+            itemCount: sameCategorySlots.length,
             separatorBuilder: (BuildContext _, int _) =>
                 const SizedBox(width: 8),
             itemBuilder: (BuildContext _, int index) {
-              final GearSlot s = GearSlot.values[index];
+              final GearSlot s = sameCategorySlots[index];
               final GearSlotDefinition sDef = GearCatalog.bySlot(s);
               final ExecutiveGearItem sItem = gearState.itemBySlot(s) ??
                   ExecutiveGearItem.fromDefinition(
@@ -708,6 +728,54 @@ class _GearDetailSheetState extends ConsumerState<GearDetailSheet> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              // Required Rebel Camp Crafting Materials Strip
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1611),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.borderGoldDark.withValues(alpha: 0.7),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      isArabic
+                          ? 'مواد التطوير المطلوبة (من حشود المتمردين):'
+                          : 'Required Upgrade Materials (Rebel Rallies):',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: AppColors.goldBright,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: _MaterialProgressChip(
+                            name: mat1Name,
+                            itemKey: mat1Key,
+                            owned: mat1Owned,
+                            requiredQty: reqMatQty,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _MaterialProgressChip(
+                            name: mat2Name,
+                            itemKey: mat2Key,
+                            owned: mat2Owned,
+                            requiredQty: reqMatQty,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -990,6 +1058,95 @@ class _GearDetailSheetState extends ConsumerState<GearDetailSheet> {
             },
           ),
       ],
+    );
+  }
+}
+
+class _MaterialProgressChip extends StatelessWidget {
+  const _MaterialProgressChip({
+    required this.name,
+    required this.itemKey,
+    required this.owned,
+    required this.requiredQty,
+  });
+
+  final String name;
+  final String itemKey;
+  final int owned;
+  final int requiredQty;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool ok = owned >= requiredQty;
+    final double ratio = (owned / requiredQty).clamp(0.0, 1.0);
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF241E16),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: ok
+              ? AppColors.statusSuccess.withValues(alpha: 0.65)
+              : AppColors.statusWarning.withValues(alpha: 0.55),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: Image.asset(
+                  'assets/images/bag/$itemKey.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      const Icon(
+                    LucideIcons.wrench,
+                    size: 14,
+                    color: AppColors.goldBright,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: Color(0xFFF1E4CA),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 5,
+              backgroundColor: Colors.white10,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                ok ? AppColors.statusSuccess : AppColors.goldBright,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '$owned / $requiredQty',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: ok ? AppColors.statusSuccess : AppColors.statusWarning,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

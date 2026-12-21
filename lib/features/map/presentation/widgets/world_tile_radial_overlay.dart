@@ -518,7 +518,7 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           accentColor: AppColors.goldBright,
           onTap: () {
             widget.onDismiss();
-            context.push('/bag');
+            context.push('/castle-buffs');
           },
         ),
         detailsAction,
@@ -873,6 +873,56 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
     bool isRebelCamp = false,
   }) async {
     widget.onDismiss();
+    if (marchType == MarchType.rally) {
+      final int? prepMins = await showDialog<int>(
+        context: context,
+        builder: (BuildContext ctx) {
+          return AlertDialog(
+            backgroundColor: const Color(0xFF151C2A),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppColors.goldBright, width: 1.4),
+            ),
+            title: Text(
+              isArabic ? 'اختر مدة تحضير الحشد' : 'Select Rally Prep Time',
+              style: const TextStyle(
+                color: AppColors.goldBright,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <int>[5, 10, 15, 20].map((int mins) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      key: Key('rally_prep_option_${mins}m'),
+                      onPressed: () => Navigator.of(ctx).pop(mins),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF222E44),
+                        foregroundColor: AppColors.goldBright,
+                        side: const BorderSide(
+                          color: AppColors.borderGoldDark,
+                        ),
+                      ),
+                      child: Text(
+                        isArabic ? '$mins دقائق' : '$mins Minutes',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          );
+        },
+      );
+      if (prepMins == null || !context.mounted) {
+        return;
+      }
+    }
     final String label = tile.ownerName?.isNotEmpty == true
         ? '${tile.ownerName!} ${tile.coord.formatted}'
         : '${tile.tileType.label(isArabic: isArabic)} ${tile.coord.formatted}';

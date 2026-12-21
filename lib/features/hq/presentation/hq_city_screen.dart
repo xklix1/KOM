@@ -420,7 +420,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     onDefenseTap: () => context.push('/combat?tab=defense'),
                     onAllianceTap: () => context.push('/alliance'),
                     onObjectivesTap: () => _openObjectivesSheet(isArabic),
-                    onReportsTap: () => context.push('/combat?tab=reports'),
+                    onReportsTap: () => context.push('/mail'),
                     onStoreTap: () => context.push('/store'),
                     onRecenterTap: () {
                       setState(() {

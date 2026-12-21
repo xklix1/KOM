@@ -212,7 +212,7 @@ class _ConquerorsSpeedupDialogState
         unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
         unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
         unawaited(
-          ref.read(combatControllerProvider.notifier).syncCompletedTimersIfDue(),
+          ref.read(combatControllerProvider.notifier).refreshCombat(),
         );
         unawaited(ref.read(scienceControllerProvider.notifier).syncNow());
 
@@ -223,6 +223,13 @@ class _ConquerorsSpeedupDialogState
           setState(() {
             _selectedQty = 1;
           });
+        }
+      } else if (!ok && mounted) {
+        final String? err = ref.read(eventsControllerProvider).errorMessage;
+        if (err != null && err.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(err)),
+          );
         }
       }
     } finally {

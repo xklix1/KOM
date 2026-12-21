@@ -24,10 +24,14 @@ import 'package:kom/features/farm/presentation/farm_hub_screen.dart';
 import 'package:kom/features/gear/presentation/profile_gear_screen.dart';
 import 'package:kom/features/heroes/presentation/hero_recruitment_screen.dart';
 import 'package:kom/features/heroes/presentation/heroes_hall_screen.dart';
+import 'package:kom/features/hq/presentation/castle_buffs_screen.dart';
 import 'package:kom/features/hq/presentation/hq_city_screen.dart';
+import 'package:kom/features/mail/presentation/mail_inbox_screen.dart';
 import 'package:kom/features/map/presentation/world_map_screen.dart';
 import 'package:kom/features/rankings/presentation/server_rankings_screen.dart';
 import 'package:kom/features/store/presentation/bullion_store_screen.dart';
+import 'package:kom/features/store/presentation/bundle_store_screen.dart';
+import 'package:kom/features/store/presentation/war_pass_screen.dart';
 import 'package:kom/features/trade/presentation/trade_hub_screen.dart';
 import 'package:kom/features/vip/presentation/vip_screen.dart';
 
@@ -165,6 +169,20 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           },
         ),
         GoRoute(
+          path: '/mail',
+          name: 'mail',
+          builder: (BuildContext context, GoRouterState state) {
+            return const MailInboxScreen();
+          },
+        ),
+        GoRoute(
+          path: '/castle-buffs',
+          name: 'castle-buffs',
+          builder: (BuildContext context, GoRouterState state) {
+            return const CastleBuffsScreen();
+          },
+        ),
+        GoRoute(
           path: '/bag',
           name: 'bag',
           builder: (BuildContext context, GoRouterState state) {
@@ -189,7 +207,21 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           path: '/store',
           name: 'store',
           builder: (BuildContext context, GoRouterState state) {
+            return const BundleStoreScreen();
+          },
+        ),
+        GoRoute(
+          path: '/bullion-store',
+          name: 'bullion-store',
+          builder: (BuildContext context, GoRouterState state) {
             return const BullionStoreScreen();
+          },
+        ),
+        GoRoute(
+          path: '/war-pass',
+          name: 'war-pass',
+          builder: (BuildContext context, GoRouterState state) {
+            return const WarPassScreen();
           },
         ),
         GoRoute(
