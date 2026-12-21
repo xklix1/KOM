@@ -12,16 +12,18 @@ import 'package:kom/features/heroes/presentation/widgets/hero_bulk_xp_dialog.dar
 import 'package:kom/features/heroes/presentation/widgets/hero_portrait_avatar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Literal Option B — Tactical Command Deck Hero Detail Screen
-/// Matches hero_ui_option_b_1797843515186.jpg from scratch:
-/// - Deep midnight-navy & gunmetal steel tactical war-room backdrop
-/// - Clean top metallic bar (Hero Name + 5 glowing gold stars + Legendary badge)
-/// - Full-body showcase on circular cyan holographic platform
-/// - Flanking left: "القدرة الفريدة" dark-glass emblem card
-/// - Flanking right: 3 compact metallic stat badges (Attack / Defense / Capacity)
-/// - Beveled lower command console (Combat Power + Level/EXP bar + "تطوير" CTA)
-/// - 4 circular metallic tab buttons ("الخصائص", "المهارات", "الترقية", "الحامية")
-/// - Bottom horizontal scrollable 5-portrait hero switcher strip
+/// Pixel-faithful implementation of Option B (hero_ui_option_b_1797843515186.jpg):
+/// - Full-screen dark tactical war-room backdrop with overhead spotlight & cyan floor glow
+/// - Hero portrait fills the entire upper ~58% seamlessly blended into the backdrop (no ugly box!)
+/// - Floating transparent top header: chamfered back button, bold Hero Name, 5 solid gold stars, angled rarity crest
+/// - Left (RTL end): tall chamfered "القدرة الفريدة" glass card with emblem + 3 tactical stat bars
+/// - Right (RTL start): 3 chamfered gunmetal stat shields (الهجوم / الدفاع / حجم المسيرة)
+/// - Lower beveled command console flush above bottom roster:
+///   * Trapezoidal floating "قوة القتال" gold-trimmed crest
+///   * Level & cyan-gold EXP progress bar + chamfered glowing emerald "تطوير" button
+///   * 4 circular metallic tab buttons (الخصائص / المهارات / الترقية / الحامية) with cyan active spotlight
+/// - Tapping Skills / Promote / Garrison reveals a sleek tactical glass drawer over the stage
+/// - Bottom edge: 5-portrait chamfered hero roster bar with "مستوى XX" badges & gold active frame
 class HeroDetailSheet extends ConsumerStatefulWidget {
   const HeroDetailSheet({
     required this.heroKey,
@@ -40,7 +42,7 @@ class HeroDetailSheet extends ConsumerStatefulWidget {
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (BuildContext _) => Scaffold(
-          backgroundColor: const Color(0xFF070C16),
+          backgroundColor: const Color(0xFF070C14),
           body: HeroDetailSheet(heroKey: heroKey, isFullScreen: true),
         ),
       ),
@@ -53,7 +55,7 @@ class HeroDetailSheet extends ConsumerStatefulWidget {
 
 class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
   late String _activeHeroKey;
-  int _selectedTab = 0; // 0: stats, 1: skills, 2: promote, 3: garrison
+  int _selectedTab = 0; // 0: stats (full showcase), 1: skills, 2: promote, 3: garrison
 
   @override
   void initState() {
@@ -131,494 +133,652 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
     final int marchCap = 10000 + (level * 1200) + (stars * 4000);
 
     final HeroSkillSpec uniqueSkill = def.skills.first;
-    final int uniquePct =
-        ((uniqueSkill.baseBps + (level - 1) * 15) / 100).round();
-    final int attackPct =
-        ((def.skills.first.baseBps + stars * 150) / 100).round();
-    final int defensePct =
-        ((def.skills.length > 1 ? def.skills[1].baseBps : 600) / 100).round();
-
+    final int attackScore =
+        (def.skills.first.baseBps * (1 + level * 0.08 + stars * 0.25)).round();
+    final int defenseScore = ((def.skills.length > 1
+                ? def.skills[1].baseBps
+                : 650) *
+            (1 + level * 0.07 + stars * 0.22))
+        .round();
     final List<HeroDefinition> roster = HeroCatalog.heroes;
 
-    return SafeArea(
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              Color(0xFF0A1222),
-              Color(0xFF0D182C),
-              Color(0xFF070C16),
-            ],
-          ),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, -0.35),
+          radius: 1.15,
+          colors: <Color>[
+            Color(0xFF192B42),
+            Color(0xFF0C1524),
+            Color(0xFF060A12),
+          ],
         ),
+      ),
+      child: SafeArea(
         child: Column(
           children: <Widget>[
-            // 1. Clean Top Metallic Header Bar (Option B)
-            Container(
-              padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 12, 8),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: <Color>[Color(0xFF142036), Color(0xFF0C1526)],
-                ),
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFF334E73), width: 1.2),
-                ),
-              ),
-              child: Row(
+            // =================================================================
+            // UPPER 58% — FULL-BLEED TACTICAL HERO SHOWCASE STAGE (Option B)
+            // =================================================================
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
                 children: <Widget>[
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(
-                      LucideIcons.chevronRight,
-                      color: AppColors.goldBright,
+                  // Subtle vertical overhead war-room spotlight beam
+                  IgnorePointer(
+                    child: CustomPaint(
+                      painter: _WarRoomBackdropPainter(),
                     ),
                   ),
-                  Expanded(
-                    child: Column(
+
+                  // Glowing circular cyan holographic platform at hero's feet
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 4,
+                    height: 96,
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _HoloPlatformPainter(),
+                      ),
+                    ),
+                  ),
+
+                  // Full-bleed seamless Hero Portrait (NO square border!)
+                  Positioned(
+                    top: 52,
+                    bottom: 24,
+                    left: 56,
+                    right: 56,
+                    child: Opacity(
+                      opacity: isUnlocked ? 1.0 : 0.6,
+                      child: ShaderMask(
+                        shaderCallback: (Rect bounds) {
+                          return const RadialGradient(
+                            center: Alignment(0, -0.08),
+                            radius: 0.78,
+                            colors: <Color>[
+                              Colors.white,
+                              Colors.white,
+                              Color(0xCCFFFFFF),
+                              Colors.transparent,
+                            ],
+                            stops: <double>[0.0, 0.58, 0.80, 1.0],
+                          ).createShader(bounds);
+                        },
+                        blendMode: BlendMode.dstIn,
+                        child: Image.asset(
+                          def.assetPath,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomCenter,
+                          filterQuality: FilterQuality.high,
+                          errorBuilder: (
+                            BuildContext _,
+                            Object _,
+                            StackTrace? _,
+                          ) =>
+                              Center(
+                            child: Icon(
+                              def.icon,
+                              size: 96,
+                              color: AppColors.goldBright,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Floating Top Header (Back button + Hero Name + 5 solid stars + Rarity ribbon)
+                  Positioned(
+                    top: 4,
+                    left: 8,
+                    right: 8,
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Flexible(
-                              child: Text(
+                        // Chamfered Metallic Back Button (top-start in RTL)
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: const _ChamferedBox(
+                            width: 48,
+                            height: 36,
+                            cut: 8,
+                            fillColors: <Color>[
+                              Color(0xFF283A52),
+                              Color(0xFF141F30),
+                            ],
+                            borderColor: Color(0xFF7FA3C7),
+                            child: Center(
+                              child: Icon(
+                                LucideIcons.arrowRight,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: <Widget>[
+                              Text(
                                 isArabic ? def.nameAr : def.nameEn,
-                                style: textTheme.titleMedium?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                                textAlign: TextAlign.center,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: def.rarity == HeroRarity.legendary
-                                    ? AppColors.goldBright.withValues(alpha: 0.2)
-                                    : AppColors.neonTechAccent
-                                        .withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: def.rarity == HeroRarity.legendary
-                                      ? AppColors.goldBright
-                                      : AppColors.neonTechAccent,
-                                ),
-                              ),
-                              child: Text(
-                                def.heroKey == 'hero_warpass_sovereign'
-                                    ? (isArabic ? 'بطل War Pass' : 'War Pass')
-                                    : def.rarity == HeroRarity.legendary
-                                        ? (isArabic ? 'بطل أسطوري' : 'Legendary')
-                                        : (isArabic ? 'بطل ملحمي' : 'Epic'),
-                                style: TextStyle(
-                                  fontSize: 10,
+                                style: textTheme.titleLarge?.copyWith(
+                                  color: const Color(0xFFF6E7C3),
                                   fontWeight: FontWeight.w900,
-                                  color: def.rarity == HeroRarity.legendary
-                                      ? AppColors.goldBright
-                                      : AppColors.neonTechAccent,
+                                  fontSize: 19,
+                                  shadows: const <Shadow>[
+                                    Shadow(
+                                      color: Colors.black87,
+                                      blurRadius: 8,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: <Widget>[
-                            for (int i = 0; i < 5; i++)
-                              Icon(
-                                LucideIcons.star,
-                                size: 13,
-                                color: i < stars
-                                    ? AppColors.goldBright
-                                    : Colors.white24,
-                              ),
-                            const SizedBox(width: 8),
-                            Text(
-                              def.unitClass.label(isArabic: isArabic),
-                              style: textTheme.labelSmall?.copyWith(
-                                color: AppColors.neonTechAccent,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // 2. Fixed Top Stage + Command Console (Option B — never scrolls off-screen!)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  // Holographic Tactical Command Platform Stage (Option B)
-                  SizedBox(
-                    height: 158,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: <Widget>[
-                        // Holographic floor platform
-                        Positioned(
-                          bottom: 0,
-                          left: 24,
-                          right: 24,
-                          height: 54,
-                          child: CustomPaint(
-                            painter: _HoloPlatformPainter(),
-                          ),
-                        ),
-                        // Center Hero Full Portrait
-                        Positioned(
-                          top: 2,
-                          bottom: 14,
-                          child: HeroPortraitAvatar(
-                            heroKey: def.heroKey,
-                            size: 136,
-                            isCircular: false,
-                            isLocked: !isUnlocked,
-                            zoomScale: 1.08,
-                          ),
-                        ),
-                        // Flanking Start (Right in RTL): 3 Compact Metallic Stat Badges
-                        PositionedDirectional(
-                          start: 0,
-                          top: 6,
-                          child: Column(
-                            children: <Widget>[
-                              _MetallicStatBadge(
-                                icon: LucideIcons.sword,
-                                label: isArabic ? 'هجوم' : 'ATK',
-                                value: '+$attackPct%',
-                                accent: const Color(0xFFEF4444),
-                              ),
-                              const SizedBox(height: 5),
-                              _MetallicStatBadge(
-                                icon: LucideIcons.shield,
-                                label: isArabic ? 'دفاع' : 'DEF',
-                                value: '+$defensePct%',
-                                accent: const Color(0xFF38BDF8),
-                              ),
-                              const SizedBox(height: 5),
-                              _MetallicStatBadge(
-                                icon: LucideIcons.users,
-                                label: isArabic ? 'السعة' : 'CAP',
-                                value: NumberFormatter.compact(marchCap),
-                                accent: AppColors.goldBright,
+                              const SizedBox(height: 2),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  for (int i = 0; i < 5; i++)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 1.5,
+                                      ),
+                                      child: Icon(
+                                        Icons.star_rounded,
+                                        size: 17,
+                                        color: i < stars
+                                            ? const Color(0xFFF5C451)
+                                            : Colors.white24,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-                        // Flanking End (Left in RTL): Dark-Glass "القدرة الفريدة" Card
-                        PositionedDirectional(
-                          end: 0,
-                          top: 12,
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedTab = 1),
-                            child: Container(
-                              width: 92,
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: <Color>[
-                                    Color(0xDD13223A),
-                                    Color(0xEE0B1424),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.neonTechAccent
-                                      .withValues(alpha: 0.75),
-                                  width: 1.3,
-                                ),
-                                boxShadow: <BoxShadow>[
-                                  BoxShadow(
-                                    color: AppColors.neonTechAccent
-                                        .withValues(alpha: 0.2),
-                                    blurRadius: 10,
-                                  ),
+                        const SizedBox(width: 8),
+                        // Rarity Ribbon Badge (top-end)
+                        _ChamferedBox(
+                          cut: 7,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          fillColors: def.rarity == HeroRarity.legendary
+                              ? const <Color>[
+                                  Color(0xFF3E3018),
+                                  Color(0xFF1E170C),
+                                ]
+                              : const <Color>[
+                                  Color(0xFF1B334D),
+                                  Color(0xFF0E1B2B),
                                 ],
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Container(
-                                    width: 30,
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: AppColors.neonTechAccent
-                                          .withValues(alpha: 0.18),
-                                      border: Border.all(
-                                        color: AppColors.goldBright,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      def.icon,
-                                      size: 16,
-                                      color: AppColors.goldBright,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    isArabic
-                                        ? 'القدرة الفريدة'
-                                        : 'Unique Skill',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: AppColors.neonTechAccent,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    isArabic
-                                        ? uniqueSkill.nameAr
-                                        : uniqueSkill.nameEn,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '+$uniquePct%',
-                                    style: const TextStyle(
-                                      color: AppColors.goldBright,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          borderColor: def.rarity == HeroRarity.legendary
+                              ? const Color(0xFFE5B84B)
+                              : AppColors.neonTechAccent,
+                          child: Text(
+                            def.heroKey == 'hero_warpass_sovereign'
+                                ? (isArabic ? 'بطل War Pass' : 'War Pass')
+                                : def.rarity == HeroRarity.legendary
+                                    ? (isArabic ? 'بطل أسطوري' : 'Legendary')
+                                    : (isArabic ? 'بطل ملحمي' : 'Epic'),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              color: def.rarity == HeroRarity.legendary
+                                  ? const Color(0xFFF7D06B)
+                                  : AppColors.neonTechAccent,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
 
-                  // 3. Beveled Lower Command Console (Option B — pinned)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[Color(0xFF132036), Color(0xFF0B1322)],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFF3A5882),
-                        width: 1.3,
-                      ),
-                    ),
-                    child: Column(
-                      children: <Widget>[
-                        // Combat Power Row
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                  // Flanking Start (Right in RTL): 3 Beveled Gunmetal Stat Shields
+                  PositionedDirectional(
+                    start: 8,
+                    top: 64,
+                    bottom: 24,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            const Icon(
-                              LucideIcons.swords,
-                              size: 14,
-                              color: AppColors.goldBright,
+                            _TacticalStatShield(
+                              icon: LucideIcons.swords,
+                              value: NumberFormatter.full(attackScore),
+                              label: isArabic ? 'الهجوم' : 'Attack',
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              isArabic
-                                  ? 'قوة القتال: ${NumberFormatter.full(power)}'
-                                  : 'Combat Power: ${NumberFormatter.full(power)}',
-                              style: AppTypography.tabular(
-                                textTheme.labelLarge!.copyWith(
-                                  color: AppColors.goldBright,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
+                            const SizedBox(height: 10),
+                            _TacticalStatShield(
+                              icon: LucideIcons.shield,
+                              value: NumberFormatter.full(defenseScore),
+                              label: isArabic ? 'الدفاع' : 'Defense',
+                            ),
+                            const SizedBox(height: 10),
+                            _TacticalStatShield(
+                              icon: LucideIcons.users,
+                              value: NumberFormatter.full(marchCap),
+                              label: isArabic ? 'حجم المسيرة' : 'March Cap',
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                      ),
+                    ),
+                  ),
 
-                        // Level + EXP Progress Bar + Glowing "تطوير" Button
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Row(
-                                    children: <Widget>[
-                                      Flexible(
-                                        child: Text(
-                                          isArabic
-                                              ? 'المستوى $level'
-                                              : 'Level $level',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: textTheme.labelMedium?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        '${NumberFormatter.compact(xp)}/${NumberFormatter.compact(xpNeeded)}',
-                                        style: AppTypography.tabular(
-                                          textTheme.labelSmall!.copyWith(
-                                            color: AppColors.neonTechAccent,
-                                            fontSize: 10,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                  // Flanking End (Left in RTL): Tall Chamfered "القدرة الفريدة" Card
+                  PositionedDirectional(
+                    end: 8,
+                    top: 68,
+                    bottom: 32,
+                    child: Center(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedTab = 1),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _ChamferedBox(
+                            width: 96,
+                            cut: 10,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 12,
+                            ),
+                            fillColors: const <Color>[
+                              Color(0xCC16253A),
+                              Color(0xE60B1320),
+                            ],
+                            borderColor: const Color(0xFF5D87B0),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: const RadialGradient(
+                                      colors: <Color>[
+                                        Color(0xFF284B66),
+                                        Color(0xFF101E2E),
+                                      ],
+                                    ),
+                                    border: Border.all(
+                                      color: const Color(0xFFE5B84B),
+                                      width: 1.8,
+                                    ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: LinearProgressIndicator(
-                                      value: xpRatio,
-                                      minHeight: 7,
-                                      backgroundColor: const Color(0xFF0A111D),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
-                                        AppColors.statusSuccess,
-                                      ),
+                                  child: Icon(
+                                    def.icon,
+                                    size: 24,
+                                    color: const Color(0xFFF5D06B),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  isArabic ? 'القدرة الفريدة' : 'Unique Skill',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0xFFF6E7C3),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  isArabic
+                                      ? uniqueSkill.nameAr
+                                      : uniqueSkill.nameEn,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF8CD3F5),
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                _MiniTacticalBar(
+                                  label: isArabic ? 'القوة' : 'PWR',
+                                  ratio: (0.45 + stars * 0.1).clamp(0.2, 1.0),
+                                  color: const Color(0xFFE5B84B),
+                                ),
+                                const SizedBox(height: 5),
+                                _MiniTacticalBar(
+                                  label: isArabic ? 'الدفاع' : 'DEF',
+                                  ratio: (0.35 + level / 90).clamp(0.2, 1.0),
+                                  color: const Color(0xFF38BDF8),
+                                ),
+                                const SizedBox(height: 5),
+                                _MiniTacticalBar(
+                                  label: isArabic ? 'المستوى' : 'LVL',
+                                  ratio: (level / 60).clamp(0.15, 1.0),
+                                  color: const Color(0xFF34D399),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Sleek Tactical Overlay Drawer when tab != 0 (Skills / Promote / Garrison)
+                  if (_selectedTab != 0)
+                    Positioned(
+                      left: 10,
+                      right: 10,
+                      bottom: 10,
+                      top: 58,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xEB0B1322),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.neonTechAccent
+                                .withValues(alpha: 0.7),
+                            width: 1.4,
+                          ),
+                        ),
+                        child: Column(
+                          children: <Widget>[
+                            Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                12,
+                                8,
+                                6,
+                                4,
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  Text(
+                                    switch (_selectedTab) {
+                                      1 => isArabic ? 'مهارات البطل' : 'Skills',
+                                      2 =>
+                                        isArabic ? 'ترقية وتجنيد البطل' : 'Promote',
+                                      _ => isArabic ? 'حامية المدينة' : 'Garrison',
+                                    },
+                                    style: textTheme.titleSmall?.copyWith(
+                                      color: AppColors.goldBright,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () =>
+                                        setState(() => _selectedTab = 0),
+                                    icon: const Icon(
+                                      LucideIcons.x,
+                                      size: 18,
+                                      color: Colors.white70,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              height: 34,
-                              child: ElevatedButton(
-                                key: const Key('hero_console_upgrade_btn'),
-                                onPressed: heroState.isMutating
-                                    ? null
-                                    : () => _openUpgradeExpDialog(
-                                          context,
-                                          heroState,
-                                          def,
-                                          owned,
-                                          isArabic,
-                                        ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.statusSuccess,
-                                  foregroundColor: Colors.black,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                child: Text(
-                                  isArabic ? 'تطوير' : 'Upgrade',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                  ),
+                            const Divider(height: 1, color: Color(0xFF284060)),
+                            Expanded(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(10),
+                                child: _buildTabOverlayContent(
+                                  context,
+                                  heroState: heroState,
+                                  def: def,
+                                  owned: owned,
+                                  isUnlocked: isUnlocked,
+                                  isArabic: isArabic,
+                                  textTheme: textTheme,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-
-                        // 4 Circular Metallic Tab Buttons (Option B — pinned & Expanded)
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: _CircularTabBtn(
-                                buttonKey: const Key('hero_tab_stats'),
-                                icon: LucideIcons.shield,
-                                label: isArabic ? 'الخصائص' : 'Stats',
-                                active: _selectedTab == 0,
-                                onTap: () => setState(() => _selectedTab = 0),
-                              ),
-                            ),
-                            Expanded(
-                              child: _CircularTabBtn(
-                                buttonKey: const Key('hero_tab_skills'),
-                                icon: LucideIcons.sparkles,
-                                label: isArabic ? 'المهارات' : 'Skills',
-                                active: _selectedTab == 1,
-                                onTap: () => setState(() => _selectedTab = 1),
-                              ),
-                            ),
-                            Expanded(
-                              child: _CircularTabBtn(
-                                buttonKey: const Key('hero_tab_promote'),
-                                icon: LucideIcons.arrowBigUpDash,
-                                label: isArabic ? 'الترقية' : 'Promote',
-                                active: _selectedTab == 2,
-                                onTap: () => setState(() => _selectedTab = 2),
-                              ),
-                            ),
-                            Expanded(
-                              child: _CircularTabBtn(
-                                buttonKey: const Key('hero_tab_garrison'),
-                                icon: LucideIcons.castle,
-                                label: isArabic ? 'الحامية' : 'Garrison',
-                                active: _selectedTab == 3,
-                                onTap: () => setState(() => _selectedTab = 3),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
 
-            // 4. Scrollable Focused Active Tab Content Panel
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: _buildActiveTabPanel(
-                  context,
-                  heroState: heroState,
-                  def: def,
-                  owned: owned,
-                  isUnlocked: isUnlocked,
-                  isArabic: isArabic,
-                  textTheme: textTheme,
+            // =================================================================
+            // LOWER BEVELED METALLIC COMMAND CONSOLE (Flush above roster bar!)
+            // =================================================================
+            Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
+              children: <Widget>[
+                Container(
+                  margin: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+                  padding: const EdgeInsets.fromLTRB(12, 22, 12, 10),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[Color(0xFF17253A), Color(0xFF0C1422)],
+                    ),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(14),
+                    ),
+                    border: Border.all(
+                      color: const Color(0xFF53759B),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      // Level + Cyan-Gold EXP Bar + Emerald-Gold Chamfered "تطوير" Button
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Row(
+                                  children: <Widget>[
+                                    Flexible(
+                                      child: Text(
+                                        isArabic
+                                            ? 'المستوى $level'
+                                            : 'Level $level',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.titleSmall?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '${NumberFormatter.compact(xp)}/${NumberFormatter.compact(xpNeeded)}',
+                                      style: AppTypography.tabular(
+                                        textTheme.labelSmall!.copyWith(
+                                          color: const Color(0xFF8CD3F5),
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Container(
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0A111D),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: const Color(0xFF3E5E82),
+                                    ),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: FractionallySizedBox(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      widthFactor: xpRatio.clamp(0.04, 1.0),
+                                      child: Container(
+                                        decoration: const BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: <Color>[
+                                              Color(0xFF2CC5D8),
+                                              Color(0xFFF0C65A),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          GestureDetector(
+                            key: const Key('hero_console_upgrade_btn'),
+                            onTap: heroState.isMutating
+                                ? null
+                                : () => _openUpgradeExpDialog(
+                                      context,
+                                      heroState,
+                                      def,
+                                      owned,
+                                      isArabic,
+                                    ),
+                            child: _ChamferedBox(
+                              cut: 8,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 9,
+                              ),
+                              fillColors: const <Color>[
+                                Color(0xFF28A763),
+                                Color(0xFF14663A),
+                              ],
+                              borderColor: const Color(0xFFE5C158),
+                              child: Text(
+                                isArabic ? 'تطوير' : 'Upgrade',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // 4 Circular Metallic Tabs (Option B)
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: _CircularTabBtn(
+                              buttonKey: const Key('hero_tab_stats'),
+                              icon: LucideIcons.userCheck,
+                              label: isArabic ? 'الخصائص' : 'Stats',
+                              active: _selectedTab == 0,
+                              onTap: () => setState(() => _selectedTab = 0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _CircularTabBtn(
+                              buttonKey: const Key('hero_tab_skills'),
+                              icon: LucideIcons.crosshair,
+                              label: isArabic ? 'المهارات' : 'Skills',
+                              active: _selectedTab == 1,
+                              onTap: () => setState(() => _selectedTab = 1),
+                            ),
+                          ),
+                          Expanded(
+                            child: _CircularTabBtn(
+                              buttonKey: const Key('hero_tab_promote'),
+                              icon: LucideIcons.arrowBigUpDash,
+                              label: isArabic ? 'الترقية' : 'Promote',
+                              active: _selectedTab == 2,
+                              onTap: () => setState(() => _selectedTab = 2),
+                            ),
+                          ),
+                          Expanded(
+                            child: _CircularTabBtn(
+                              buttonKey: const Key('hero_tab_garrison'),
+                              icon: LucideIcons.shield,
+                              label: isArabic ? 'الحامية' : 'Garrison',
+                              active: _selectedTab == 3,
+                              onTap: () => setState(() => _selectedTab = 3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+
+                // Floating Trapezoidal "قوة القتال" Crest overlapping console top edge
+                Positioned(
+                  top: 0,
+                  child: _ChamferedBox(
+                    cut: 10,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 5,
+                    ),
+                    fillColors: const <Color>[
+                      Color(0xFF212D40),
+                      Color(0xFF101826),
+                    ],
+                    borderColor: const Color(0xFFE5B84B),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          LucideIcons.shield,
+                          size: 15,
+                          color: Color(0xFFF5C451),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          isArabic
+                              ? 'قوة القتال: ${NumberFormatter.full(power)}'
+                              : 'Combat Power: ${NumberFormatter.full(power)}',
+                          style: AppTypography.tabular(
+                            textTheme.titleSmall!.copyWith(
+                              color: const Color(0xFFF6D983),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
 
-            // 5. Bottom Horizontal 5-Portrait Hero Roster Switcher (Option B)
+            // =================================================================
+            // BOTTOM 5-PORTRAIT CHAMFERED HERO ROSTER BAR (Option B)
+            // =================================================================
             Container(
-              height: 82,
+              height: 84,
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
               decoration: const BoxDecoration(
-                color: Color(0xFF0A111E),
+                gradient: LinearGradient(
+                  colors: <Color>[Color(0xFF111B2B), Color(0xFF090E18)],
+                ),
                 border: Border(
-                  top: BorderSide(color: Color(0xFF2B4366), width: 1.2),
+                  top: BorderSide(color: Color(0xFF3E597B), width: 1.4),
                 ),
               ),
               child: ListView.separated(
@@ -634,53 +794,51 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
 
                   return GestureDetector(
                     key: Key('hero_switcher_${h.heroKey}'),
-                    onTap: () => setState(() => _activeHeroKey = h.heroKey),
-                    child: Container(
-                      width: 64,
+                    onTap: () => setState(() {
+                      _activeHeroKey = h.heroKey;
+                      _selectedTab = 0;
+                    }),
+                    child: _ChamferedBox(
+                      width: 66,
+                      cut: 7,
                       padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: selected
-                              ? AppColors.goldBright
-                              : unlocked
-                                  ? const Color(0xFF355075)
-                                  : Colors.white12,
-                          width: selected ? 2.2 : 1.0,
-                        ),
-                        color: selected
-                            ? AppColors.goldBright.withValues(alpha: 0.16)
-                            : const Color(0xFF111A2B),
-                      ),
+                      fillColors: selected
+                          ? const <Color>[Color(0xFF3D3117), Color(0xFF1B160B)]
+                          : const <Color>[Color(0xFF192436), Color(0xFF0D1420)],
+                      borderColor: selected
+                          ? const Color(0xFFF5C451)
+                          : unlocked
+                              ? const Color(0xFF49668A)
+                              : Colors.white12,
+                      borderWidth: selected ? 2.0 : 1.0,
                       child: Stack(
+                        fit: StackFit.expand,
                         children: <Widget>[
                           Opacity(
                             opacity: unlocked ? 1.0 : 0.45,
-                            child: Center(
-                              child: HeroPortraitAvatar(
-                                heroKey: h.heroKey,
-                                size: 54,
-                                isCircular: false,
-                                isLocked: !unlocked,
-                              ),
+                            child: HeroPortraitAvatar(
+                              heroKey: h.heroKey,
+                              size: 62,
+                              isCircular: false,
+                              isLocked: !unlocked,
                             ),
                           ),
-                          PositionedDirectional(
-                            top: 2,
-                            end: 2,
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 1.5),
+                              color: Colors.black.withValues(alpha: 0.78),
                               child: Text(
-                                '${hOwned?.level ?? 1}',
-                                style: const TextStyle(
-                                  color: AppColors.goldBright,
+                                isArabic
+                                    ? 'مستوى ${hOwned?.level ?? 1}'
+                                    : 'Lv.${hOwned?.level ?? 1}',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: selected
+                                      ? const Color(0xFFF5C451)
+                                      : Colors.white,
                                   fontSize: 9,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -700,7 +858,7 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
     );
   }
 
-  Widget _buildActiveTabPanel(
+  Widget _buildTabOverlayContent(
     BuildContext context, {
     required HeroesState heroState,
     required HeroDefinition def,
@@ -711,335 +869,335 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
   }) {
     final int shards = owned?.shards ?? 0;
     final int stars = owned?.stars ?? 0;
-    final int nextStarShards = isUnlocked
-        ? HeroCatalog.starUpShardCost(stars)
-        : def.recruitShards;
+    final int nextStarShards =
+        isUnlocked ? HeroCatalog.starUpShardCost(stars) : def.recruitShards;
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF10192A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2B4366)),
-      ),
-      child: switch (_selectedTab) {
-        0 => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                isArabic ? def.combatRoleAr : def.combatRoleEn,
-                style: textTheme.bodySmall?.copyWith(
-                  color: AppColors.neonTechAccent,
-                  fontWeight: FontWeight.w700,
+    return switch (_selectedTab) {
+      1 => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < def.skills.length; i++) ...<Widget>[
+              Container(
+                key: Key('hero_skill_node_$i'),
+                margin: EdgeInsets.only(
+                  bottom: i == def.skills.length - 1 ? 0 : 8,
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isArabic ? def.loreAr : def.loreEn,
-                style: textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF172338),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: i == 0
+                        ? AppColors.neonTechAccent.withValues(alpha: 0.75)
+                        : const Color(0xFF2C4468),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '"${isArabic ? def.quoteAr : def.quoteEn}"',
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.goldBright,
-                  fontStyle: FontStyle.italic,
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      i == 0 ? LucideIcons.sparkles : def.icon,
+                      color: i == 0
+                          ? AppColors.neonTechAccent
+                          : AppColors.goldBright,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            isArabic
+                                ? def.skills[i].nameAr
+                                : def.skills[i].nameEn,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isArabic
+                                ? def.skills[i].descAr
+                                : def.skills[i].descEn,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ),
-        1 => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (int i = 0; i < def.skills.length; i++) ...<Widget>[
-                Container(
-                  key: Key('hero_skill_node_$i'),
-                  margin: EdgeInsets.only(
-                    bottom: i == def.skills.length - 1 ? 0 : 8,
+          ],
+        ),
+      2 => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Text(
+                  isArabic ? 'شظايا البطل' : 'Hero Shards',
+                  style: textTheme.titleSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
                   ),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF172338),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: i == 0
-                          ? AppColors.neonTechAccent.withValues(alpha: 0.7)
-                          : const Color(0xFF2C4468),
+                ),
+                Text(
+                  '$shards / $nextStarShards',
+                  style: AppTypography.tabular(
+                    textTheme.titleSmall!.copyWith(
+                      color: AppColors.goldBright,
+                      fontWeight: FontWeight.w900,
                     ),
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        i == 0 ? LucideIcons.sparkles : def.icon,
-                        color: i == 0
-                            ? AppColors.neonTechAccent
-                            : AppColors.goldBright,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              isArabic
-                                  ? def.skills[i].nameAr
-                                  : def.skills[i].nameEn,
-                              style: textTheme.labelLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              isArabic
-                                  ? def.skills[i].descAr
-                                  : def.skills[i].descEn,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
-            ],
-          ),
-        2 => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(
-                    isArabic ? 'شظايا البطل' : 'Hero Shards',
-                    style: textTheme.titleSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    '$shards / $nextStarShards',
-                    style: AppTypography.tabular(
-                      textTheme.titleSmall!.copyWith(
-                        color: AppColors.goldBright,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ],
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              key: const Key('hero_recruit_or_star_btn'),
+              onPressed: heroState.isMutating ||
+                      (shards + heroState.genericShards) < nextStarShards
+                  ? null
+                  : () => ref
+                      .read(heroControllerProvider.notifier)
+                      .recruitOrStarUp(def.heroKey),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.goldBright,
+                foregroundColor: Colors.black,
               ),
-              const SizedBox(height: 10),
-              ElevatedButton.icon(
-                key: const Key('hero_recruit_or_star_btn'),
-                onPressed: heroState.isMutating ||
-                        (shards + heroState.genericShards) < nextStarShards
-                    ? null
-                    : () => ref
-                        .read(heroControllerProvider.notifier)
-                        .recruitOrStarUp(def.heroKey),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.goldBright,
-                  foregroundColor: Colors.black,
-                ),
-                icon: const Icon(LucideIcons.star, size: 16),
-                label: Text(
-                  isUnlocked
-                      ? (isArabic ? 'ترقية نجمة البطل' : 'Promote Hero Star')
-                      : (isArabic ? 'تجنيد البطل' : 'Recruit Hero'),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
+              icon: const Icon(LucideIcons.star, size: 16),
+              label: Text(
+                isUnlocked
+                    ? (isArabic ? 'ترقية نجمة البطل' : 'Promote Hero Star')
+                    : (isArabic ? 'تجنيد البطل' : 'Recruit Hero'),
+                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('hero_use_small_book_btn'),
-                      onPressed: !isUnlocked ||
-                              heroState.isMutating ||
-                              heroState.xpBooksSmall <= 0
-                          ? null
-                          : () async {
-                              final int qty = await HeroBulkXpDialog.show(
-                                    context,
-                                    heroName: isArabic ? def.nameAr : def.nameEn,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('hero_use_small_book_btn'),
+                    onPressed: !isUnlocked ||
+                            heroState.isMutating ||
+                            heroState.xpBooksSmall <= 0
+                        ? null
+                        : () async {
+                            final int qty = await HeroBulkXpDialog.show(
+                                  context,
+                                  heroName: isArabic ? def.nameAr : def.nameEn,
+                                  bookItemKey: 'hero_xp_book_small',
+                                  ownedQuantity: heroState.xpBooksSmall,
+                                  isArabic: isArabic,
+                                ) ??
+                                0;
+                            if (qty > 0 && mounted) {
+                              await ref
+                                  .read(heroControllerProvider.notifier)
+                                  .grantHeroXp(
+                                    heroKey: def.heroKey,
                                     bookItemKey: 'hero_xp_book_small',
-                                    ownedQuantity: heroState.xpBooksSmall,
-                                    isArabic: isArabic,
-                                  ) ??
-                                  0;
-                              if (qty > 0 && mounted) {
-                                await ref
-                                    .read(heroControllerProvider.notifier)
-                                    .grantHeroXp(
-                                      heroKey: def.heroKey,
-                                      bookItemKey: 'hero_xp_book_small',
-                                      quantity: qty,
-                                    );
-                              }
-                            },
-                      child: Text(
-                        isArabic
-                            ? 'كتاب صغير (${heroState.xpBooksSmall})'
-                            : 'Small (${heroState.xpBooksSmall})',
-                      ),
+                                    quantity: qty,
+                                  );
+                            }
+                          },
+                    child: Text(
+                      isArabic
+                          ? 'كتاب صغير (${heroState.xpBooksSmall})'
+                          : 'Small (${heroState.xpBooksSmall})',
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('hero_use_large_book_btn'),
-                      onPressed: !isUnlocked ||
-                              heroState.isMutating ||
-                              heroState.xpBooksLarge <= 0
-                          ? null
-                          : () async {
-                              final int qty = await HeroBulkXpDialog.show(
-                                    context,
-                                    heroName: isArabic ? def.nameAr : def.nameEn,
-                                    bookItemKey: 'hero_xp_book_large',
-                                    ownedQuantity: heroState.xpBooksLarge,
-                                    isArabic: isArabic,
-                                  ) ??
-                                  0;
-                              if (qty > 0 && mounted) {
-                                await ref
-                                    .read(heroControllerProvider.notifier)
-                                    .grantHeroXp(
-                                      heroKey: def.heroKey,
-                                      bookItemKey: 'hero_xp_book_large',
-                                      quantity: qty,
-                                    );
-                              }
-                            },
-                      child: Text(
-                        isArabic
-                            ? 'كتاب كبير (${heroState.xpBooksLarge})'
-                            : 'Large (${heroState.xpBooksLarge})',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        _ => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                isArabic
-                    ? 'تعيين البطل في حامية المدينة للدفاع التلقائي عن القلعة:'
-                    : 'Assign hero to City Garrison for automatic defense:',
-                style: textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
                 ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: ElevatedButton(
-                      key: const Key('hero_assign_garrison_1'),
-                      onPressed: !isUnlocked || heroState.isMutating
-                          ? null
-                          : () => unawaited(
-                                ref
-                                    .read(heroControllerProvider.notifier)
-                                    .setGarrisonSlot(
-                                      heroKey: def.heroKey,
-                                      targetSlot: 1,
-                                    ),
-                              ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.neonTechAccent,
-                        foregroundColor: Colors.black,
-                      ),
-                      child: Text(
-                        isArabic ? 'قائد الحامية 1' : 'Garrison Slot 1',
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('hero_use_large_book_btn'),
+                    onPressed: !isUnlocked ||
+                            heroState.isMutating ||
+                            heroState.xpBooksLarge <= 0
+                        ? null
+                        : () async {
+                            final int qty = await HeroBulkXpDialog.show(
+                                  context,
+                                  heroName: isArabic ? def.nameAr : def.nameEn,
+                                  bookItemKey: 'hero_xp_book_large',
+                                  ownedQuantity: heroState.xpBooksLarge,
+                                  isArabic: isArabic,
+                                ) ??
+                                0;
+                            if (qty > 0 && mounted) {
+                              await ref
+                                  .read(heroControllerProvider.notifier)
+                                  .grantHeroXp(
+                                    heroKey: def.heroKey,
+                                    bookItemKey: 'hero_xp_book_large',
+                                    quantity: qty,
+                                  );
+                            }
+                          },
+                    child: Text(
+                      isArabic
+                          ? 'كتاب كبير (${heroState.xpBooksLarge})'
+                          : 'Large (${heroState.xpBooksLarge})',
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('hero_assign_garrison_2'),
-                      onPressed: !isUnlocked || heroState.isMutating
-                          ? null
-                          : () => unawaited(
-                                ref
-                                    .read(heroControllerProvider.notifier)
-                                    .setGarrisonSlot(
-                                      heroKey: def.heroKey,
-                                      targetSlot: 2,
-                                    ),
-                              ),
-                      child: Text(
-                        isArabic ? 'نائب الحامية 2' : 'Garrison Slot 2',
-                      ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      _ => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              isArabic
+                  ? 'تعيين البطل في حامية المدينة للدفاع التلقائي عن القلعة:'
+                  : 'Assign hero to City Garrison for automatic defense:',
+              style: textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: ElevatedButton(
+                    key: const Key('hero_assign_garrison_1'),
+                    onPressed: !isUnlocked || heroState.isMutating
+                        ? null
+                        : () => unawaited(
+                              ref
+                                  .read(heroControllerProvider.notifier)
+                                  .setGarrisonSlot(
+                                    heroKey: def.heroKey,
+                                    targetSlot: 1,
+                                  ),
+                            ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.neonTechAccent,
+                      foregroundColor: Colors.black,
+                    ),
+                    child: Text(
+                      isArabic ? 'قائد الحامية 1' : 'Garrison Slot 1',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
-      },
-    );
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('hero_assign_garrison_2'),
+                    onPressed: !isUnlocked || heroState.isMutating
+                        ? null
+                        : () => unawaited(
+                              ref
+                                  .read(heroControllerProvider.notifier)
+                                  .setGarrisonSlot(
+                                    heroKey: def.heroKey,
+                                    targetSlot: 2,
+                                  ),
+                            ),
+                    child: Text(
+                      isArabic ? 'نائب الحامية 2' : 'Garrison Slot 2',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+    };
   }
 }
 
-class _MetallicStatBadge extends StatelessWidget {
-  const _MetallicStatBadge({
+class _TacticalStatShield extends StatelessWidget {
+  const _TacticalStatShield({
     required this.icon,
-    required this.label,
     required this.value,
-    required this.accent,
+    required this.label,
   });
 
   final IconData icon;
-  final String label;
   final String value;
-  final Color accent;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 78,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xDD111C30),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent.withValues(alpha: 0.6), width: 1.1),
-      ),
+    return _ChamferedBox(
+      width: 84,
+      cut: 9,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      fillColors: const <Color>[Color(0xD91A2A40), Color(0xEB0E1828)],
+      borderColor: const Color(0xFF6B8CB0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 15, color: accent),
-          const SizedBox(height: 2),
+          Icon(icon, size: 19, color: const Color(0xFFDCE8F7)),
+          const SizedBox(height: 4),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
+              fontSize: 12.5,
               fontWeight: FontWeight.w900,
             ),
           ),
+          const SizedBox(height: 1),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: Color(0xFF9FB2CC),
-              fontSize: 9.5,
+              color: Color(0xFFA2B8D1),
+              fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MiniTacticalBar extends StatelessWidget {
+  const _MiniTacticalBar({
+    required this.label,
+    required this.ratio,
+    required this.color,
+  });
+
+  final String label;
+  final double ratio;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF9FB4CC), fontSize: 8.5),
+        ),
+        const SizedBox(height: 2),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 4,
+            backgroundColor: Colors.white12,
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1069,34 +1227,36 @@ class _CircularTabBtn extends StatelessWidget {
         children: <Widget>[
           AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            width: 46,
-            height: 46,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: active
-                  ? const LinearGradient(
-                      colors: <Color>[Color(0xFF1D4D73), Color(0xFF0E233A)],
+                  ? const RadialGradient(
+                      colors: <Color>[Color(0xFF236685), Color(0xFF0E2538)],
                     )
-                  : const LinearGradient(
-                      colors: <Color>[Color(0xFF1A263C), Color(0xFF0D1524)],
+                  : const RadialGradient(
+                      colors: <Color>[Color(0xFF24344B), Color(0xFF101928)],
                     ),
               border: Border.all(
-                color: active ? AppColors.goldBright : const Color(0xFF3E5678),
-                width: active ? 2.0 : 1.1,
+                color: active
+                    ? const Color(0xFFF5C451)
+                    : const Color(0xFF536F91),
+                width: active ? 2.2 : 1.3,
               ),
               boxShadow: active
                   ? <BoxShadow>[
                       BoxShadow(
-                        color: AppColors.neonTechAccent.withValues(alpha: 0.45),
-                        blurRadius: 10,
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.55),
+                        blurRadius: 12,
                       ),
                     ]
                   : const <BoxShadow>[],
             ),
             child: Icon(
               icon,
-              size: 20,
-              color: active ? AppColors.goldBright : const Color(0xFF9FB2CC),
+              size: 21,
+              color: active ? Colors.white : const Color(0xFF9FB5CE),
             ),
           ),
           const SizedBox(height: 4),
@@ -1105,7 +1265,7 @@ class _CircularTabBtn extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: active ? FontWeight.w900 : FontWeight.w700,
-              color: active ? AppColors.goldBright : const Color(0xFF9FB2CC),
+              color: active ? const Color(0xFFF6E7C3) : const Color(0xFF9FB5CE),
             ),
           ),
         ],
@@ -1114,19 +1274,179 @@ class _CircularTabBtn extends StatelessWidget {
   }
 }
 
+class _ChamferedBox extends StatelessWidget {
+  const _ChamferedBox({
+    required this.child,
+    required this.fillColors,
+    required this.borderColor,
+    this.width,
+    this.height,
+    this.cut = 8,
+    this.borderWidth = 1.3,
+    this.padding,
+  });
+
+  final Widget child;
+  final List<Color> fillColors;
+  final Color borderColor;
+  final double? width;
+  final double? height;
+  final double cut;
+  final double borderWidth;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _ChamferedBorderPainter(
+        cut: cut,
+        fillColors: fillColors,
+        borderColor: borderColor,
+        borderWidth: borderWidth,
+      ),
+      child: ClipPath(
+        clipper: _ChamferedClipper(cut: cut),
+        child: Container(
+          width: width,
+          height: height,
+          padding: padding,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _ChamferedClipper extends CustomClipper<Path> {
+  const _ChamferedClipper({required this.cut});
+  final double cut;
+
+  @override
+  Path getClip(Size size) {
+    final double c = cut.clamp(0, math.min(size.width, size.height) / 3);
+    return Path()
+      ..moveTo(c, 0)
+      ..lineTo(size.width - c, 0)
+      ..lineTo(size.width, c)
+      ..lineTo(size.width, size.height - c)
+      ..lineTo(size.width - c, size.height)
+      ..lineTo(c, size.height)
+      ..lineTo(0, size.height - c)
+      ..lineTo(0, c)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant _ChamferedClipper oldClipper) =>
+      oldClipper.cut != cut;
+}
+
+class _ChamferedBorderPainter extends CustomPainter {
+  const _ChamferedBorderPainter({
+    required this.cut,
+    required this.fillColors,
+    required this.borderColor,
+    required this.borderWidth,
+  });
+
+  final double cut;
+  final List<Color> fillColors;
+  final Color borderColor;
+  final double borderWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Path path = _ChamferedClipper(cut: cut).getClip(size);
+    final Rect rect = Offset.zero & size;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: fillColors,
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = borderWidth
+        ..color = borderColor,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChamferedBorderPainter oldDelegate) =>
+      oldDelegate.borderColor != borderColor || oldDelegate.cut != cut;
+}
+
+class _WarRoomBackdropPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Path beam = Path()
+      ..moveTo(size.width * 0.30, 0)
+      ..lineTo(size.width * 0.70, 0)
+      ..lineTo(size.width * 0.90, size.height)
+      ..lineTo(size.width * 0.10, size.height)
+      ..close();
+    canvas.drawPath(
+      beam,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            const Color(0xFF4CC9F0).withValues(alpha: 0.10),
+            const Color(0xFF4CC9F0).withValues(alpha: 0.02),
+            Colors.transparent,
+          ],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class _HoloPlatformPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final Offset c = Offset(size.width / 2, size.height * 0.56);
+    final Offset c = Offset(size.width / 2, size.height * 0.62);
     final Rect outer = Rect.fromCenter(
       center: c,
-      width: size.width * 0.92,
-      height: size.height * 0.72,
+      width: size.width * 0.90,
+      height: size.height * 0.62,
+    );
+    final Rect mid = Rect.fromCenter(
+      center: c,
+      width: size.width * 0.68,
+      height: size.height * 0.44,
     );
     final Rect inner = Rect.fromCenter(
       center: c,
-      width: size.width * 0.62,
-      height: size.height * 0.46,
+      width: size.width * 0.44,
+      height: size.height * 0.28,
+    );
+
+    // Upward cyan energy glow
+    final Rect glowRect = Rect.fromLTWH(
+      size.width * 0.14,
+      0,
+      size.width * 0.72,
+      size.height * 0.72,
+    );
+    canvas.drawRect(
+      glowRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: <Color>[
+            const Color(0xFF38BDF8).withValues(alpha: 0.32),
+            Colors.transparent,
+          ],
+        ).createShader(glowRect),
     );
 
     canvas.drawOval(
@@ -1134,8 +1454,9 @@ class _HoloPlatformPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            AppColors.neonTechAccent.withValues(alpha: 0.34),
-            AppColors.neonTechAccent.withValues(alpha: 0.04),
+            const Color(0xFF38BDF8).withValues(alpha: 0.45),
+            const Color(0xFF0E2B42).withValues(alpha: 0.65),
+            Colors.transparent,
           ],
         ).createShader(outer),
     );
@@ -1143,15 +1464,22 @@ class _HoloPlatformPainter extends CustomPainter {
       outer,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..color = AppColors.neonTechAccent.withValues(alpha: 0.75),
+        ..strokeWidth = 2.4
+        ..color = const Color(0xFF56CCF2).withValues(alpha: 0.85),
+    );
+    canvas.drawOval(
+      mid,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = const Color(0xFF9BE7FF).withValues(alpha: 0.75),
     );
     canvas.drawOval(
       inner,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.4
-        ..color = AppColors.goldBright.withValues(alpha: 0.65),
+        ..color = const Color(0xFFF5C451).withValues(alpha: 0.7),
     );
   }
 
