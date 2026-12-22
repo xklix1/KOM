@@ -177,7 +177,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            isArabic ? 'ملوك المال' : 'Kings of Money',
+                            isArabic ? 'إمبراطورية العرب' : 'Arab Empire',
                             style: textTheme.headlineMedium?.copyWith(
                               color: AppColors.goldBright,
                             ),

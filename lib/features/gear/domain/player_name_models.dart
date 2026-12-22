@@ -107,6 +107,8 @@ final class PlayerNameValidator {
     'kom',
     'kings of money',
     'ملوك المال',
+    'arab empire',
+    'إمبراطورية العرب',
     'الإدارة',
     'الادارة',
     'الدعم',

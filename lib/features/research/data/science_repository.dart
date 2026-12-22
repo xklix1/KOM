@@ -141,12 +141,25 @@ class SupabaseScienceRepository implements ScienceRepository {
         ? PlayerProfile.fromJson(Map<String, Object?>.from(rawProfile))
         : fallbackProfile;
 
+    final Map<String, int> serverNextDurations = <String, int>{};
+    final Object? rawDurs = map['next_durations'];
+    if (rawDurs is Map<Object?, Object?>) {
+      rawDurs.forEach((Object? k, Object? v) {
+        final String key = '$k'.trim();
+        final int? secs = int.tryParse('$v');
+        if (key.isNotEmpty && secs != null && secs >= 0) {
+          serverNextDurations[key] = secs;
+        }
+      });
+    }
+
     return ScienceHubSnapshot(
       researchCenterLevel: centerLvl,
       progressByKey: progressByKey,
       bonuses: bonuses,
       profile: profile,
       serverNowUtc: nowUtc,
+      serverNextDurations: serverNextDurations,
     );
   }
 }

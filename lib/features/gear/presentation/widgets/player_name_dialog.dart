@@ -218,8 +218,8 @@ class _PlayerNameDialogState extends ConsumerState<PlayerNameDialog> {
                 Text(
                   widget.isMandatoryOnboarding
                       ? (isArabic
-                          ? 'مرحباً بك في ملوك المال! اختر اسماً فريداً يظهر به اسمك في المدينة والخريطة والشات والتحالف.'
-                          : 'Welcome to Kings of Money! Pick a unique name shown across the city, world map, chat, and alliances.')
+                          ? 'مرحباً بك في إمبراطورية العرب! اختر اسماً فريداً يظهر به اسمك في المدينة والخريطة والشات والتحالف.'
+                          : 'Welcome to Arab Empire! Pick a unique name shown across the city, world map, chat, and alliances.')
                       : (isArabic
                           ? 'سيتم تحديث اسمك الموحد فوراً في المدينة والبروفايل والخريطة والتحالف.'
                           : 'Your unified name will update immediately across City HUD, Profile, World Map, and Alliances.'),

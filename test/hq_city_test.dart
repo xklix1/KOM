@@ -855,14 +855,14 @@ void main() {
     );
     expect(baseLv1.targetLevel, 2);
     expect(baseLv1.cashCost, 1200);
-    expect(baseLv1.durationSeconds, 45);
+    expect(baseLv1.durationSeconds, 345);
 
     expect(
       GearBonusCalculator.applyBuildSpeedFormula(
         baseLv1.durationSeconds,
         bonuses.buildSpeedBonusPct,
       ),
-      44,
+      335,
     );
     expect(
       GearBonusCalculator.applyCostReductionFormula(

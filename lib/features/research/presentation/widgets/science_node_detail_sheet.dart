@@ -73,11 +73,12 @@ class ScienceNodeDetailSheet extends ConsumerWidget {
     final int resSpeedBps = state.bonuses.bps('dev_research_speed_bps');
     final ResourceBundle nextCostBundle =
         ScienceCalculator.costBundleForNextLevel(node, currentLevel);
-    final int effDurSecs = ScienceCalculator.durationSecsForNextLevel(
-      node,
-      currentLevel,
-      researchSpeedBonusBps: resSpeedBps,
-    );
+    final int effDurSecs = state.serverNextDurations[node.techKey] ??
+        ScienceCalculator.durationSecsForNextLevel(
+          node,
+          currentLevel,
+          researchSpeedBonusBps: resSpeedBps,
+        );
 
     final ResourceBundle balances =
         state.profile?.resources ?? ResourceBundle.zero;

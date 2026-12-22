@@ -238,6 +238,7 @@ class ScienceHubSnapshot {
     required this.bonuses,
     required this.profile,
     required this.serverNowUtc,
+    this.serverNextDurations = const <String, int>{},
   });
 
   final int researchCenterLevel;
@@ -245,6 +246,7 @@ class ScienceHubSnapshot {
   final ScienceBonusesSummary bonuses;
   final PlayerProfile? profile;
   final DateTime serverNowUtc;
+  final Map<String, int> serverNextDurations;
 }
 
 class ScienceCatalog {
@@ -1847,10 +1849,12 @@ class ScienceCalculator {
     if (currentLevel >= node.maxLevel) {
       return 0;
     }
-    final double raw =
-        node.baseDurationSecs * math.pow(1.5, currentLevel).toDouble();
+    final double raw = math.max(300, node.baseDurationSecs) *
+        5.5 *
+        (1.0 + (node.requiredCenterLevel * 0.45)) *
+        math.pow(2.15, currentLevel).toDouble();
     final double eff = raw / (1.0 + (researchSpeedBonusBps / 10000.0));
-    return math.max(15, eff.round());
+    return eff.round().clamp(180, 8640000);
   }
 
   static int cancelRefundCash(int upgradingCostCash) {

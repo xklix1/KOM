@@ -4,6 +4,7 @@ export type AdminRole = 'super_admin' | 'moderator' | 'support';
 
 export type AdminTab =
   | 'overview'
+  | 'bundles'
   | 'maintenance'
   | 'sanctions'
   | 'compensations'

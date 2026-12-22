@@ -282,37 +282,77 @@ class BootLogoEmblem extends StatelessWidget {
               maxWidth: logoW,
               maxHeight: logoMaxH,
             ),
-            child: Image.asset(
-              'assets/images/boot/kom_title_logo.png',
-              fit: BoxFit.contain,
-              errorBuilder: (
-                BuildContext context,
-                Object error,
-                StackTrace? stackTrace,
-              ) {
-                return Column(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ShaderMask(
+                  shaderCallback: (Rect bounds) => const LinearGradient(
+                    colors: <Color>[
+                      Color(0xFFFFF6CC),
+                      Color(0xFFF5C754),
+                      Color(0xFFC58A1E),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ).createShader(bounds),
+                  child: Text(
+                    isArabic ? 'إمبراطورية العرب' : 'Arab Empire',
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                          color: Colors.white,
+                          fontSize: 38,
+                          fontWeight: FontWeight.w900,
+                          height: 1.12,
+                          shadows: _kStrongStrokeShadows,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(
-                      isArabic ? 'ملوك المال' : 'Kings of Money',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            color: AppColors.goldBright,
-                            shadows: _kStrongStrokeShadows,
-                          ),
-                      textAlign: TextAlign.center,
+                    Container(
+                      width: 34,
+                      height: 1.5,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: <Color>[
+                            Colors.transparent,
+                            Color(0xFFF5C754),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'KINGS OF MONEY',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: AppColors.goldPrimary,
-                            letterSpacing: 3.0,
-                            shadows: _kStrongStrokeShadows,
-                          ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        'ARAB EMPIRE',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(
+                              color: AppColors.goldBright,
+                              letterSpacing: 4.0,
+                              fontWeight: FontWeight.w900,
+                              shadows: _kStrongStrokeShadows,
+                            ),
+                      ),
+                    ),
+                    Container(
+                      width: 34,
+                      height: 1.5,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: <Color>[
+                            Color(0xFFF5C754),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
                     ),
                   ],
-                );
-              },
+                ),
+              ],
             ),
           ),
         ],

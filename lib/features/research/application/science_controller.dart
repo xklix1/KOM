@@ -16,6 +16,7 @@ class ScienceState {
     this.researchCenterLevel = 1,
     this.progressByKey = const <String, PlayerScienceProgress>{},
     this.bonuses = const ScienceBonusesSummary(),
+    this.serverNextDurations = const <String, int>{},
     this.profile,
     this.statusMessage,
     this.errorMessage,
@@ -27,6 +28,7 @@ class ScienceState {
   final int researchCenterLevel;
   final Map<String, PlayerScienceProgress> progressByKey;
   final ScienceBonusesSummary bonuses;
+  final Map<String, int> serverNextDurations;
   final PlayerProfile? profile;
   final String? statusMessage;
   final String? errorMessage;
@@ -49,6 +51,7 @@ class ScienceState {
     int? researchCenterLevel,
     Map<String, PlayerScienceProgress>? progressByKey,
     ScienceBonusesSummary? bonuses,
+    Map<String, int>? serverNextDurations,
     PlayerProfile? profile,
     String? statusMessage,
     bool clearStatus = false,
@@ -62,6 +65,7 @@ class ScienceState {
       researchCenterLevel: researchCenterLevel ?? this.researchCenterLevel,
       progressByKey: progressByKey ?? this.progressByKey,
       bonuses: bonuses ?? this.bonuses,
+      serverNextDurations: serverNextDurations ?? this.serverNextDurations,
       profile: profile ?? this.profile,
       statusMessage: clearStatus ? null : (statusMessage ?? this.statusMessage),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -196,6 +200,9 @@ class ScienceController extends Notifier<ScienceState> {
       researchCenterLevel: snap.researchCenterLevel,
       progressByKey: snap.progressByKey,
       bonuses: snap.bonuses,
+      serverNextDurations: snap.serverNextDurations.isNotEmpty
+          ? snap.serverNextDurations
+          : state.serverNextDurations,
       profile: mergedProfile,
       statusMessage: statusMessage,
       clearStatus: statusMessage == null,

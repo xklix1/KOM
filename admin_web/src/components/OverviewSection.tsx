@@ -25,6 +25,7 @@ export function OverviewSection({ locale, summary }: OverviewSectionProps) {
   const [conquestNote, setConquestNote] = useState<string | null>(null);
 
   const handleToggleConquest = async (openNow: boolean) => {
+    if (!supabaseClient) return;
     setConquestBusy(true);
     setConquestNote(null);
     try {

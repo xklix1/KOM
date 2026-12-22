@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const String _kSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -237,6 +238,7 @@ class _AdminHomeState extends State<_AdminHome> {
   final TextEditingController _paypalCtrl = TextEditingController();
   final TextEditingController _currencyCtrl = TextEditingController(text: 'USD');
   final TextEditingController _wpPriceCtrl = TextEditingController(text: '10');
+  final TextEditingController _usdToEgpCtrl = TextEditingController(text: '50');
 
   final TextEditingController _mailTitleCtrl = TextEditingController();
   final TextEditingController _mailBodyCtrl = TextEditingController();
@@ -249,23 +251,47 @@ class _AdminHomeState extends State<_AdminHome> {
 
   static const List<({String key, String label})> _kQuickItems =
       <({String key, String label})>[
+    (key: 'speedup_5m', label: 'مسرّع 5 دقائق'),
+    (key: 'speedup_15m', label: 'مسرّع 15 دقيقة'),
+    (key: 'speedup_60m', label: 'مسرّع 1 ساعة'),
+    (key: 'speedup_3h', label: 'مسرّع 3 ساعات'),
+    (key: 'speedup_8h', label: 'مسرّع 8 ساعات'),
+    (key: 'march_speedup_25', label: 'تسريع مسيرة 25%'),
+    (key: 'march_speedup_50', label: 'تسريع مسيرة 50%'),
+    (key: 'crate_cash_25k', label: 'حقيبة كاش (25,000)'),
+    (key: 'crate_cash_100k', label: 'خزينة كاش (100,000)'),
+    (key: 'crate_food_25k', label: 'قافلة غذاء (25,000)'),
+    (key: 'crate_iron_25k', label: 'سبائك حديد (25,000)'),
+    (key: 'crate_oil_10k', label: 'ناقلة بترول (10,000)'),
     (key: 'gear_mat_titanium', label: 'سبائك التيتانيوم (مادة عتاد)'),
     (key: 'gear_mat_blueprint', label: 'مخططات تكتيكية (مادة عتاد)'),
     (key: 'gear_mat_microchip', label: 'شرائح إلكترونية (مادة عتاد)'),
     (key: 'gear_mat_power_core', label: 'نواة طاقة عسكرية (مادة عتاد)'),
+    (key: 'crystal_pouch_lv1', label: 'حافظة كريستالات Lv.1'),
     (key: 'crystal_red_lv6', label: 'كريستال أحمر Lv.6'),
     (key: 'crystal_blue_lv6', label: 'كريستال أزرق Lv.6'),
     (key: 'crystal_green_lv6', label: 'كريستال أخضر Lv.6'),
     (key: 'crystal_purple_lv6', label: 'كريستال بنفسجي Lv.6'),
-    (key: 'speedup_60m', label: 'تسريع 1 ساعة'),
-    (key: 'speedup_3h', label: 'تسريع 3 ساعات'),
-    (key: 'speedup_8h', label: 'تسريع 8 ساعات'),
-    (key: 'peace_shield_24h', label: 'درع سلام 24 ساعة'),
+    (key: 'shield_8h', label: 'درع سلام 8 ساعات'),
+    (key: 'shield_24h', label: 'درع سلام 24 ساعة'),
+    (key: 'anti_spy_8h', label: 'مضاد تجسس 8 ساعات'),
     (key: 'anti_spy_24h', label: 'مضاد تجسس 24 ساعة'),
+    (key: 'atk_boost_25_24h', label: 'تعزيز الهجوم +25% (24س)'),
+    (key: 'def_boost_25_24h', label: 'تعزيز الدفاع +25% (24س)'),
     (key: 'march_size_25_4h', label: 'توسعة قوات +25% (4س)'),
+    (key: 'gather_boost_50_24h', label: 'تسريع الجمع +50% (24س)'),
+    (key: 'production_boost_50_24h', label: 'تسريع الإنتاج +50% (24س)'),
+    (key: 'training_boost_25_4h', label: 'تسريع التدريب +25% (4س)'),
+    (key: 'research_boost_25_4h', label: 'سرعة الأبحاث +25% (4س)'),
     (key: 'recall_all_marches', label: 'إسترجاع جميع القوات'),
-    (key: 'hero_xp_book_large', label: 'كتاب خبرة بطل كبير'),
-    (key: 'hero_recruit_ticket', label: 'تذكرة تجنيد أبطال'),
+    (key: 'city_relocate', label: 'بطاقة نقل المدينة'),
+    (key: 'vip_points_100', label: 'وسام VIP (+100)'),
+    (key: 'vip_points_500', label: 'شارة VIP ذهبية (+500)'),
+    (key: 'hero_xp_book_small', label: 'كتاب خبرة بطل (500)'),
+    (key: 'hero_xp_book_large', label: 'مخطوطة القيادة (2,500)'),
+    (key: 'hero_shard_generic', label: 'شظايا بطل عامة'),
+    (key: 'hero_skill_book', label: 'كتاب مهارات الأبطال'),
+    (key: 'hero_recruit_ticket', label: 'مفتاح تجنيد الأبطال'),
   ];
 
   @override
@@ -313,6 +339,7 @@ class _AdminHomeState extends State<_AdminHome> {
           _paypalCtrl.text = '${ps['paypal_email'] ?? ''}';
           _currencyCtrl.text = '${ps['currency_label'] ?? 'USD'}';
           _wpPriceCtrl.text = '${ps['war_pass_price'] ?? 10}';
+          _usdToEgpCtrl.text = '${ps['usd_to_egp_rate'] ?? 50}';
         }
       }
 
@@ -695,136 +722,811 @@ class _AdminHomeState extends State<_AdminHome> {
   }
 
   void _openBundleEditor({Map<String, Object?>? existing}) {
+    final Map<Object?, Object?> existingRewards =
+        existing?['rewards_json'] is Map
+            ? existing!['rewards_json']! as Map<Object?, Object?>
+            : const <Object?, Object?>{};
+    final Map<String, int> selectedItems = <String, int>{};
+    if (existingRewards['items'] is Map) {
+      (existingRewards['items']! as Map<Object?, Object?>).forEach(
+        (Object? k, Object? v) {
+          final int q = int.tryParse('$v') ?? 0;
+          if (q > 0) selectedItems['$k'] = q;
+        },
+      );
+    }
+
     final TextEditingController titleC =
         TextEditingController(text: '${existing?['title_ar'] ?? ''}');
     final TextEditingController descC =
         TextEditingController(text: '${existing?['description_ar'] ?? ''}');
     final TextEditingController priceC =
-        TextEditingController(text: '${existing?['price_topup'] ?? 5}');
+        TextEditingController(text: '${existing?['price_topup'] ?? 4.99}');
     final TextEditingController badgeC =
-        TextEditingController(text: '${existing?['badge_text'] ?? 'عرض مميز'}');
-    final TextEditingController rewardsC = TextEditingController(
-      text: existing != null
-          ? jsonEncode(existing['rewards_json'] ?? const <String, Object?>{})
-          : '{"bullion": 500, "items": {"speedup_60m": 10, "gear_mat_titanium": 10}}',
-    );
-    String limitType = '${existing?['purchase_limit_type'] ?? 'daily'}';
+        TextEditingController(text: '${existing?['badge_text'] ?? 'الأكثر طلباً'}');
+    final TextEditingController bannerUrlC =
+        TextEditingController(text: '${existing?['banner_image_url'] ?? ''}');
+    final TextEditingController maxPurchC =
+        TextEditingController(text: '${existing?['max_purchases'] ?? 2}');
+    final TextEditingController sortOrderC =
+        TextEditingController(text: '${existing?['sort_order'] ?? 10}');
+    final TextEditingController bullionC =
+        TextEditingController(text: '${existingRewards['bullion'] ?? 1200}');
+    final TextEditingController bonusBullionC =
+        TextEditingController(text: '${existing?['bonus_bullion'] ?? 600}');
+    final TextEditingController bonusPctC =
+        TextEditingController(text: '${existing?['bonus_pct'] ?? 50}');
+    final TextEditingController cashC =
+        TextEditingController(text: '${existingRewards['cash'] ?? 0}');
+    final TextEditingController foodC =
+        TextEditingController(text: '${existingRewards['food'] ?? 0}');
+    final TextEditingController ironC =
+        TextEditingController(text: '${existingRewards['iron'] ?? 0}');
+    final TextEditingController oilC =
+        TextEditingController(text: '${existingRewards['oil'] ?? 0}');
+    final TextEditingController vipPtsC =
+        TextEditingController(text: '${existingRewards['vip_points'] ?? 0}');
+    final TextEditingController itemQtyC = TextEditingController(text: '5');
+    final TextEditingController durationDaysC = TextEditingController(text: '3');
+
+    String category = '${existing?['category'] ?? 'value'}';
+    if (!const <String>['value', 'offer', 'hero'].contains(category)) {
+      category = 'value';
+    }
+    String limitType = '${existing?['purchase_limit_type'] ?? 'total'}';
+    if (!const <String>['total', 'once', 'daily', 'weekly', 'unlimited']
+        .contains(limitType)) {
+      limitType = 'total';
+    }
+    if (limitType == 'once') limitType = 'total';
     bool isActive = existing?['is_active'] != false;
+    bool hasTimeLimit = existing?['expires_at'] != null;
+    DateTime? expiresAt = existing?['expires_at'] != null
+        ? DateTime.tryParse('${existing!['expires_at']}')?.toUtc()
+        : null;
+    String pickerItemKey = _kQuickItems.first.key;
+    bool uploadingImage = false;
+
+    String itemLabelFor(String key) {
+      for (final ({String key, String label}) it in _kQuickItems) {
+        if (it.key == key) return it.label;
+      }
+      return key;
+    }
 
     unawaited(
-      showDialog<void>(
+      showModalBottomSheet<void>(
         context: context,
+        isScrollControlled: true,
+        backgroundColor: _kBg,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
         builder: (BuildContext ctx) {
           return StatefulBuilder(
             builder: (BuildContext _, StateSetter setDlg) {
-              return AlertDialog(
-                backgroundColor: _kCard,
-                title: Text(
-                  existing == null ? 'إنشاء حزمة جديدة' : 'تعديل الحزمة',
-                  style: const TextStyle(color: _kGold, fontWeight: FontWeight.w900),
-                ),
-                content: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      TextField(
-                        controller: titleC,
-                        decoration: const InputDecoration(labelText: 'اسم الحزمة'),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: descC,
-                        decoration: const InputDecoration(labelText: 'وصف الحزمة'),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: TextField(
-                              controller: priceC,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'السعر'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              controller: badgeC,
-                              decoration: const InputDecoration(labelText: 'الشارة'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        initialValue: limitType,
-                        dropdownColor: _kCard,
-                        decoration: const InputDecoration(labelText: 'حد الشراء'),
-                        items: const <DropdownMenuItem<String>>[
-                          DropdownMenuItem<String>(value: 'once', child: Text('مرة واحدة')),
-                          DropdownMenuItem<String>(value: 'daily', child: Text('يومي')),
-                          DropdownMenuItem<String>(value: 'weekly', child: Text('أسبوعي')),
-                          DropdownMenuItem<String>(value: 'unlimited', child: Text('مفتوح')),
-                        ],
-                        onChanged: (String? v) {
-                          if (v != null) setDlg(() => limitType = v);
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: rewardsC,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'المحتويات (JSON)',
+              Future<void> pickAndUploadBanner() async {
+                try {
+                  final ImagePicker picker = ImagePicker();
+                  final XFile? file = await picker.pickImage(
+                    source: ImageSource.gallery,
+                    maxWidth: 1200,
+                    maxHeight: 675,
+                    imageQuality: 85,
+                  );
+                  if (file == null) return;
+                  setDlg(() => uploadingImage = true);
+                  final Uint8List bytes = await file.readAsBytes();
+                  final String ext = file.name.toLowerCase().endsWith('.png')
+                      ? 'png'
+                      : 'jpg';
+                  final String path =
+                      'banner_${DateTime.now().millisecondsSinceEpoch}.$ext';
+                  await Supabase.instance.client.storage
+                      .from('bundle-banners')
+                      .uploadBinary(
+                        path,
+                        bytes,
+                        fileOptions: FileOptions(
+                          contentType: ext == 'png' ? 'image/png' : 'image/jpeg',
+                          upsert: true,
                         ),
+                      );
+                  final String publicUrl = Supabase.instance.client.storage
+                      .from('bundle-banners')
+                      .getPublicUrl(path);
+                  setDlg(() {
+                    bannerUrlC.text = publicUrl;
+                    uploadingImage = false;
+                  });
+                  _toast('تم رفع صورة البانر بنجاح!');
+                } on Object catch (e) {
+                  setDlg(() => uploadingImage = false);
+                  _toast('فشل رفع الصورة: $e', isError: true);
+                }
+              }
+
+              return Directionality(
+                textDirection: TextDirection.rtl,
+                child: DraggableScrollableSheet(
+                  expand: false,
+                  initialChildSize: 0.92,
+                  maxChildSize: 0.96,
+                  minChildSize: 0.6,
+                  builder: (BuildContext _, ScrollController sc) {
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        12,
+                        16,
+                        MediaQuery.of(ctx).viewInsets.bottom + 16,
                       ),
-                      SwitchListTile(
-                        title: const Text('مفعّلة في المتجر'),
-                        value: isActive,
-                        onChanged: (bool v) => setDlg(() => isActive = v),
+                      child: ListView(
+                        controller: sc,
+                        children: <Widget>[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: <Widget>[
+                              Text(
+                                existing == null
+                                    ? 'إنشاء حزمة متجر جديدة'
+                                    : 'تعديل الحزمة',
+                                style: const TextStyle(
+                                  color: _kGold,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () => Navigator.of(ctx).pop(),
+                                icon: const Icon(Icons.close),
+                              ),
+                            ],
+                          ),
+                          const Divider(color: _kBorder),
+
+                          // 1. Banner Image Picker & 16:9 Live Preview
+                          const Text(
+                            '1) صورة بانر الحزمة (الأبعاد المثالية: 1200×675 — نسبة 16:9)',
+                            style: TextStyle(
+                              color: _kGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: Container(
+                                color: _kCard,
+                                child: bannerUrlC.text.trim().isNotEmpty
+                                    ? Image.network(
+                                        bannerUrlC.text.trim(),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const Center(
+                                          child: Text(
+                                            'تعذر عرض الصورة — تأكد من الرابط',
+                                            style: TextStyle(
+                                              color: Colors.redAccent,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : const Center(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: <Widget>[
+                                            Icon(
+                                              Icons.image_outlined,
+                                              size: 40,
+                                              color: Colors.white38,
+                                            ),
+                                            SizedBox(height: 6),
+                                            Text(
+                                              'اختر صورة 16:9 (1200×675) من المعرض أو الصق رابطاً',
+                                              style: TextStyle(
+                                                color: Colors.white54,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: uploadingImage
+                                      ? null
+                                      : pickAndUploadBanner,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _kCyan,
+                                    foregroundColor: Colors.black,
+                                  ),
+                                  icon: uploadingImage
+                                      ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.black,
+                                          ),
+                                        )
+                                      : const Icon(Icons.upload_file),
+                                  label: Text(
+                                    uploadingImage
+                                        ? 'جاري الرفع...'
+                                        : 'رفع من المعرض',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (bannerUrlC.text.trim().isNotEmpty) ...<Widget>[
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  onPressed: () =>
+                                      setDlg(() => bannerUrlC.clear()),
+                                  child: const Text('مسح'),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: bannerUrlC,
+                            onChanged: (_) => setDlg(() {}),
+                            decoration: const InputDecoration(
+                              labelText: 'أو رابط صورة البانر المباشر (URL)',
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // 2. Basic Info, Category & Pricing (USD)
+                          const Text(
+                            '2) البيانات الأساسية والسعر (بالدولار USD)',
+                            style: TextStyle(
+                              color: _kGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: titleC,
+                            decoration: const InputDecoration(
+                              labelText: 'اسم الحزمة (مثال: حزمة المبتدئين القيّمة)',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: descC,
+                            decoration: const InputDecoration(
+                              labelText: 'وصف قصير (اختياري)',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: category,
+                                  dropdownColor: _kCard,
+                                  decoration: const InputDecoration(
+                                    labelText: 'القسم في المتجر',
+                                  ),
+                                  items: const <DropdownMenuItem<String>>[
+                                    DropdownMenuItem<String>(
+                                      value: 'value',
+                                      child: Text('القيمة'),
+                                    ),
+                                    DropdownMenuItem<String>(
+                                      value: 'offer',
+                                      child: Text('العرض'),
+                                    ),
+                                    DropdownMenuItem<String>(
+                                      value: 'hero',
+                                      child: Text('عرض البطل'),
+                                    ),
+                                  ],
+                                  onChanged: (String? v) {
+                                    if (v != null) setDlg(() => category = v);
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: priceC,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  decoration: const InputDecoration(
+                                    labelText: 'السعر بالدولار (\$)',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  controller: badgeC,
+                                  decoration: const InputDecoration(
+                                    labelText: 'الشارة (مثال: المبتدئين)',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: sortOrderC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'ترتيب العرض',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+
+                          // 3. Purchase Limit & Availability Duration
+                          const Text(
+                            '3) مرات الشراء ومدة التوفر',
+                            style: TextStyle(
+                              color: _kGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: DropdownButtonFormField<String>(
+                                  initialValue: limitType,
+                                  dropdownColor: _kCard,
+                                  decoration: const InputDecoration(
+                                    labelText: 'نوع حد الشراء',
+                                  ),
+                                  items: const <DropdownMenuItem<String>>[
+                                    DropdownMenuItem<String>(
+                                      value: 'total',
+                                      child: Text('إجمالي (تختفي بعد الاستنفاد)'),
+                                    ),
+                                    DropdownMenuItem<String>(
+                                      value: 'daily',
+                                      child: Text('يومي'),
+                                    ),
+                                    DropdownMenuItem<String>(
+                                      value: 'weekly',
+                                      child: Text('أسبوعي'),
+                                    ),
+                                    DropdownMenuItem<String>(
+                                      value: 'unlimited',
+                                      child: Text('غير محدود'),
+                                    ),
+                                  ],
+                                  onChanged: (String? v) {
+                                    if (v != null) setDlg(() => limitType = v);
+                                  },
+                                ),
+                              ),
+                              if (limitType != 'unlimited') ...<Widget>[
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  width: 110,
+                                  child: TextField(
+                                    controller: maxPurchC,
+                                    keyboardType: TextInputType.number,
+                                    decoration: const InputDecoration(
+                                      labelText: 'عدد المرات',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('تحديد مدة زمنية للحزمة'),
+                            subtitle: Text(
+                              hasTimeLimit && expiresAt != null
+                                  ? 'تنتهي في: ${expiresAt!.toLocal().toString().substring(0, 16)}'
+                                  : 'الحزمة دائمة (بدون وقت انتهاء)',
+                              style: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 12,
+                              ),
+                            ),
+                            value: hasTimeLimit,
+                            onChanged: (bool v) {
+                              setDlg(() {
+                                hasTimeLimit = v;
+                                if (v && expiresAt == null) {
+                                  final int days =
+                                      int.tryParse(durationDaysC.text.trim()) ??
+                                          3;
+                                  expiresAt = DateTime.now()
+                                      .toUtc()
+                                      .add(Duration(days: days));
+                                }
+                              });
+                            },
+                          ),
+                          if (hasTimeLimit) ...<Widget>[
+                            Wrap(
+                              spacing: 6,
+                              children: <int>[1, 3, 7, 14, 30]
+                                  .map(
+                                    (int d) => ActionChip(
+                                      label: Text('$d يوم'),
+                                      onPressed: () {
+                                        setDlg(() {
+                                          durationDaysC.text = '$d';
+                                          expiresAt = DateTime.now()
+                                              .toUtc()
+                                              .add(Duration(days: d));
+                                        });
+                                      },
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: TextField(
+                                    controller: durationDaysC,
+                                    keyboardType: TextInputType.number,
+                                    decoration: const InputDecoration(
+                                      labelText: 'عدد الأيام من الآن',
+                                    ),
+                                    onChanged: (String v) {
+                                      final int? d = int.tryParse(v.trim());
+                                      if (d != null && d > 0) {
+                                        setDlg(() {
+                                          expiresAt = DateTime.now()
+                                              .toUtc()
+                                              .add(Duration(days: d));
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+
+                          // 4. Gold, Bonus & Direct Resources
+                          const Text(
+                            '4) الذهب والهدايا الإضافية والموارد المباشرة',
+                            style: TextStyle(
+                              color: _kGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  controller: bullionC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'ذهب أساسي',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: bonusBullionC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'ذهب إضافي',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                width: 78,
+                                child: TextField(
+                                  controller: bonusPctC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: '+%',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  controller: cashC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'كاش مباشر',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: foodC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'غذاء مباشر',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  controller: ironC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'حديد مباشر',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: oilC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'بترول مباشر',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: vipPtsC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'نقاط VIP',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+
+                          // 5. Visual Item Picker
+                          const Text(
+                            '5) عناصر الحقيبة داخل الحزمة (اختر العنصر والكمية)',
+                            style: TextStyle(
+                              color: _kGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String>(
+                            initialValue: pickerItemKey,
+                            isExpanded: true,
+                            dropdownColor: _kCard,
+                            decoration: const InputDecoration(
+                              labelText: 'اختر العنصر',
+                            ),
+                            items: _kQuickItems
+                                .map(
+                                  (({String key, String label}) it) =>
+                                      DropdownMenuItem<String>(
+                                    value: it.key,
+                                    child: Text(
+                                      it.label,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (String? v) {
+                              if (v != null) setDlg(() => pickerItemKey = v);
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: TextField(
+                                  controller: itemQtyC,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'الكمية',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                onPressed: () {
+                                  final int q =
+                                      int.tryParse(itemQtyC.text.trim()) ?? 0;
+                                  if (q <= 0) return;
+                                  setDlg(() {
+                                    selectedItems[pickerItemKey] =
+                                        (selectedItems[pickerItemKey] ?? 0) + q;
+                                  });
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _kGold,
+                                  foregroundColor: Colors.black,
+                                ),
+                                icon: const Icon(Icons.add),
+                                label: const Text(
+                                  'إضافة للحزمة',
+                                  style: TextStyle(fontWeight: FontWeight.w900),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (selectedItems.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 8),
+                            for (final MapEntry<String, int> entry
+                                in selectedItems.entries)
+                              Card(
+                                color: _kCard,
+                                margin: const EdgeInsets.only(bottom: 4),
+                                child: ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    itemLabelFor(entry.key),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Text(
+                                        '×${entry.value}',
+                                        style: const TextStyle(
+                                          color: _kGold,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          color: Colors.redAccent,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => setDlg(
+                                          () => selectedItems.remove(entry.key),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('مفعّلة في المتجر'),
+                            value: isActive,
+                            onChanged: (bool v) => setDlg(() => isActive = v),
+                          ),
+                          const SizedBox(height: 12),
+
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              if (titleC.text.trim().isEmpty) {
+                                _toast('اكتب اسم الحزمة أولاً', isError: true);
+                                return;
+                              }
+                              try {
+                                final Map<String, Object?> rewards =
+                                    <String, Object?>{
+                                  'bullion':
+                                      int.tryParse(bullionC.text.trim()) ?? 0,
+                                  if ((int.tryParse(cashC.text.trim()) ?? 0) >
+                                      0)
+                                    'cash': int.parse(cashC.text.trim()),
+                                  if ((int.tryParse(foodC.text.trim()) ?? 0) >
+                                      0)
+                                    'food': int.parse(foodC.text.trim()),
+                                  if ((int.tryParse(ironC.text.trim()) ?? 0) >
+                                      0)
+                                    'iron': int.parse(ironC.text.trim()),
+                                  if ((int.tryParse(oilC.text.trim()) ?? 0) > 0)
+                                    'oil': int.parse(oilC.text.trim()),
+                                  if ((int.tryParse(vipPtsC.text.trim()) ?? 0) >
+                                      0)
+                                    'vip_points':
+                                        int.parse(vipPtsC.text.trim()),
+                                  'items': selectedItems,
+                                };
+                                await Supabase.instance.client.rpc<Object?>(
+                                  'admin_upsert_store_bundle',
+                                  params: <String, Object?>{
+                                    'p_id': existing?['id'],
+                                    'p_title_ar': titleC.text.trim(),
+                                    'p_title_en': titleC.text.trim(),
+                                    'p_desc_ar': descC.text.trim(),
+                                    'p_price':
+                                        double.tryParse(priceC.text.trim()) ??
+                                            4.99,
+                                    'p_value_pct': 400,
+                                    'p_badge': badgeC.text.trim(),
+                                    'p_limit_type': limitType,
+                                    'p_rewards': rewards,
+                                    'p_is_active': isActive,
+                                    'p_sort_order':
+                                        int.tryParse(sortOrderC.text.trim()) ??
+                                            10,
+                                    'p_category': category,
+                                    'p_banner_image_url':
+                                        bannerUrlC.text.trim(),
+                                    'p_max_purchases': limitType == 'unlimited'
+                                        ? 0
+                                        : (int.tryParse(
+                                                maxPurchC.text.trim()) ??
+                                            1),
+                                    'p_bonus_bullion': int.tryParse(
+                                            bonusBullionC.text.trim()) ??
+                                        0,
+                                    'p_bonus_pct':
+                                        int.tryParse(bonusPctC.text.trim()) ??
+                                            0,
+                                    'p_starts_at': null,
+                                    'p_expires_at': hasTimeLimit
+                                        ? expiresAt?.toIso8601String()
+                                        : null,
+                                  },
+                                );
+                                if (ctx.mounted) Navigator.of(ctx).pop();
+                                await _refreshAll();
+                                _toast('تم حفظ الحزمة بنجاح!');
+                              } on Object catch (e) {
+                                _toast('خطأ في الحفظ: $e', isError: true);
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _kGold,
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            icon: const Icon(Icons.save),
+                            label: const Text(
+                              'حفظ الحزمة ونشرها في المتجر',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('إلغاء'),
-                  ),
-                  ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        final Object? parsedRewards = jsonDecode(rewardsC.text.trim());
-                        await Supabase.instance.client.rpc<Object?>(
-                          'admin_upsert_store_bundle',
-                          params: <String, Object?>{
-                            'p_id': existing?['id'],
-                            'p_title_ar': titleC.text.trim(),
-                            'p_title_en': titleC.text.trim(),
-                            'p_desc_ar': descC.text.trim(),
-                            'p_price': double.tryParse(priceC.text.trim()) ?? 5.0,
-                            'p_value_pct': 400,
-                            'p_badge': badgeC.text.trim(),
-                            'p_limit_type': limitType,
-                            'p_rewards': parsedRewards,
-                            'p_is_active': isActive,
-                            'p_sort_order': 10,
-                          },
-                        );
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                        await _refreshAll();
-                        _toast('تم حفظ الحزمة بنجاح!');
-                      } on Object catch (e) {
-                        _toast('خطأ في الحفظ: $e', isError: true);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _kGold,
-                      foregroundColor: Colors.black,
-                    ),
-                    child: const Text('حفظ'),
-                  ),
-                ],
               );
             },
           );
@@ -1017,10 +1719,16 @@ class _AdminHomeState extends State<_AdminHome> {
             const SizedBox(height: 8),
             Row(
               children: <Widget>[
-                Expanded(child: TextField(controller: _currencyCtrl, decoration: const InputDecoration(labelText: 'العملة (USD/EGP)'))),
+                Expanded(child: TextField(controller: _currencyCtrl, decoration: const InputDecoration(labelText: 'العملة الأساسية (USD)'))),
                 const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _wpPriceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'سعر War Pass'))),
+                Expanded(child: TextField(controller: _wpPriceCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'سعر War Pass (\$)'))),
               ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _usdToEgpCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'سعر صرف الدولار للجنيه المصري (1\$ = كم ج.م)'),
             ),
             const SizedBox(height: 10),
             ElevatedButton(
@@ -1034,9 +1742,10 @@ class _AdminHomeState extends State<_AdminHome> {
                       'p_paypal': _paypalCtrl.text.trim(),
                       'p_currency': _currencyCtrl.text.trim(),
                       'p_war_pass_price': double.tryParse(_wpPriceCtrl.text.trim()) ?? 10.0,
+                      'p_usd_to_egp_rate': double.tryParse(_usdToEgpCtrl.text.trim()) ?? 50.0,
                     },
                   );
-                  _toast('تم حفظ إعدادات الدفع بنجاح!');
+                  _toast('تم حفظ إعدادات الدفع وسعر الصرف بنجاح!');
                 } on Object catch (e) {
                   _toast('$e', isError: true);
                 }
@@ -1142,6 +1851,11 @@ class _AdminHomeState extends State<_AdminHome> {
   }
 
   Widget _buildBundlesTab() {
+    String catLabel(String c) => switch (c) {
+          'offer' => 'العرض',
+          'hero' => 'عرض البطل',
+          _ => 'القيمة',
+        };
     return Scaffold(
       backgroundColor: _kBg,
       floatingActionButton: FloatingActionButton.extended(
@@ -1156,41 +1870,69 @@ class _AdminHomeState extends State<_AdminHome> {
         itemCount: _bundles.length,
         itemBuilder: (BuildContext _, int i) {
           final Map<String, Object?> b = _bundles[i];
+          final String bannerUrl = '${b['banner_image_url'] ?? ''}'.trim();
+          final String cat = catLabel('${b['category'] ?? 'value'}');
+          final String limitType = '${b['purchase_limit_type'] ?? 'total'}';
+          final int maxP = int.tryParse('${b['max_purchases'] ?? 1}') ?? 1;
+          final String limitTxt = limitType == 'unlimited' || maxP <= 0
+              ? 'بدون حد'
+              : '$maxP مرات ($limitType)';
+          final String expTxt = b['expires_at'] != null
+              ? 'تنتهي: ${'${b['expires_at']}'.substring(0, 10)}'
+              : 'دائمة';
+          final int sales = int.tryParse('${b['total_sales_count'] ?? 0}') ?? 0;
+
           return Card(
             color: _kCard,
-            child: ListTile(
-              title: Text(
-                '${b['title_ar']} (${b['price_topup']} ${_currencyCtrl.text})',
-                style: const TextStyle(color: _kGold, fontWeight: FontWeight.w900),
-              ),
-              subtitle: Text(
-                '${b['description_ar']} | ${b['is_active'] == true ? 'مفعلة' : 'متوقفة'}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  IconButton(
-                    icon: const Icon(Icons.edit, color: _kCyan),
-                    onPressed: () => _openBundleEditor(existing: b),
+            clipBehavior: Clip.antiAlias,
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (bannerUrl.isNotEmpty)
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.network(
+                      bannerUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.redAccent),
-                    onPressed: () async {
-                      try {
-                        await Supabase.instance.client.rpc<Object?>(
-                          'admin_delete_store_bundle',
-                          params: <String, Object?>{'p_id': b['id']},
-                        );
-                        await _refreshAll();
-                        _toast('تم حذف الحزمة.');
-                      } on Object catch (e) {
-                        _toast('$e', isError: true);
-                      }
-                    },
+                ListTile(
+                  title: Text(
+                    '${b['title_ar']} — \$${b['price_topup']}',
+                    style: const TextStyle(color: _kGold, fontWeight: FontWeight.w900),
                   ),
-                ],
-              ),
+                  subtitle: Text(
+                    'قسم: $cat | حد: $limitTxt | $expTxt | مبيعات: $sales | ${b['is_active'] == true ? 'مفعلة' : 'متوقفة'}',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: _kCyan),
+                        onPressed: () => _openBundleEditor(existing: b),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.redAccent),
+                        onPressed: () async {
+                          try {
+                            await Supabase.instance.client.rpc<Object?>(
+                              'admin_delete_store_bundle',
+                              params: <String, Object?>{'p_id': b['id']},
+                            );
+                            await _refreshAll();
+                            _toast('تم حذف الحزمة.');
+                          } on Object catch (e) {
+                            _toast('$e', isError: true);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           );
         },

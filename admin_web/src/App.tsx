@@ -7,6 +7,7 @@ import { MaintenanceSettingsSection } from './components/MaintenanceSettingsSect
 import { OverviewSection } from './components/OverviewSection';
 import { SanctionsSection } from './components/SanctionsSection';
 import { SidebarNav } from './components/SidebarNav';
+import { StoreBundlesSection } from './components/StoreBundlesSection';
 import { getStrings } from './lib/i18n';
 import { supabaseClient } from './lib/supabase';
 import { SupabaseAdminApi, type AdminApi } from './services/adminApi';
@@ -456,6 +457,8 @@ export function App({ api = DEFAULT_API }: AppProps) {
         {activeTab === 'overview' && summary && (
           <OverviewSection locale={locale} summary={summary} />
         )}
+
+        {activeTab === 'bundles' && <StoreBundlesSection locale={locale} />}
 
         {activeTab === 'maintenance' && summary && (
           <MaintenanceSettingsSection

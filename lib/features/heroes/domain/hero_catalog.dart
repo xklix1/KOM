@@ -1669,9 +1669,9 @@ final class HeroCatalog {
       titleAr: 'بطل الموسم الخارق الحصري',
       titleEn: 'Exclusive War Pass Mythic Hero',
       loreAr:
-          'أقوى بطل في ملوك المال — يُفتح فوراً عند تفعيل الـ War Pass. يقود جميع فئات القوات بقوة سيادية خارقة ومضاعفة لحجم الحشود.',
+          'أقوى بطل في إمبراطورية العرب — يُفتح فوراً عند تفعيل الـ War Pass. يقود جميع فئات القوات بقوة سيادية خارقة ومضاعفة لحجم الحشود.',
       loreEn:
-          'The strongest commander in Kings of Money — unlocked instantly with War Pass. Buffs all troop classes with unmatched sovereign power.',
+          'The strongest commander in Arab Empire — unlocked instantly with War Pass. Buffs all troop classes with unmatched sovereign power.',
       icon: LucideIcons.crown,
       sortOrder: 21,
       assetPath: 'assets/images/heroes/hero_warpass_sovereign.png',

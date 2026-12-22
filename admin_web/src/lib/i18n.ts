@@ -42,6 +42,7 @@ const AR_STRINGS: AdminStrings = {
   serverOnlineBadge: 'الخادم يعمل بشكل طبيعي',
   tabs: {
     overview: 'نظرة عامة',
+    bundles: 'حزم المتجر',
     maintenance: 'الصيانة والإعدادات',
     sanctions: 'العقوبات والبلاغات',
     compensations: 'التعويضات',
@@ -76,6 +77,7 @@ const EN_STRINGS: AdminStrings = {
   serverOnlineBadge: 'Live Operations Normal',
   tabs: {
     overview: 'Overview',
+    bundles: 'Store Bundles',
     maintenance: 'Maintenance & Settings',
     sanctions: 'Sanctions & Reports',
     compensations: 'Compensations',

@@ -531,10 +531,14 @@ final class BuildingCatalog {
       unlockHqLevel: def.requiredHqLevel,
     );
 
-    final int durationSeconds = _slgDurationForTargetLevel(
+    final int baseDur = _slgDurationForTargetLevel(
       baseSeconds: def.baseDurationSeconds,
       targetLevel: target,
     );
+    final int durationSeconds =
+        (def.buildingKey == 'parent_hq' || def.buildingKey == 'research_center')
+            ? (baseDur * 1.15).round()
+            : baseDur;
 
     return UpgradePreview(
       targetLevel: target,
@@ -550,30 +554,28 @@ final class BuildingCatalog {
     required int baseSeconds,
     required int targetLevel,
   }) {
-    if (targetLevel <= 5) {
-      return math.min(
-        900,
-        (baseSeconds * math.pow(1.8, targetLevel - 2)).round(),
-      );
-    }
+    if (targetLevel <= 2) return 300;
+    if (targetLevel == 3) return 600;
+    if (targetLevel == 4) return 1080;
+    if (targetLevel == 5) return 1800;
     if (targetLevel <= 10) {
       final int t = targetLevel - 6;
-      return 1800 + (t * 3150);
+      return 3600 + (t * 6300);
     }
     if (targetLevel <= 15) {
       final int t = targetLevel - 11;
-      return 21600 + (t * 16200);
+      return 50400 + (t * 52200);
     }
     if (targetLevel <= 20) {
       final int t = targetLevel - 16;
-      return 129600 + (t * 75600);
+      return 432000 + (t * 216000);
     }
     if (targetLevel <= 25) {
       final int t = targetLevel - 21;
-      return 604800 + (t * 237600);
+      return 1900800 + (t * 604800);
     }
     final int t = targetLevel - 26;
-    return 1900800 + (t * 928800);
+    return 5184000 + (t * 864000);
   }
 
   static const List<SupportBuildingDefinition> supportBuildings =

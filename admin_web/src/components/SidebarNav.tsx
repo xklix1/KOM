@@ -6,6 +6,7 @@ import {
   FileText,
   Languages,
   LogOut,
+  Package,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -41,6 +42,7 @@ export function SidebarNav({
 
   const navItems: Array<{ tab: AdminTab; icon: ReactNode }> = [
     { tab: 'overview', icon: <Activity size={18} /> },
+    { tab: 'bundles', icon: <Package size={18} /> },
     { tab: 'maintenance', icon: <Settings size={18} /> },
     { tab: 'sanctions', icon: <Ban size={18} /> },
     { tab: 'compensations', icon: <Coins size={18} /> },
