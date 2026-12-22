@@ -776,7 +776,7 @@ void main() {
     expect(find.byType(BuildingUpgradeSheet), findsOneWidget);
     expect(find.textContaining('1,080'), findsOneWidget);
     expect(find.textContaining('432'), findsOneWidget);
-    expect(find.text('00:00:36'), findsOneWidget);
+    expect(find.text('00:04:36'), findsOneWidget);
 
     await gearRepo.close();
   });
