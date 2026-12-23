@@ -1,8 +1,9 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_tab_button.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/core/widgets/kom_skeleton.dart';
@@ -151,7 +152,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF060A12),
       resizeToAvoidBottomInset: true,
-      body: LayoutBuilder(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final double w = constraints.maxWidth;
           final double h = constraints.maxHeight;
@@ -258,74 +261,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
 
-              // 5. Three Native Painted Channel Tabs (Global, Alliance, Private ONLY)
+              // 5. Three Channel Tabs (mounted with active/inactive art buttons)
               Positioned(
                 left: 0.032 * w,
                 right: 0.032 * w,
-                top: 0.132 * h,
-                height: 0.058 * h,
+                top: 0.128 * h,
+                height: 0.064 * h,
                 child: Row(
                   children: allowedChannels.map((ChatChannel channel) {
                     final bool selected = chatState.activeChannel == channel;
                     return Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            key: Key('chat_tab_${channel.channelKey}'),
-                            onTap: () => ref
-                                .read(chatControllerProvider.notifier)
-                                .selectChannel(channel),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              decoration: selected
-                                  ? BoxDecoration(
-                                      color: AppColors.goldBright.withValues(
-                                        alpha: 0.18,
-                                      ),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: AppColors.goldBright,
-                                        width: 1.4,
-                                      ),
-                                    )
-                                  : null,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: <Widget>[
-                                  Icon(
-                                    channel.icon,
-                                    size: 15,
-                                    color: selected
-                                        ? const Color(0xFFFFF8E1)
-                                        : Colors.white70,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      channel.label(isArabic: isArabic),
-                                      style: TextStyle(
-                                        color: selected
-                                            ? const Color(0xFFFFF8E1)
-                                            : Colors.white70,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 13.5,
-                                        shadows: const <Shadow>[
-                                          Shadow(
-                                            color: Colors.black87,
-                                            blurRadius: 3,
-                                          ),
-                                        ],
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: AaaTabButton(
+                          key: Key('chat_tab_${channel.channelKey}'),
+                          label: channel.label(isArabic: isArabic),
+                          icon: channel.icon,
+                          active: selected,
+                          fontSize: 13,
+                          onTap: () => ref
+                              .read(chatControllerProvider.notifier)
+                              .selectChannel(channel),
                         ),
                       ),
                     );
@@ -396,9 +352,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               padding: EdgeInsets.all(8),
                               child: Column(
                                 children: <Widget>[
-                                  KomSkeletonCard(),
-                                  SizedBox(height: AppSpacing.md),
-                                  KomSkeletonCard(),
+                                  KomLoadingCrest(),
                                 ],
                               ),
                             )
@@ -534,6 +488,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     controller: _messageController,
                     maxLength: 300,
                     maxLines: 1,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (String _) {
+                      if (cooldownSeconds == 0 && !chatState.isSending) {
+                        unawaited(_handleSend());
+                      }
+                    },
                     onChanged: (String _) => setState(() {}),
                     style: const TextStyle(
                       color: Colors.white,
@@ -569,6 +529,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ],
           );
         },
+        ),
       ),
     );
   }

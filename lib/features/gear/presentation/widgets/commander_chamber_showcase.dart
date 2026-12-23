@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
+import 'package:kom/core/widgets/aaa_tab_button.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:kom/features/gear/domain/gear_models.dart';
@@ -502,51 +503,21 @@ class CommanderChamberShowcase extends StatelessWidget {
                 ),
               ),
 
-            // 8. Four Loadout Switcher Tabs (mounted over painted 4-tab bar)
+            // 8. Four Loadout Switcher Tabs (mounted with active/inactive art buttons)
             for (int i = 0; i < loadoutTabs.length; i++)
               Positioned(
-                left: w * (0.032 + i * 0.236),
-                top: h * 0.662,
-                width: w * 0.228,
-                height: h * 0.048,
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    key: loadoutTabs[i].key,
-                    onTap: isMutating || onSwitchLoadout == null
-                        ? null
-                        : () => onSwitchLoadout!(loadoutTabs[i].target),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Container(
-                      decoration: loadoutTabs[i].active
-                          ? BoxDecoration(
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: AppColors.goldBright,
-                                width: 1.5,
-                              ),
-                              color: AppColors.goldPrimary.withValues(
-                                alpha: 0.22,
-                              ),
-                            )
-                          : null,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          loadoutTabs[i].label,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: loadoutTabs[i].active
-                                ? const Color(0xFFFFF8E1)
-                                : AppColors.textSecondary,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 10.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                left: w * (0.028 + i * 0.236),
+                top: h * 0.656,
+                width: w * 0.234,
+                height: h * 0.056,
+                child: AaaTabButton(
+                  key: loadoutTabs[i].key,
+                  label: loadoutTabs[i].label,
+                  active: loadoutTabs[i].active,
+                  fontSize: 10.5,
+                  onTap: isMutating || onSwitchLoadout == null
+                      ? null
+                      : () => onSwitchLoadout!(loadoutTabs[i].target),
                 ),
               ),
 

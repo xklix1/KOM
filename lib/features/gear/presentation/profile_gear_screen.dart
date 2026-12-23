@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +10,7 @@ import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/features/alliance/application/alliance_controller.dart';
+import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/application/gear_controller.dart';
@@ -49,11 +50,16 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
           ref.read(bootControllerProvider).playerProfile;
 
       if (profile != null && current.items.isEmpty && !current.isLoading) {
-        ref.read(gearControllerProvider.notifier).initializeGear(
-              userId: profile.id,
-              fallbackProfile: profile,
-            );
+        unawaited(
+          ref.read(gearControllerProvider.notifier).initializeGear(
+                userId: profile.id,
+                fallbackProfile: profile,
+              ),
+        );
+      } else if (!current.isLoading) {
+        unawaited(ref.read(gearControllerProvider.notifier).refreshGear());
       }
+      unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
     });
   }
 
@@ -77,9 +83,9 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
     final GearState gearState = ref.watch(gearControllerProvider);
     final HqState hqState = ref.watch(hqControllerProvider);
     final AllianceState allianceState = ref.watch(allianceControllerProvider);
-    final PlayerProfile? fallbackProfile =
-        hqState.profile ?? ref.watch(bootControllerProvider).playerProfile;
-    final PlayerProfile? profile = gearState.profile ?? fallbackProfile;
+    final PlayerProfile? profile = hqState.profile ??
+        gearState.profile ??
+        ref.watch(bootControllerProvider).playerProfile;
     final int effectiveHqLevel = math.max(
       profile?.hqLevel ?? 1,
       hqState.parentHqLevel,
@@ -141,9 +147,7 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                 padding: AppSpacing.pagePadding,
                 child: Column(
                   children: <Widget>[
-                    KomSkeletonCard(),
-                    SizedBox(height: AppSpacing.md),
-                    KomSkeletonCard(),
+                    KomLoadingCrest(),
                   ],
                 ),
               )

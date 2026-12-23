@@ -4,7 +4,11 @@ export type AdminRole = 'super_admin' | 'moderator' | 'support';
 
 export type AdminTab =
   | 'overview'
+  | 'server'
+  | 'players'
+  | 'payments'
   | 'bundles'
+  | 'broadcast'
   | 'maintenance'
   | 'sanctions'
   | 'compensations'

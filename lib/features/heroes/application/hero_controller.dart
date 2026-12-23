@@ -53,6 +53,25 @@ class HeroController extends StateNotifier<HeroesState> {
     }
   }
 
+  /// Silent background sync so newly earned XP books, shards, and skill manuals
+  /// from Rebels, Bag, Mail, Events, or War Pass appear immediately without
+  /// restarting the app or flashing a loading spinner.
+  Future<void> refreshHeroes() async {
+    final HeroRepository? repo = _repository;
+    if (repo == null || state.isLoading || state.isMutating) {
+      return;
+    }
+    try {
+      final HeroesSnapshot snapshot = await repo.loadHeroes();
+      if (!mounted) {
+        return;
+      }
+      _applySnapshot(snapshot);
+    } on Object {
+      // Quietly keep last known roster on background refresh error.
+    }
+  }
+
   Future<bool> recruitOrStarUp(String heroKey) async {
     final HeroRepository? repo = _repository;
     if (repo == null || state.isMutating) {

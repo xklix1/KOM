@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_tab_button.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
@@ -164,49 +165,19 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                   ),
                 ),
 
-                // 3. Five Category Tabs (mounted directly over the 5 painted tabs)
+                // 3. Five Category Tabs (mounted with active/inactive art buttons)
                 for (int i = 0; i < tabLabels.length; i++)
                   Positioned(
-                    left: w * (0.032 + i * 0.190),
-                    top: h * 0.128,
-                    width: w * 0.178,
-                    height: h * 0.048,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: Key('bag_filter_tab_$i'),
-                        onTap: () => setState(() => _selectedFilterIndex = i),
-                        borderRadius: BorderRadius.circular(6),
-                        child: Container(
-                          decoration: _selectedFilterIndex == i
-                              ? BoxDecoration(
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: AppColors.goldBright,
-                                    width: 1.4,
-                                  ),
-                                  color: AppColors.goldPrimary.withValues(
-                                    alpha: 0.22,
-                                  ),
-                                )
-                              : null,
-                          alignment: Alignment.center,
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              tabLabels[i],
-                              style: textTheme.labelSmall?.copyWith(
-                                color: _selectedFilterIndex == i
-                                    ? const Color(0xFFFFF8E1)
-                                    : AppColors.textSecondary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    left: w * (0.028 + i * 0.190),
+                    top: h * 0.124,
+                    width: w * 0.184,
+                    height: h * 0.056,
+                    child: AaaTabButton(
+                      key: Key('bag_filter_tab_$i'),
+                      label: tabLabels[i],
+                      active: _selectedFilterIndex == i,
+                      fontSize: 10,
+                      onTap: () => setState(() => _selectedFilterIndex = i),
                     ),
                   ),
 

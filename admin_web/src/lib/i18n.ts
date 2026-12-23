@@ -22,7 +22,7 @@ export interface AdminStrings {
 }
 
 const AR_STRINGS: AdminStrings = {
-  brandTitle: 'ملوك المال — الإدارة',
+  brandTitle: 'إمبراطورية العرب — الإدارة',
   brandSubtitle: 'مركز القيادة والتحكم المركزي',
   loginTitle: 'تسجيل دخول المشرفين',
   loginSubtitle: 'لوحة التحكم مرتبطة بصلاحيات الخادم وسجل التدقيق في Supabase',
@@ -42,7 +42,11 @@ const AR_STRINGS: AdminStrings = {
   serverOnlineBadge: 'الخادم يعمل بشكل طبيعي',
   tabs: {
     overview: 'نظرة عامة',
+    server: 'مراقبة السيرفر',
+    players: 'سجل وتحكم اللاعبين',
+    payments: 'الشحن وبيانات الدفع',
     bundles: 'حزم المتجر',
+    broadcast: 'بريد وهدايا جماعية',
     maintenance: 'الصيانة والإعدادات',
     sanctions: 'العقوبات والبلاغات',
     compensations: 'التعويضات',
@@ -77,7 +81,11 @@ const EN_STRINGS: AdminStrings = {
   serverOnlineBadge: 'Live Operations Normal',
   tabs: {
     overview: 'Overview',
+    server: 'Server Health',
+    players: 'Player Inspector',
+    payments: 'Payments & Top-Ups',
     bundles: 'Store Bundles',
+    broadcast: 'Broadcast Mail',
     maintenance: 'Maintenance & Settings',
     sanctions: 'Sanctions & Reports',
     compensations: 'Compensations',

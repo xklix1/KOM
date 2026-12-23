@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_colors.dart';
+import 'package:kom/features/heroes/domain/hero_catalog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum GearLoadout {
@@ -823,9 +824,24 @@ final class GearCatalog {
   }
 
   static ProfileAvatarOption avatarById(String id) {
+    final String clean = id.trim().toLowerCase();
     for (final ProfileAvatarOption option in avatarOptions) {
-      if (option.id == id) {
+      if (option.id == clean) {
         return option;
+      }
+    }
+    if (clean.startsWith('hero_')) {
+      for (final HeroDefinition hero in HeroCatalog.heroes) {
+        if (hero.heroKey.toLowerCase() == clean) {
+          return ProfileAvatarOption(
+            id: hero.heroKey,
+            labelAr: hero.nameAr,
+            labelEn: hero.nameEn,
+            icon: LucideIcons.shield,
+            accentColor: hero.rarity.color,
+            assetPath: hero.assetPath,
+          );
+        }
       }
     }
     return avatarOptions.first;

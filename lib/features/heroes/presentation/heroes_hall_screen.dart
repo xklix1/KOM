@@ -42,6 +42,8 @@ class _HeroesHallScreenState extends ConsumerState<HeroesHallScreen> {
       final HeroesState current = ref.read(heroControllerProvider);
       if (current.heroes.isEmpty && !current.isLoading) {
         unawaited(ref.read(heroControllerProvider.notifier).initializeHeroes());
+      } else if (!current.isLoading) {
+        unawaited(ref.read(heroControllerProvider.notifier).refreshHeroes());
       }
     });
   }

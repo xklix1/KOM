@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -260,9 +260,7 @@ class _CombatCommandScreenState extends ConsumerState<CombatCommandScreen> {
                         padding: AppSpacing.pagePadding,
                         child: Column(
                           children: <Widget>[
-                            KomSkeletonCard(),
-                            SizedBox(height: AppSpacing.md),
-                            KomSkeletonCard(),
+                            KomLoadingCrest(),
                           ],
                         ),
                       )

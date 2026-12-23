@@ -456,9 +456,9 @@ final class BuildingSpecialtyCatalog {
       taglineEn: 'Prepare trauma teams & rapid troop recovery wards',
       accentColor: AppColors.statusSuccess,
       icon: LucideIcons.heartPulse,
-      routePath: '/combat',
-      routeLabelAr: 'فتح غرفة القوات والمستشفى',
-      routeLabelEn: 'Open Troops & Medical Hub',
+      routePath: '/hospital',
+      routeLabelAr: 'فتح غرفة العلاج والمستشفى',
+      routeLabelEn: 'Open Hospital & Healing',
     ),
     'corporate_bank': BuildingInteriorTheme(
       buildingKey: 'corporate_bank',

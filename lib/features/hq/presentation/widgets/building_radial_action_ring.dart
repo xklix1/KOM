@@ -499,7 +499,7 @@ class BuildingRadialActionRing extends ConsumerWidget {
           icon: LucideIcons.heartPulse,
           assetPath: GameAssets.btnHeal,
           fallbackAssetPath: GameAssets.buildingHospital,
-          routePath: '/combat',
+          routePath: '/hospital',
         );
       case 'alliance_hq':
         return const _RadialActionSpec(

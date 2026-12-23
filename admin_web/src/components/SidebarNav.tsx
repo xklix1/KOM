@@ -3,13 +3,17 @@ import {
   Activity,
   Ban,
   Coins,
+  CreditCard,
   FileText,
   Languages,
   LogOut,
+  Mail,
   Package,
   RefreshCw,
+  Server,
   Settings,
   ShieldCheck,
+  Users,
   Wrench,
 } from 'lucide-react';
 import type { AdminStrings } from '../lib/i18n';
@@ -42,7 +46,11 @@ export function SidebarNav({
 
   const navItems: Array<{ tab: AdminTab; icon: ReactNode }> = [
     { tab: 'overview', icon: <Activity size={18} /> },
+    { tab: 'server', icon: <Server size={18} /> },
+    { tab: 'players', icon: <Users size={18} /> },
+    { tab: 'payments', icon: <CreditCard size={18} /> },
     { tab: 'bundles', icon: <Package size={18} /> },
+    { tab: 'broadcast', icon: <Mail size={18} /> },
     { tab: 'maintenance', icon: <Settings size={18} /> },
     { tab: 'sanctions', icon: <Ban size={18} /> },
     { tab: 'compensations', icon: <Coins size={18} /> },

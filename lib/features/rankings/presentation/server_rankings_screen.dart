@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -188,9 +188,7 @@ class _ServerRankingsScreenState extends ConsumerState<ServerRankingsScreen> {
                           padding: AppSpacing.pagePadding,
                           child: Column(
                             children: <Widget>[
-                              KomSkeletonCard(),
-                              SizedBox(height: AppSpacing.md),
-                              KomSkeletonCard(),
+                              KomLoadingCrest(),
                             ],
                           ),
                         )

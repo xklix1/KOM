@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,9 +142,7 @@ class _FarmHubScreenState extends ConsumerState<FarmHubScreen> {
                         padding: AppSpacing.pagePadding,
                         child: Column(
                           children: <Widget>[
-                            KomSkeletonCard(),
-                            SizedBox(height: AppSpacing.md),
-                            KomSkeletonCard(),
+                            KomLoadingCrest(),
                           ],
                         ),
                       )

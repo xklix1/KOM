@@ -82,7 +82,9 @@ class _VipScreenState extends ConsumerState<VipScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A12),
-      body: LayoutBuilder(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final double w = constraints.maxWidth;
           final double h = constraints.maxHeight;
@@ -625,6 +627,7 @@ class _VipScreenState extends ConsumerState<VipScreen> {
             ],
           );
         },
+        ),
       ),
     );
   }

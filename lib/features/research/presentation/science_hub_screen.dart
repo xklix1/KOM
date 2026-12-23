@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -146,9 +146,7 @@ class _ScienceHubScreenState extends ConsumerState<ScienceHubScreen> {
               padding: EdgeInsetsDirectional.all(AppSpacing.md),
               child: Column(
                 children: <Widget>[
-                  KomSkeletonCard(),
-                  SizedBox(height: AppSpacing.md),
-                  KomSkeletonCard(),
+                  KomLoadingCrest(),
                 ],
               ),
             )

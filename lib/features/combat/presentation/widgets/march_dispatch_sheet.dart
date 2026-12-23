@@ -9,6 +9,7 @@ import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
+import 'package:kom/core/widgets/aaa_tab_button.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/combat/application/combat_controller.dart';
@@ -659,7 +660,9 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
 
     return ColoredBox(
       color: const Color(0xFF0A111D),
-      child: LayoutBuilder(
+      child: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final bool bounded = constraints.hasBoundedHeight;
           final Widget telemetryStrip = _buildTacticalTelemetryStrip(
@@ -860,12 +863,12 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                 child: _buildTopHeaderBar(context, isArabic: isArabic),
               ),
 
-              // 2. Five Preset Tabs (1..5 seated DEAD-CENTER inside the 5 painted chamfered tabs)
+              // 2. Five Preset Tabs (1..5 mounted with active/inactive art buttons)
               Positioned(
-                left: w * 0.032,
-                top: h * 0.128,
-                width: w * 0.936,
-                height: h * 0.048,
+                left: w * 0.028,
+                top: h * 0.124,
+                width: w * 0.944,
+                height: h * 0.056,
                 child: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Row(
@@ -873,13 +876,14 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                       for (int slot = 1; slot <= 5; slot++)
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: GestureDetector(
+                              onLongPress: () => unawaited(_savePreset(slot)),
+                              child: AaaTabButton(
                                 key: Key('march_preset_$slot'),
+                                label: '$slot',
+                                active: _activePresetSlot == slot,
+                                fontSize: 13,
                                 onTap: () => _handlePresetTap(
                                   slot,
                                   readyStacks: readyStacks,
@@ -887,38 +891,6 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
                                   busyHeroKeys: busyHeroKeys,
                                   maxHeroes: maxHeroes,
                                   isArabic: isArabic,
-                                ),
-                                onLongPress: () =>
-                                    unawaited(_savePreset(slot)),
-                                borderRadius: BorderRadius.circular(6),
-                                child: Container(
-                                  decoration: _activePresetSlot == slot
-                                      ? BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                          border: Border.all(
-                                            color: AppColors.goldBright,
-                                            width: 1.5,
-                                          ),
-                                          color: AppColors.goldPrimary
-                                              .withValues(alpha: 0.24),
-                                        )
-                                      : null,
-                                  alignment: Alignment.center,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      '$slot',
-                                      style: AppTypography.tabular(
-                                        textTheme.titleSmall!.copyWith(
-                                          color: _activePresetSlot == slot
-                                              ? const Color(0xFFFFF8E1)
-                                              : const Color(0xFFE7D3A3),
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                 ),
                               ),
                             ),
@@ -1349,6 +1321,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
             ],
           );
         },
+        ),
       ),
     );
   }

@@ -63,6 +63,10 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
   void initState() {
     super.initState();
     _activeHeroKey = widget.heroKey;
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (!mounted) return;
+      unawaited(ref.read(heroControllerProvider.notifier).refreshHeroes());
+    });
   }
 
   @override

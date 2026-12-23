@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_tab_button.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/heroes/application/hero_controller.dart';
@@ -167,7 +168,9 @@ class _WarPassScreenState extends ConsumerState<WarPassScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A12),
-      body: LayoutBuilder(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final double w = constraints.maxWidth;
           final double h = constraints.maxHeight;
@@ -233,61 +236,28 @@ class _WarPassScreenState extends ConsumerState<WarPassScreen>
                 ),
               ),
 
-              // 4. Native 2 Painted Wide Tabs (Rewards / Missions)
+              // 4. Native 2 Wide Tabs (Rewards / Missions) with active/inactive art buttons
               Positioned(
                 left: 0.044 * w,
                 right: 0.044 * w,
-                top: 0.122 * h,
-                height: 0.066 * h,
+                top: 0.120 * h,
+                height: 0.070 * h,
                 child: Row(
                   children: <Widget>[
                     for (int i = 0; i < 2; i++)
                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                _tabController.animateTo(i);
-                                setState(() {});
-                              },
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                decoration: activeIdx == i
-                                    ? BoxDecoration(
-                                        color: AppColors.goldBright.withValues(
-                                          alpha: 0.18,
-                                        ),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: AppColors.goldBright,
-                                          width: 1.4,
-                                        ),
-                                      )
-                                    : null,
-                                child: Center(
-                                  child: Text(
-                                    i == 0
-                                        ? 'المكافآت (30 تير)'
-                                        : 'مهام War Pass',
-                                    style: TextStyle(
-                                      color: activeIdx == i
-                                          ? const Color(0xFFFFF8E1)
-                                          : Colors.white70,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 13.5,
-                                      shadows: const <Shadow>[
-                                        Shadow(
-                                          color: Colors.black87,
-                                          blurRadius: 3,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: AaaTabButton(
+                            label: i == 0
+                                ? 'المكافآت (30 تير)'
+                                : 'مهام War Pass',
+                            active: activeIdx == i,
+                            fontSize: 13.5,
+                            onTap: () {
+                              _tabController.animateTo(i);
+                              setState(() {});
+                            },
                           ),
                         ),
                       ),
@@ -643,6 +613,7 @@ class _WarPassScreenState extends ConsumerState<WarPassScreen>
             ],
           );
         },
+        ),
       ),
     );
   }

@@ -16,6 +16,7 @@ import 'package:kom/features/chat/presentation/chat_screen.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/combat/presentation/barracks_recruit_screen.dart';
 import 'package:kom/features/combat/presentation/combat_command_screen.dart';
+import 'package:kom/features/combat/presentation/hospital_heal_screen.dart';
 import 'package:kom/features/combat/presentation/march_dispatch_screen.dart';
 import 'package:kom/features/commander/presentation/commander_power_screen.dart';
 import 'package:kom/features/design_preview/presentation/design_system_preview_screen.dart';
@@ -295,6 +296,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
                 UnitType.fromKey(state.pathParameters['unitType']);
             return BarracksRecruitScreen(unitType: unitType);
           },
+        ),
+        GoRoute(
+          path: '/hospital',
+          name: 'hospital',
+          builder: (BuildContext context, GoRouterState state) =>
+              const HospitalHealScreen(),
         ),
         GoRoute(
           path: '/dispatch',

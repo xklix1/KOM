@@ -1127,8 +1127,8 @@ void main() {
                     c.outputResource != GameResourceType.cash,
               )
               .toList();
-      expect(cashRevenueConfigs.length, 20);
-      expect(passiveResourceConfigs.length, 3);
+      expect(cashRevenueConfigs.length, 19);
+      expect(passiveResourceConfigs.length, 4);
       final DateTime nowUtc = DateTime.utc(2026, 11, 23, 12, 0, 0);
 
       int franchiseCount = 0;

@@ -8,6 +8,7 @@ import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/combat/presentation/widgets/march_dispatch_sheet.dart';
+import 'package:kom/features/gear/domain/gear_catalog.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -193,17 +194,7 @@ class _CommanderProfileSheetState extends State<CommanderProfileSheet> {
   }
 
   String _avatarAsset(String key) {
-    switch (key.trim().toLowerCase()) {
-      case 'exec_cyber':
-        return GameAssets.avatarExecCyber;
-      case 'exec_architect':
-        return GameAssets.avatarExecArchitect;
-      case 'exec_strategist':
-        return GameAssets.avatarExecStrategist;
-      case 'exec_gold':
-      default:
-        return GameAssets.avatarExecGold;
-    }
+    return GearCatalog.avatarById(key).assetPath ?? GameAssets.avatarExecGold;
   }
 
   @override

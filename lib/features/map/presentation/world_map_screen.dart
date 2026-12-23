@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
@@ -746,9 +746,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
-                      KomSkeletonCard(),
-                      SizedBox(height: AppSpacing.md),
-                      KomSkeletonCard(),
+                      KomLoadingCrest(),
                     ],
                   ),
                 ),

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,9 +113,7 @@ class _SpaceHubScreenState extends ConsumerState<SpaceHubScreen> {
                   padding: EdgeInsetsDirectional.all(AppSpacing.md),
                   child: Column(
                     children: <Widget>[
-                      KomSkeletonCard(),
-                      SizedBox(height: AppSpacing.md),
-                      KomSkeletonCard(),
+                      KomLoadingCrest(),
                     ],
                   ),
                 )

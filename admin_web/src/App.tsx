@@ -6,8 +6,12 @@ import { LoginScreen } from './components/LoginScreen';
 import { MaintenanceSettingsSection } from './components/MaintenanceSettingsSection';
 import { OverviewSection } from './components/OverviewSection';
 import { SanctionsSection } from './components/SanctionsSection';
+import { BroadcastMailSection } from './components/BroadcastMailSection';
+import { PlayersControlSection } from './components/PlayersControlSection';
+import { ServerHealthSection } from './components/ServerHealthSection';
 import { SidebarNav } from './components/SidebarNav';
 import { StoreBundlesSection } from './components/StoreBundlesSection';
+import { TopupsPaymentsSection } from './components/TopupsPaymentsSection';
 import { getStrings } from './lib/i18n';
 import { supabaseClient } from './lib/supabase';
 import { SupabaseAdminApi, type AdminApi } from './services/adminApi';
@@ -458,7 +462,15 @@ export function App({ api = DEFAULT_API }: AppProps) {
           <OverviewSection locale={locale} summary={summary} />
         )}
 
+        {activeTab === 'server' && <ServerHealthSection locale={locale} />}
+
+        {activeTab === 'players' && <PlayersControlSection locale={locale} />}
+
+        {activeTab === 'payments' && <TopupsPaymentsSection locale={locale} />}
+
         {activeTab === 'bundles' && <StoreBundlesSection locale={locale} />}
+
+        {activeTab === 'broadcast' && <BroadcastMailSection locale={locale} />}
 
         {activeTab === 'maintenance' && summary && (
           <MaintenanceSettingsSection

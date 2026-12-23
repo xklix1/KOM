@@ -69,6 +69,8 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
                 fallbackProfile: profile,
               ),
         );
+      } else if (!current.isLoading) {
+        unawaited(ref.read(combatControllerProvider.notifier).refreshCombat());
       }
       final HqState hqState = ref.read(hqControllerProvider);
       final int barracksLevel = _barracksLevelFor(hqState);
@@ -153,7 +155,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
     final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
 
     final PlayerProfile? profile =
-        combatState.profile ?? hqState.profile ?? bootState.playerProfile;
+        hqState.profile ?? combatState.profile ?? bootState.playerProfile;
     final ResourceBundle balances = ResourceBundle(
       cash: profile?.cash ?? 0,
       food: profile?.food ?? 0,
@@ -234,7 +236,9 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF060A12),
-      body: LayoutBuilder(
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final double w = constraints.maxWidth;
           final double h = constraints.maxHeight;
@@ -1196,6 +1200,7 @@ class _BarracksRecruitScreenState extends ConsumerState<BarracksRecruitScreen> {
             );
           },
         ),
+      ),
     );
   }
 }

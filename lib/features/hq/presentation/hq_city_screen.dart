@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -456,9 +456,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
-                      KomSkeletonCard(),
-                      SizedBox(height: AppSpacing.md),
-                      KomSkeletonCard(),
+                      KomLoadingCrest(),
                     ],
                   ),
                 ),
