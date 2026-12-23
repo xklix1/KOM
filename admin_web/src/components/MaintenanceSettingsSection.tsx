@@ -348,6 +348,44 @@ export function MaintenanceSettingsSection({
               />
             </div>
             <div className="field">
+              <label htmlFor="sys-and-url">
+                {isArabic
+                  ? 'رابط تحديث أندرويد (قناة تليجرام أو المتجر)'
+                  : 'Android Update URL (Telegram / Store)'}
+              </label>
+              <input
+                id="sys-and-url"
+                dir="ltr"
+                type="url"
+                placeholder="https://t.me/your_channel"
+                className="input"
+                value={sysDraft.androidStoreUrl}
+                disabled={!canEditSettings || isSavingSystem}
+                onChange={(e) =>
+                  setSysDraft({ ...sysDraft, androidStoreUrl: e.target.value })
+                }
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="sys-ios-url">
+                {isArabic
+                  ? 'رابط تحديث آيفون (قناة تليجرام أو المتجر)'
+                  : 'iOS Update URL (Telegram / Store)'}
+              </label>
+              <input
+                id="sys-ios-url"
+                dir="ltr"
+                type="url"
+                placeholder="https://t.me/your_channel"
+                className="input"
+                value={sysDraft.iosStoreUrl}
+                disabled={!canEditSettings || isSavingSystem}
+                onChange={(e) =>
+                  setSysDraft({ ...sysDraft, iosStoreUrl: e.target.value })
+                }
+              />
+            </div>
+            <div className="field">
               <label htmlFor="sys-config-ver">
                 {isArabic
                   ? 'إصدار الإعدادات الحية (active_config_version)'

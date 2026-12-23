@@ -18,12 +18,30 @@ class UpdateGateDialog extends StatelessWidget {
   final bool isArabic;
   final VoidCallback onSkipOptional;
 
+  bool get _isTelegramUrl {
+    final String lower = (info.storeUrl ?? '').trim().toLowerCase();
+    return lower.contains('t.me/') ||
+        lower.contains('telegram.me/') ||
+        lower.contains('telegram.org/') ||
+        lower.startsWith('tg://');
+  }
+
   Future<void> _openStoreUrl(BuildContext context) async {
-    final String? rawUrl = info.storeUrl;
-    final Uri? uri = rawUrl == null ? null : Uri.tryParse(rawUrl);
-    if (uri != null && await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-      return;
+    final String? rawUrl = info.storeUrl?.trim();
+    final Uri? uri =
+        (rawUrl == null || rawUrl.isEmpty) ? null : Uri.tryParse(rawUrl);
+    if (uri != null) {
+      try {
+        final bool launched = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (launched) {
+          return;
+        }
+      } catch (_) {
+        // Fall through to helpful fallback snackbar.
+      }
     }
     if (!context.mounted) {
       return;
@@ -33,9 +51,13 @@ class UpdateGateDialog extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            isArabic
-                ? 'يرجى تحديث التطبيق من المتجر الرسمي.'
-                : 'Please update the app from the official store.',
+            _isTelegramUrl
+                ? (isArabic
+                    ? 'يرجى فتح قناة إمبراطورية العرب على تليجرام لتحميل التحديث الجديد.'
+                    : 'Please open the Arab Empire Telegram channel to download the latest update.')
+                : (isArabic
+                    ? 'يرجى تحديث التطبيق من رابط التحديث الرسمي.'
+                    : 'Please update the app from the official update link.'),
           ),
         ),
       );
@@ -46,9 +68,13 @@ class UpdateGateDialog extends StatelessWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final Color accentColor =
         info.isForced ? AppColors.statusDanger : AppColors.goldPrimary;
-    final String platformName = info.isIos
-        ? (isArabic ? 'متجر آيفون (App Store)' : 'iOS (App Store)')
-        : (isArabic ? 'متجر أندرويد (Google Play)' : 'Android (Google Play)');
+    final String platformName = _isTelegramUrl
+        ? (isArabic
+            ? 'قناة إمبراطورية العرب — تليجرام'
+            : 'Arab Empire — Telegram Channel')
+        : info.isIos
+            ? (isArabic ? 'متجر آيفون (App Store)' : 'iOS (App Store)')
+            : (isArabic ? 'متجر أندرويد (Google Play)' : 'Android (Google Play)');
 
     return KomPanelCard(
       elevated: true,
@@ -160,8 +186,12 @@ class UpdateGateDialog extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           KomPrimaryButton(
-            label: isArabic ? 'تحديث الآن' : 'Update Now',
-            icon: LucideIcons.download,
+            label: _isTelegramUrl
+                ? (isArabic
+                    ? 'تحميل التحديث من تليجرام'
+                    : 'Download Update on Telegram')
+                : (isArabic ? 'تحديث الآن' : 'Update Now'),
+            icon: _isTelegramUrl ? LucideIcons.send : LucideIcons.download,
             isExpanded: true,
             onPressed: () => _openStoreUrl(context),
           ),
