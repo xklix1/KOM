@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_offline_banner.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
@@ -25,7 +26,6 @@ import 'package:kom/features/gear/presentation/widgets/profile_imperial_sections
 import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/hq/domain/hq_models.dart';
 import 'package:kom/features/rankings/presentation/server_rankings_screen.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class ProfileGearScreen extends ConsumerStatefulWidget {
   const ProfileGearScreen({super.key});
@@ -187,72 +187,32 @@ class _ProfileGearScreenState extends ConsumerState<ProfileGearScreen> {
                 },
               ),
 
-            // Overlay Drawer for Medals (tab 1) or Settings (tab 2) — sits below top medallions
+            // Full-Screen AAA Vault for Medals (tab 1) or Appearance & Settings (tab 2)
             if (profile != null && _activeTab != 0)
-              Positioned(
-                top: 96,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  color: const Color(0xF5080E1A),
-                  child: Column(
-                    children: <Widget>[
-                      Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          14,
-                          10,
-                          8,
-                          6,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Text(
-                              _activeTab == 1
-                                  ? (isArabic ? 'الأوسمة' : 'Medals')
-                                  : (isArabic
-                                      ? 'المظهر والإعدادات'
-                                      : 'Appearance & Settings'),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    color: AppColors.goldBright,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              onPressed: () => setState(() => _activeTab = 0),
-                              icon: const Icon(
-                                LucideIcons.x,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1, color: Color(0xFF284060)),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(12),
-                          child: _activeTab == 1
-                              ? ProfileMedalsView(
-                                  profile: profile,
-                                  hqLevel: effectiveHqLevel,
-                                  buildings: hqState.buildings,
-                                  gearItems: gearState.items,
-                                  isArabic: isArabic,
-                                )
-                              : ProfileLookAndSettingsView(
-                                  profile: profile,
-                                  isArabic: isArabic,
-                                  onCustomizeTap: openCustomizeSheet,
-                                  onOpenCityDetailsTap: openCommanderPower,
-                                ),
-                        ),
-                      ),
-                    ],
+              Positioned.fill(
+                child: AaaVaultScaffold(
+                  title: _activeTab == 1
+                      ? (isArabic ? 'الأوسمة' : 'Medals')
+                      : (isArabic
+                          ? 'المظهر والإعدادات'
+                          : 'Appearance & Settings'),
+                  onBack: () => setState(() => _activeTab = 0),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(8),
+                    child: _activeTab == 1
+                        ? ProfileMedalsView(
+                            profile: profile,
+                            hqLevel: effectiveHqLevel,
+                            buildings: hqState.buildings,
+                            gearItems: gearState.items,
+                            isArabic: isArabic,
+                          )
+                        : ProfileLookAndSettingsView(
+                            profile: profile,
+                            isArabic: isArabic,
+                            onCustomizeTap: openCustomizeSheet,
+                            onOpenCityDetailsTap: openCommanderPower,
+                          ),
                   ),
                 ),
               ),

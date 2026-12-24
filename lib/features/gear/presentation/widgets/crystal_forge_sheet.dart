@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/gear/application/gear_controller.dart';
@@ -12,11 +13,10 @@ class CrystalForgeSheet extends ConsumerStatefulWidget {
   const CrystalForgeSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.hudPanelElevated,
-      builder: (BuildContext _) => const CrystalForgeSheet(),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => const CrystalForgeSheet(),
+      ),
     );
   }
 
@@ -33,66 +33,30 @@ class _CrystalForgeSheetState extends ConsumerState<CrystalForgeSheet> {
     final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    return SafeArea(
-      top: false,
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.78,
-        minChildSize: 0.50,
-        maxChildSize: 0.92,
-        builder: (BuildContext _, ScrollController scrollController) {
-          return SingleChildScrollView(
-            controller: scrollController,
-            padding: AppSpacing.pagePadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AaaVaultScaffold(
+      title: isArabic ? 'ورشة دمج الكريستالات' : 'Crystal Merge Forge',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 4,
-                    decoration: const BoxDecoration(
-                      color: AppColors.borderGoldDark,
-                      borderRadius: AppRadii.pillRadius,
+                const Icon(LucideIcons.gem, color: AppColors.goldBright, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    isArabic
+                        ? 'ادمج 3 كريستالات متطابقة للترقية (حتى Lv.6) — التركيب والفك مجاني.'
+                        : 'Merge 3 matching crystals to upgrade (up to Lv.6). Socket/remove is free.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: <Widget>[
-                    const Icon(LucideIcons.gem, color: AppColors.goldBright, size: 22),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            isArabic ? 'ورشة دمج الكريستالات' : 'Crystal Merge Forge',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleLarge?.copyWith(
-                              color: AppColors.goldBright,
-                            ),
-                          ),
-                          Text(
-                            isArabic
-                                ? 'ادمج 3 كريستالات متطابقة للترقية (حتى Lv.6) — التركيب والفك مجاني.'
-                                : 'Merge 3 matching crystals to upgrade (up to Lv.6). Socket/remove is free.',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: isArabic ? 'إغلاق' : 'Close',
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(LucideIcons.x),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
 
                 // 4 Crystal Color Tabs
                 Row(
@@ -230,10 +194,8 @@ class _CrystalForgeSheetState extends ConsumerState<CrystalForgeSheet> {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                 ],
-              ],
-            ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

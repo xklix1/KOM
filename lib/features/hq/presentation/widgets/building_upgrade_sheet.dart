@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/economy/resource_bundle.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_popup_frame.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
@@ -46,13 +47,17 @@ class BuildingUpgradeSheet extends ConsumerStatefulWidget {
     required String buildingKey,
     int initialTabIndex = 0,
   }) {
-    return showModalBottomSheet<void>(
+    return showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.hudPanelElevated,
-      builder: (BuildContext _) => BuildingUpgradeSheet(
-        buildingKey: buildingKey,
-        initialTabIndex: initialTabIndex,
+      barrierColor: Colors.black.withValues(alpha: 0.72),
+      builder: (BuildContext _) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+        child: BuildingUpgradeSheet(
+          buildingKey: buildingKey,
+          initialTabIndex: initialTabIndex,
+        ),
       ),
     );
   }
@@ -184,28 +189,17 @@ class _BuildingUpgradeSheetState extends ConsumerState<BuildingUpgradeSheet> {
             .remainingUntil(building.upgradeEndsAt!)
         : Duration.zero;
 
-    return KomResponsiveSheetContainer(
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsetsDirectional.all(
-            KomResponsive.isCompact(context) ? AppSpacing.xs : AppSpacing.md,
-          ),
+    return AaaPopupFrame(
+      title: isArabic ? def.nameAr : def.nameEn,
+      leadingIcon: def.icon,
+      contentPadding: EdgeInsetsDirectional.all(
+        KomResponsive.isCompact(context) ? AppSpacing.xs : AppSpacing.md,
+      ),
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: AppColors.borderGoldDark,
-                  borderRadius: AppRadii.pillRadius,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
             Container(
               padding: const EdgeInsetsDirectional.all(AppSpacing.xs),
               decoration: BoxDecoration(
@@ -831,7 +825,6 @@ class _BuildingUpgradeSheetState extends ConsumerState<BuildingUpgradeSheet> {
             ],
           ],
         ),
-      ),
       ),
     );
   }

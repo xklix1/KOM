@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
+import 'package:kom/core/widgets/aaa_popup_frame.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
@@ -30,13 +31,17 @@ class BuildingDetailsSheet extends ConsumerWidget {
     required String buildingKey,
     required VoidCallback onOpenUpgrade,
   }) {
-    return showModalBottomSheet<void>(
+    return showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.hudPanelElevated,
-      builder: (BuildContext _) => BuildingDetailsSheet(
-        buildingKey: buildingKey,
-        onOpenUpgrade: onOpenUpgrade,
+      barrierColor: Colors.black.withValues(alpha: 0.72),
+      builder: (BuildContext _) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+        child: BuildingDetailsSheet(
+          buildingKey: buildingKey,
+          onOpenUpgrade: onOpenUpgrade,
+        ),
       ),
     );
   }
@@ -59,26 +64,18 @@ class BuildingDetailsSheet extends ConsumerWidget {
       DateTime.now().toUtc(),
     );
 
-    return SafeArea(
+    return AaaPopupFrame(
       key: const Key('building_details_sheet'),
-      top: false,
+      title: isArabic ? def.nameAr : def.nameEn,
+      subtitle: isArabic
+          ? 'تفاصيل المبنى · المستوى ${building.level} / ${def.maxLevel}'
+          : 'Building Details · Lv.${building.level} / ${def.maxLevel}',
+      leadingIcon: def.icon,
       child: SingleChildScrollView(
-        padding: AppSpacing.pagePadding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: AppColors.borderGoldDark,
-                  borderRadius: AppRadii.pillRadius,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
             Row(
               children: <Widget>[
                 Container(

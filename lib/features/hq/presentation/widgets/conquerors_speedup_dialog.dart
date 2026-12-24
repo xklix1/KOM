@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_popup_frame.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/features/bag/application/bag_controller.dart';
@@ -263,42 +264,18 @@ class _ConquerorsSpeedupDialogState
 
     return Dialog(
       key: const Key('conquerors_speedup_dialog'),
-      backgroundColor: const Color(0xFF1D1812),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.goldBright, width: 1.6),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
+      child: AaaPopupFrame(
+        title: isArabic ? widget.titleAr : widget.titleEn,
+        leadingIcon: LucideIcons.zap,
+        maxWidth: 440,
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // Header
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      isArabic ? widget.titleAr : widget.titleEn,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.goldBright,
-                            fontWeight: FontWeight.w900,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: isArabic ? 'إغلاق' : 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(LucideIcons.x, size: 18),
-                  ),
-                ],
-              ),
-              const Divider(color: Color(0xFF4A3D28), height: 1),
-              const SizedBox(height: 10),
-
               // Remaining Countdown Banner
               Center(
                 child: RichText(

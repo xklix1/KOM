@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/core/widgets/aaa_vault_scaffold.dart';
 import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
@@ -31,13 +32,12 @@ class ProfileCustomizationSheet extends ConsumerStatefulWidget {
     required PlayerProfile profile,
     int? hqLevelOverride,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.hudPanelElevated,
-      builder: (BuildContext _) => ProfileCustomizationSheet(
-        profile: profile,
-        hqLevelOverride: hqLevelOverride,
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => ProfileCustomizationSheet(
+          profile: profile,
+          hqLevelOverride: hqLevelOverride,
+        ),
       ),
     );
   }
@@ -89,42 +89,15 @@ class _ProfileCustomizationSheetState
       gearState.profile?.hqLevel ?? widget.profile.hqLevel,
     );
 
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.82,
-        ),
-        child: SingleChildScrollView(
-          padding: AppSpacing.pagePadding,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const Icon(
-                    LucideIcons.slidersHorizontal,
-                    color: AppColors.goldBright,
-                    size: 20,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      isArabic
-                          ? 'تخصيص البروفايل التنفيذي'
-                          : 'Customize Executive Profile',
-                      style: textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(LucideIcons.x),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
+    return AaaVaultScaffold(
+      title: isArabic ? 'تخصيص البروفايل' : 'Customize Profile',
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
                 isArabic ? 'اسم اللاعب / القائد' : 'Player / Commander Name',
                 style: textTheme.titleSmall?.copyWith(color: AppColors.goldBright),
               ),
@@ -529,7 +502,6 @@ class _ProfileCustomizationSheetState
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
