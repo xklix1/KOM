@@ -414,38 +414,44 @@ class _ConquerorsSpeedupDialogState
                               width: selected ? 2.0 : 1.1,
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              Text(
-                                isArabic
-                                    ? spec.shortLabelAr
-                                    : spec.shortLabelEn,
-                                style: TextStyle(
-                                  color: spec.rarityColor,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Text(
+                                  isArabic
+                                      ? spec.shortLabelAr
+                                      : spec.shortLabelEn,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: spec.rarityColor,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              SizedBox(
-                                width: 42,
-                                height: 42,
-                                child: Image.asset(
-                                  assetPath,
-                                  fit: BoxFit.contain,
+                                const SizedBox(height: 2),
+                                SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: Image.asset(
+                                    assetPath,
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '×$count',
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '×$count',
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

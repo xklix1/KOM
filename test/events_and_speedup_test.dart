@@ -145,14 +145,17 @@ class _StubBagRepo implements BagRepository {
 
 void main() {
   group('Step 6.22 — Recurring Events Catalog & Hardcore Economy', () {
-    test('defines all 4 recurring events with tight bullion caps and 5 chests', () {
-      expect(EventsCatalog.all.length, 4);
+    test('defines all 7 recurring events with tight bullion caps and 5 chests', () {
+      expect(EventsCatalog.all.length, 7);
       expect(
         EventsCatalog.all.map((EventDefinition e) => e.eventKey).toList(),
         <String>[
           'construction_race',
           'house_of_wisdom',
           'troop_training',
+          'hero_development',
+          'rebel_hunt',
+          'resource_gathering',
           'pvp_kill_event',
         ],
       );

@@ -344,9 +344,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // 2. Accrued income adds radial_action_collect
+        final ServerTimeSync timeSync2 = ServerTimeSync(clock: () => nowUtc)
+          ..syncWithServerUtc(nowUtc, deviceUtcNow: nowUtc);
         final HqController hqControllerAccrued = HqController(
           repository: null,
-          serverTimeSync: timeSync,
+          serverTimeSync: timeSync2,
         );
         hqControllerAccrued.state = HqState(
           profile: _m1Profile,
@@ -355,7 +357,7 @@ void main() {
         await tester.pumpWidget(
           _wrapWithApp(
             overrides: <Override>[
-              serverTimeProvider.overrideWith((Ref _) => timeSync),
+              serverTimeProvider.overrideWith((Ref _) => timeSync2),
               hqControllerProvider.overrideWith((Ref _) => hqControllerAccrued),
               vipRepositoryProvider.overrideWithValue(vipRepo),
               bagRepositoryProvider.overrideWithValue(bagRepo),
@@ -382,9 +384,11 @@ void main() {
         expect(find.byKey(const Key('radial_action_speedup')), findsNothing);
 
         // 3. Upgrading adds radial_action_speedup and opens BuildingSpeedupSheet
+        final ServerTimeSync timeSync3 = ServerTimeSync(clock: () => nowUtc)
+          ..syncWithServerUtc(nowUtc, deviceUtcNow: nowUtc);
         final HqController hqControllerUpgrading = HqController(
           repository: null,
-          serverTimeSync: timeSync,
+          serverTimeSync: timeSync3,
         );
         hqControllerUpgrading.state = HqState(
           profile: _m1Profile,
@@ -393,7 +397,7 @@ void main() {
         await tester.pumpWidget(
           _wrapWithApp(
             overrides: <Override>[
-              serverTimeProvider.overrideWith((Ref _) => timeSync),
+              serverTimeProvider.overrideWith((Ref _) => timeSync3),
               hqControllerProvider.overrideWith((Ref _) => hqControllerUpgrading),
               vipRepositoryProvider.overrideWithValue(vipRepo),
               bagRepositoryProvider.overrideWithValue(bagRepo),

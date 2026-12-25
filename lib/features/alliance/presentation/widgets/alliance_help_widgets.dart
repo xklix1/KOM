@@ -209,16 +209,32 @@ final NotifierProvider<AllianceHelpController, AllianceHelpState>
 );
 
 /// Compact floating 1-tap "Help All" orb shown in City HUD when allies need help
-class AllianceHelpFloatingOrb extends ConsumerStatefulWidget {
+class AllianceHelpFloatingOrb extends StatelessWidget {
   const AllianceHelpFloatingOrb({super.key});
 
   @override
-  ConsumerState<AllianceHelpFloatingOrb> createState() =>
+  Widget build(BuildContext context) {
+    final bool hasProviderScope =
+        context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
+                null ||
+            context.findAncestorWidgetOfExactType<ProviderScope>() != null;
+    if (!hasProviderScope) {
+      return const SizedBox.shrink();
+    }
+    return const _AllianceHelpFloatingOrbInner();
+  }
+}
+
+class _AllianceHelpFloatingOrbInner extends ConsumerStatefulWidget {
+  const _AllianceHelpFloatingOrbInner();
+
+  @override
+  ConsumerState<_AllianceHelpFloatingOrbInner> createState() =>
       _AllianceHelpFloatingOrbState();
 }
 
 class _AllianceHelpFloatingOrbState
-    extends ConsumerState<AllianceHelpFloatingOrb> {
+    extends ConsumerState<_AllianceHelpFloatingOrbInner> {
   Timer? _poller;
 
   @override

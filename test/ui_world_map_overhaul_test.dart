@@ -696,8 +696,8 @@ void main() {
   });
 
   group('Assets — Bag, Crystal & March Action Sprites', () {
-    test('all 26 bag items, 24 crystal assets, and march action PNGs resolve and exist on disk', () {
-      expect(GameAssets.bagItemAssetKeys.length, 26);
+    test('all 35 bag items, 24 crystal assets, and march action PNGs resolve and exist on disk', () {
+      expect(GameAssets.bagItemAssetKeys.length, 35);
       for (final String uiPath in const <String>[
         GameAssets.btnMarchTarget,
         GameAssets.btnMarchTroops,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -573,6 +574,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(LinearProgressIndicator), findsWidgets);
 
+        // Close full-screen AAA Medals vault overlay back to Profile Chamber
+        await tester.tap(find.byIcon(LucideIcons.arrowRight).first);
+        await tester.pumpAndSettle();
+
         final Finder tab2 = find.byKey(const Key('profile_section_tab_2'));
         await tester.ensureVisible(tab2);
         await tester.tap(tab2);
@@ -613,7 +618,10 @@ void main() {
             ],
             theme: AppTheme.darkTheme,
             home: Scaffold(
-              body: BuildingUpgradeSheet(buildingKey: buildingKey),
+              body: BuildingUpgradeSheet(
+                buildingKey: buildingKey,
+                showLegacyTabs: true,
+              ),
             ),
           ),
         ),
@@ -658,7 +666,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(specRepo._specialty.lastDailyTaxDate, '2026-11-24');
 
-        await tester.tap(find.byKey(const Key('activate_decree_build_surge')));
+        final Finder decreeBtn = find.byKey(const Key('activate_decree_build_surge'));
+        await tester.ensureVisible(decreeBtn);
+        await tester.tap(decreeBtn);
         await tester.pumpAndSettle();
         expect(specRepo._specialty.activeDecreeKey, 'build_surge');
 
