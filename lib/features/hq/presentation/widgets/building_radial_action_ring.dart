@@ -374,7 +374,15 @@ class BuildingRadialActionRing extends ConsumerWidget {
     ];
 
     final List<Offset> arcOffsets = switch (buttons.length) {
-      >= 5 => const <Offset>[
+      >= 6 => const <Offset>[
+          Offset(-132, 16),
+          Offset(-82, 66),
+          Offset(-28, 92),
+          Offset(28, 92),
+          Offset(82, 66),
+          Offset(132, 16),
+        ],
+      5 => const <Offset>[
           Offset(-132, 32),
           Offset(-68, 72),
           Offset(0, 86),
@@ -460,8 +468,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
         // Bottom Concave Arc of Golden Medallion Action Buttons (staggered elastic pop-in)
         for (int i = 0; i < buttons.length; i++)
           Positioned(
-            left: safeX + arcOffsets[i].dx - 40,
-            top: safeY + arcOffsets[i].dy,
+            left: safeX + arcOffsets[math.min(i, arcOffsets.length - 1)].dx - 40,
+            top: safeY + arcOffsets[math.min(i, arcOffsets.length - 1)].dy,
             width: 80,
             child: TweenAnimationBuilder<double>(
               key: ValueKey<String>('${building.buildingKey}_radial_$i'),

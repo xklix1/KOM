@@ -453,6 +453,21 @@ GRANT EXECUTE ON FUNCTION public.help_all_alliance_members() TO authenticated;
 -- PART B: 3 NEW RECURRING EVENTS (hero_development, rebel_hunt, resource_gathering)
 -- ============================================================================
 
+ALTER TABLE public.event_cycle_scores
+  DROP CONSTRAINT IF EXISTS event_cycle_scores_event_key_check;
+
+ALTER TABLE public.event_cycle_scores
+  ADD CONSTRAINT event_cycle_scores_event_key_check
+  CHECK (event_key IN (
+    'construction_race',
+    'house_of_wisdom',
+    'troop_training',
+    'hero_development',
+    'rebel_hunt',
+    'resource_gathering',
+    'pvp_kill_event'
+  ));
+
 CREATE OR REPLACE FUNCTION public._event_period_seconds(p_event_key text)
 RETURNS bigint
 LANGUAGE sql
