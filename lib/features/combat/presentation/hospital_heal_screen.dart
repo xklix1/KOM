@@ -15,6 +15,7 @@ import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/core/widgets/resource_cost_strip.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_help_widgets.dart';
 import 'package:kom/features/combat/application/combat_controller.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
@@ -330,12 +331,54 @@ class _HospitalHealScreenState extends ConsumerState<HospitalHealScreen> {
                 // 2. Active Healing Queue
                 if (healingStacks.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
-                  Text(
-                    isArabic ? 'قيد العلاج الآن' : 'Currently Healing',
-                    style: textTheme.titleSmall?.copyWith(
-                      color: AppColors.statusSuccess,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          isArabic ? 'قيد العلاج الآن' : 'Currently Healing',
+                          style: textTheme.titleSmall?.copyWith(
+                            color: AppColors.statusSuccess,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      if (hqState.profile?.allianceId?.isNotEmpty ?? false)
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final String msg = await ref
+                                .read(allianceHelpProvider.notifier)
+                                .requestHelp(
+                                  helpType: 'heal',
+                                  targetId: healingStacks.first.id,
+                                  targetLabel: isArabic
+                                      ? 'علاج الجرحى ($totalHealing)'
+                                      : 'Heal Wounded ($totalHealing)',
+                                );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(SnackBar(content: Text(msg)));
+                          },
+                          icon: const Icon(LucideIcons.heartHandshake, size: 14),
+                          label: Text(
+                            isArabic ? 'مساعدة التحالف' : 'Ask Help',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E8E5A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   ...healingStacks.map((PlayerUnitStack s) {

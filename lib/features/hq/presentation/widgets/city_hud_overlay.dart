@@ -4,6 +4,7 @@ import 'package:kom/core/economy/resource_bundle.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
 import 'package:kom/core/utils/number_formatter.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_help_widgets.dart';
 import 'package:kom/core/widgets/conquerors_hud/conquerors_bottom_dock.dart';
 import 'package:kom/core/widgets/conquerors_hud/conquerors_top_hud.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
@@ -185,6 +186,8 @@ class CityHudOverlay extends StatelessWidget {
                   onTap: onReferralsTap!,
                 ),
               ],
+              const SizedBox(height: 6),
+              const AllianceHelpFloatingOrb(),
             ],
           ),
         ),

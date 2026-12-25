@@ -15,6 +15,7 @@ import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/features/alliance/application/alliance_controller.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_help_widgets.dart';
 import 'package:kom/features/alliance/presentation/widgets/alliance_members_roster_tab.dart';
 import 'package:kom/features/alliance/presentation/widgets/alliance_simplified_tabs.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
@@ -811,7 +812,11 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
         ),
 
         const SizedBox(height: 8),
-        // 3. Members & Ranks Roster (R5 - R1)
+        // 3. Alliance Help Requests Card (Help All 1-tap)
+        AllianceHelpSectionCard(isArabic: isArabic),
+
+        const SizedBox(height: 8),
+        // 4. Members & Ranks Roster (R5 - R1)
         AllianceMembersRosterTab(
           alliance: alliance,
           members: state.members,

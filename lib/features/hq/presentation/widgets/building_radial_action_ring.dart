@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_help_widgets.dart';
 import 'package:kom/features/combat/application/combat_controller.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
@@ -261,6 +262,48 @@ class BuildingRadialActionRing extends ConsumerWidget {
             );
           },
         ),
+        if ((activeTargetType == 'building' ||
+                activeTargetType == 'research' ||
+                activeTargetType == 'healing') &&
+            (hqState.profile?.allianceId?.isNotEmpty ?? false))
+          _RadialButtonItem(
+            buttonKey: const Key('radial_action_alliance_help'),
+            icon: LucideIcons.heartHandshake,
+            assetPath: GameAssets.hudAllianceEmblem,
+            fallbackAssetPath: GameAssets.hudAllianceEmblem,
+            label: isArabic ? 'مساعدة الحلف' : 'Ask Help',
+            accentColor: const Color(0xFF22C55E),
+            onTap: () {
+              final BuildContext navContext = Navigator.of(context).context;
+              final AllianceHelpController helpNotifier =
+                  ref.read(allianceHelpProvider.notifier);
+              final String hType = activeTargetType == 'building'
+                  ? 'build'
+                  : (activeTargetType == 'healing' ? 'heal' : 'research');
+              final String hTargetId = activeTargetType == 'building'
+                  ? building.id
+                  : activeTargetKey;
+              final String hLabel = isArabic ? def.nameAr : def.nameEn;
+              onDismiss();
+              unawaited(() async {
+                final String msg = await helpNotifier.requestHelp(
+                  helpType: hType,
+                  targetId: hTargetId,
+                  targetLabel: hLabel,
+                );
+                if (navContext.mounted) {
+                  ScaffoldMessenger.of(navContext)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(msg),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                }
+              }());
+            },
+          ),
         _RadialButtonItem(
           buttonKey: const Key('radial_action_speedup_gold'),
           icon: LucideIcons.zap,
