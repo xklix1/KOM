@@ -32,7 +32,10 @@ final class EventsCatalog {
         rarityColor: rarity,
       );
 
-  static List<EventChestSpec> _shortEventChests(List<int> thresholds) {
+  static List<EventChestSpec> _shortEventChests(
+    List<int> thresholds, {
+    EventRewardEntry? chest5Buff,
+  }) {
     return <EventChestSpec>[
       EventChestSpec(
         index: 1,
@@ -95,6 +98,7 @@ final class EventsCatalog {
             'Hero XP Book',
             _epic,
           ),
+          ?chest5Buff,
         ],
       ),
     ];
@@ -176,7 +180,16 @@ final class EventsCatalog {
           'تطوير وإنشاء أي مبنى داخل مدينتك يمنحك نقاطاً فور اكتمال الترقية (120 × مربع مستوى المبنى الجديد). يتكرر الحدث كل 4 ساعات. يجب بلوغ 12,000 نقطة للدخول في قائمة الترتيب.',
       ruleDescriptionEn:
           'Upgrading any building in your city awards points upon completion (120 x new level squared). Resets every 4 hours. Reach 12,000 points to qualify for Top 15 ranking rewards.',
-      chests: _shortEventChests(const <int>[2500, 6000, 12000, 22000, 36000]),
+      chests: _shortEventChests(
+        const <int>[2500, 6000, 12000, 22000, 36000],
+        chest5Buff: _item(
+          'def_boost_15_8h',
+          1,
+          'تعزيز الدفاع +15% (8س)',
+          'Defense Boost +15% (8h)',
+          _epic,
+        ),
+      ),
       rankTiers: _shortEventRankTiers(),
     ),
     EventDefinition(
@@ -193,7 +206,16 @@ final class EventsCatalog {
           'إتمام أي بحث في مركز الأبحاث يمنحك نقاطاً حسب مستوى البحث المكتمل (220 × مربع مستوى البحث). يتكرر الحدث كل 6 ساعات. يجب بلوغ 12,000 نقطة للدخول في الترتيب.',
       ruleDescriptionEn:
           'Completing any technology in the Research Center awards points based on the new level (220 x level squared). Resets every 6 hours. Reach 12,000 points to qualify for ranking rewards.',
-      chests: _shortEventChests(const <int>[2500, 6000, 12000, 22000, 36000]),
+      chests: _shortEventChests(
+        const <int>[2500, 6000, 12000, 22000, 36000],
+        chest5Buff: _item(
+          'anti_spy_8h',
+          1,
+          'تشويش ضد التجسس (8س)',
+          'Anti-Spy Jammer (8h)',
+          _epic,
+        ),
+      ),
       rankTiers: _shortEventRankTiers(),
     ),
     EventDefinition(
@@ -210,7 +232,16 @@ final class EventsCatalog {
           'تجنيد القوات في الثكنات يمنحك نقاطاً عن كل جندي جاهز حسب درجته (من 2 نقطة لـ T1 حتى 160 نقطة لـ T10). يتكرر الحدث كل 8 ساعات. يتطلب 16,000 نقطة لدخول الترتيب.',
       ruleDescriptionEn:
           'Recruiting troops across your barracks awards points per troop by tier (2 pts for T1 up to 160 pts for T10). Resets every 8 hours. Reach 16,000 points to qualify for Top 15.',
-      chests: _shortEventChests(const <int>[3500, 8500, 16000, 30000, 50000]),
+      chests: _shortEventChests(
+        const <int>[3500, 8500, 16000, 30000, 50000],
+        chest5Buff: _item(
+          'atk_boost_15_8h',
+          1,
+          'تعزيز الهجوم +15% (8س)',
+          'Attack Boost +15% (8h)',
+          _epic,
+        ),
+      ),
       rankTiers: _shortEventRankTiers(),
     ),
     EventDefinition(
@@ -288,6 +319,20 @@ final class EventsCatalog {
               2,
               'كتاب خبرة بطل',
               'Hero XP Book',
+              _epic,
+            ),
+            _item(
+              'atk_boost_15_8h',
+              1,
+              'تعزيز الهجوم +15% (8س)',
+              'Attack Boost +15% (8h)',
+              _epic,
+            ),
+            _item(
+              'def_boost_15_8h',
+              1,
+              'تعزيز الدفاع +15% (8س)',
+              'Defense Boost +15% (8h)',
               _epic,
             ),
           ],

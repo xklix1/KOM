@@ -84,6 +84,71 @@ const List<_SpeedupItemSpec> _kSpeedupSpecs = <_SpeedupItemSpec>[
   ),
 ];
 
+List<_SpeedupItemSpec> _specsForTarget(String targetType) {
+  final String clean = targetType.trim().toLowerCase();
+  final ({String prefix, String tagAr, String tagEn, Color color})? spec =
+      switch (clean) {
+    'building' => (
+        prefix: 'speedup_build',
+        tagAr: 'بناء',
+        tagEn: 'Build',
+        color: AppColors.goldBright,
+      ),
+    'research' || 'science' => (
+        prefix: 'speedup_research',
+        tagAr: 'أبحاث',
+        tagEn: 'Tech',
+        color: AppColors.neonTechAccent,
+      ),
+    'training' => (
+        prefix: 'speedup_train',
+        tagAr: 'تجنيد',
+        tagEn: 'Train',
+        color: AppColors.statusDanger,
+      ),
+    'healing' => (
+        prefix: 'speedup_heal',
+        tagAr: 'علاج',
+        tagEn: 'Heal',
+        color: AppColors.statusSuccess,
+      ),
+    _ => null,
+  };
+  if (spec == null) {
+    return _kSpeedupSpecs;
+  }
+  return <_SpeedupItemSpec>[
+    _SpeedupItemSpec(
+      itemKey: '${spec.prefix}_15m',
+      seconds: 900,
+      shortLabelAr: '${spec.tagAr} 15د',
+      shortLabelEn: '${spec.tagEn} 15m',
+      nameAr: 'مسرّع ${spec.tagAr} 15 دقيقة',
+      nameEn: '15m ${spec.tagEn} Speedup',
+      rarityColor: spec.color,
+    ),
+    _SpeedupItemSpec(
+      itemKey: '${spec.prefix}_60m',
+      seconds: 3600,
+      shortLabelAr: '${spec.tagAr} 1س',
+      shortLabelEn: '${spec.tagEn} 1h',
+      nameAr: 'مسرّع ${spec.tagAr} 1 ساعة',
+      nameEn: '1h ${spec.tagEn} Speedup',
+      rarityColor: spec.color,
+    ),
+    _SpeedupItemSpec(
+      itemKey: '${spec.prefix}_3h',
+      seconds: 10800,
+      shortLabelAr: '${spec.tagAr} 3س',
+      shortLabelEn: '${spec.tagEn} 3h',
+      nameAr: 'مسرّع ${spec.tagAr} 3 ساعات',
+      nameEn: '3h ${spec.tagEn} Speedup',
+      rarityColor: spec.color,
+    ),
+    ..._kSpeedupSpecs,
+  ];
+}
+
 /// Conquerors-style Speedup by Items & Bullion modal dialog:
 /// - Live countdown header (`الإستكمال بعد HH:MM:SS`)
 /// - Horizontal selectable cards of speedup items with real PNG icons & owned counts
@@ -248,9 +313,11 @@ class _ConquerorsSpeedupDialogState
     final Duration remaining = _effectiveEndsAtUtc.difference(nowUtc);
     final int remainingSecs = math.max(0, remaining.inSeconds);
 
-    final _SpeedupItemSpec activeSpec = _kSpeedupSpecs.firstWhere(
+    final List<_SpeedupItemSpec> visibleSpecs =
+        _specsForTarget(widget.targetType);
+    final _SpeedupItemSpec activeSpec = visibleSpecs.firstWhere(
       (_SpeedupItemSpec s) => s.itemKey == _selectedItemKey,
-      orElse: () => _kSpeedupSpecs.first,
+      orElse: () => visibleSpecs.first,
     );
     final int owned = bagState.quantityOf(activeSpec.itemKey);
     final int maxUsable = owned > 0 ? owned : 1;
@@ -311,11 +378,11 @@ class _ConquerorsSpeedupDialogState
                 height: 104,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: _kSpeedupSpecs.length,
+                  itemCount: visibleSpecs.length,
                   separatorBuilder: (BuildContext _, int _) =>
                       const SizedBox(width: 8),
                   itemBuilder: (BuildContext _, int index) {
-                    final _SpeedupItemSpec spec = _kSpeedupSpecs[index];
+                    final _SpeedupItemSpec spec = visibleSpecs[index];
                     final int count = bagState.quantityOf(spec.itemKey);
                     final bool selected = spec.itemKey == _selectedItemKey;
                     final String assetPath =

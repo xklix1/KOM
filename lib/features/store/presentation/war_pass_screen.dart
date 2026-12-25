@@ -35,13 +35,13 @@ class _WarPassScreenState extends ConsumerState<WarPassScreen>
 
   static const List<({String key, String titleAr, int pts, bool weekly})>
       _kMissions = <({String key, String titleAr, int pts, bool weekly})>[
-    (key: 'daily_build', titleAr: 'ترقية مبنى واحد اليوم', pts: 100, weekly: false),
-    (key: 'daily_research', titleAr: 'إكمال أو بدء بحث علمي', pts: 100, weekly: false),
-    (key: 'daily_train', titleAr: 'تجنيد قوات جديدة في الثكنات', pts: 100, weekly: false),
-    (key: 'daily_gather', titleAr: 'إرسال حملة جمع موارد على الخريطة', pts: 100, weekly: false),
-    (key: 'daily_rebel_rally', titleAr: 'المشاركة في حشد على معسكر متمردين', pts: 100, weekly: false),
-    (key: 'weekly_conqueror', titleAr: 'مهمة أسبوعية: إتمام 5 معارك أو حشود', pts: 250, weekly: true),
-    (key: 'weekly_power', titleAr: 'مهمة أسبوعية: رفع قوة الإمبراطورية', pts: 250, weekly: true),
+    (key: 'daily_build', titleAr: 'ترقية مبنى واحد اليوم', pts: 25, weekly: false),
+    (key: 'daily_research', titleAr: 'إكمال أو بدء بحث علمي', pts: 25, weekly: false),
+    (key: 'daily_train', titleAr: 'تجنيد قوات جديدة في الثكنات', pts: 25, weekly: false),
+    (key: 'daily_gather', titleAr: 'إرسال حملة جمع موارد على الخريطة', pts: 25, weekly: false),
+    (key: 'daily_rebel_rally', titleAr: 'المشاركة في حشد على معسكر متمردين', pts: 25, weekly: false),
+    (key: 'weekly_conqueror', titleAr: 'مهمة أسبوعية: إتمام 5 معارك أو حشود', pts: 100, weekly: true),
+    (key: 'weekly_power', titleAr: 'مهمة أسبوعية: رفع قوة الإمبراطورية', pts: 100, weekly: true),
   ];
 
   @override

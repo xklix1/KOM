@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/constants/app_constants.dart';
 import 'package:kom/core/constants/game_assets.dart';
@@ -371,6 +372,35 @@ class ProfileLookAndSettingsView extends ConsumerWidget {
                 key: const Key('profile_settings_city_details_button'),
                 label: isArabic ? 'عرض الإحصائيات' : 'View Stats',
                 onPressed: onOpenCityDetailsTap,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        KomPanelCard(
+          child: Row(
+            children: <Widget>[
+              const Icon(
+                LucideIcons.gift,
+                size: 18,
+                color: AppColors.goldBright,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  isArabic
+                      ? 'كود الهدايا ودعوة الأصدقاء'
+                      : 'Gift & Referral Code',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              KomSecondaryButton(
+                key: const Key('profile_settings_referrals_button'),
+                label: isArabic ? 'فتح' : 'Open',
+                onPressed: () {
+                  SoundService.play(KomSfx.click);
+                  GoRouter.maybeOf(context)?.push('/referrals');
+                },
               ),
             ],
           ),

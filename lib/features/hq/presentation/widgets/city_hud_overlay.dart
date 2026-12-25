@@ -55,6 +55,7 @@ class CityHudOverlay extends StatelessWidget {
     this.onCollectAllTap,
     this.onResourcesTap,
     this.onPowerTap,
+    this.onReferralsTap,
     super.key,
   });
 
@@ -97,6 +98,7 @@ class CityHudOverlay extends StatelessWidget {
   final VoidCallback? onDefenseTap;
   final VoidCallback? onAllianceTap;
   final VoidCallback? onObjectivesTap;
+  final VoidCallback? onReferralsTap;
   final VoidCallback? onReportsTap;
   final VoidCallback? onStoreTap;
 
@@ -167,6 +169,22 @@ class CityHudOverlay extends StatelessWidget {
                 badgeCount: eventsBadgeCount,
                 onTap: onRefreshTap,
               ),
+              if (onReferralsTap != null) ...<Widget>[
+                const SizedBox(height: 6),
+                _OrnateSideMedallion(
+                  key: const Key('hud_referrals_orb'),
+                  assetPath: 'assets/images/bag/hero_recruit_ticket.png',
+                  fallbackAssetPath: GameAssets.hudVip,
+                  assetPadding: 5,
+                  icon: LucideIcons.gift,
+                  label: isArabic ? 'الهدايا' : 'Gifts',
+                  tooltip: isArabic
+                      ? 'كود الهدايا ودعوة الأصدقاء'
+                      : 'Gift & Referral Code',
+                  accentColor: AppColors.goldBright,
+                  onTap: onReferralsTap!,
+                ),
+              ],
             ],
           ),
         ),

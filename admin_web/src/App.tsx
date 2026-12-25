@@ -11,6 +11,7 @@ import { PlayersControlSection } from './components/PlayersControlSection';
 import { ServerHealthSection } from './components/ServerHealthSection';
 import { SidebarNav } from './components/SidebarNav';
 import { StoreBundlesSection } from './components/StoreBundlesSection';
+import { TesterReferralsSection } from './components/TesterReferralsSection';
 import { TopupsPaymentsSection } from './components/TopupsPaymentsSection';
 import { getStrings } from './lib/i18n';
 import { supabaseClient } from './lib/supabase';
@@ -469,6 +470,8 @@ export function App({ api = DEFAULT_API }: AppProps) {
         {activeTab === 'payments' && <TopupsPaymentsSection locale={locale} />}
 
         {activeTab === 'bundles' && <StoreBundlesSection locale={locale} />}
+
+        {activeTab === 'referrals' && <TesterReferralsSection locale={locale} />}
 
         {activeTab === 'broadcast' && <BroadcastMailSection locale={locale} />}
 

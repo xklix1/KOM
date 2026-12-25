@@ -11,17 +11,21 @@ import 'package:kom/features/combat/data/combat_repository.dart';
 import 'package:kom/features/combat/domain/combat_catalog.dart';
 import 'package:kom/features/combat/domain/combat_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
+import 'package:kom/features/map/application/world_map_controller.dart';
+import 'package:kom/features/map/domain/world_map_models.dart';
 
 class CombatController extends StateNotifier<CombatState> {
   CombatController({
     required this._repository,
     required this._serverTimeSync,
     this._onProfileUpdated,
+    this._myHqCoordGetter,
   }) : super(const CombatState());
 
   final CombatRepository? _repository;
   final ServerTimeSync _serverTimeSync;
   final ValueChanged<PlayerProfile>? _onProfileUpdated;
+  final MapCoord? Function()? _myHqCoordGetter;
 
   StreamSubscription<void>? _realtimeSub;
   String? _activeUserId;
@@ -889,10 +893,13 @@ class CombatController extends StateNotifier<CombatState> {
           m.ownerUserId != uid &&
           m.status == 'marching' &&
           (m.marchType == MarchType.attack || m.marchType == MarchType.rally)) {
-        LocalNotificationService.alertIncomingAttack(
-          marchId: m.id,
-          attackerName: m.ownerName,
-        );
+        final MapCoord? myCoord = _myHqCoordGetter?.call();
+        if (myCoord != null && m.target == myCoord) {
+          LocalNotificationService.alertIncomingAttack(
+            marchId: m.id,
+            attackerName: m.ownerName,
+          );
+        }
       }
     }
   }
@@ -936,6 +943,7 @@ final StateNotifierProvider<CombatController, CombatState>
       onProfileUpdated: (PlayerProfile profile) {
         ref.read(hqControllerProvider.notifier).applyServerProfile(profile);
       },
+      myHqCoordGetter: () => ref.read(worldMapControllerProvider).myHqCoord,
     );
   },
 );

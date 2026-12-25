@@ -430,6 +430,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                       });
                     },
                     onRefreshTap: () => context.push('/events'),
+                    onReferralsTap: () => context.push('/referrals'),
                     onToggleLocale: () {
                       ref.read(localeProvider.notifier).state = isArabic
                           ? AppConstants.englishLocale

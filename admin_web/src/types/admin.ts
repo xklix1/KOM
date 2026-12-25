@@ -8,6 +8,7 @@ export type AdminTab =
   | 'players'
   | 'payments'
   | 'bundles'
+  | 'referrals'
   | 'broadcast'
   | 'maintenance'
   | 'sanctions'

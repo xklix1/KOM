@@ -66,28 +66,32 @@ class BuildingRadialActionRing extends ConsumerWidget {
     String activeTitleEn = 'Speed Up ${def.nameEn}';
     Future<bool> Function()? onInstantGold;
 
+    final HqController hqNotifier = ref.read(hqControllerProvider.notifier);
+    final ScienceController scienceNotifier =
+        ref.read(scienceControllerProvider.notifier);
+    final CombatController combatNotifier =
+        ref.read(combatControllerProvider.notifier);
+
     if (isUpgrading && building.upgradeEndsAt != null) {
       activeTargetType = 'building';
       activeTargetKey = building.buildingKey;
       activeEndsAtUtc = building.upgradeEndsAt;
       activeTitleAr = 'تسريع ترقية ${def.nameAr}';
       activeTitleEn = 'Speed Up ${def.nameEn}';
-      onInstantGold = () {
-        final Duration rem = building.upgradeEndsAt!.difference(serverNowUtc);
-        final VipTierConfig tier = VipCatalog.tierFor(
-          hqState.profile?.vipLevel ?? vipState.vipLevel,
-          tiers: vipState.tiers,
-        );
-        final int cost = BullionSpeedupCalculator.costForDuration(
-          rem.isNegative ? Duration.zero : rem,
-          config: hqState.economyGlobalConfig,
-          vipFreeMinutes: tier.freeSpeedupMinutes,
-        );
-        return ref.read(hqControllerProvider.notifier).speedupBuildingUpgrade(
-              building,
-              maxBullionCost: cost,
-            );
-      };
+      final Duration rem = building.upgradeEndsAt!.difference(serverNowUtc);
+      final VipTierConfig tier = VipCatalog.tierFor(
+        hqState.profile?.vipLevel ?? vipState.vipLevel,
+        tiers: vipState.tiers,
+      );
+      final int cost = BullionSpeedupCalculator.costForDuration(
+        rem.isNegative ? Duration.zero : rem,
+        config: hqState.economyGlobalConfig,
+        vipFreeMinutes: tier.freeSpeedupMinutes,
+      );
+      onInstantGold = () => hqNotifier.speedupBuildingUpgrade(
+            building,
+            maxBullionCost: cost,
+          );
     } else if (building.buildingKey == 'research_center') {
       final ScienceState scienceState = ref.watch(scienceControllerProvider);
       final PlayerScienceProgress? activeSci =
@@ -98,9 +102,8 @@ class BuildingRadialActionRing extends ConsumerWidget {
         activeEndsAtUtc = activeSci.upgradingEndsAt;
         activeTitleAr = 'تسريع البحث الجاري';
         activeTitleEn = 'Speed Up Research';
-        onInstantGold = () => ref
-            .read(scienceControllerProvider.notifier)
-            .speedupResearch(activeSci.techKey);
+        final String techKey = activeSci.techKey;
+        onInstantGold = () => scienceNotifier.speedupResearch(techKey);
       }
     } else if (building.buildingKey == 'hospital') {
       final CombatState combatState = ref.watch(combatControllerProvider);
@@ -113,11 +116,11 @@ class BuildingRadialActionRing extends ConsumerWidget {
           activeEndsAtUtc = stack.healingEndsAtUtc;
           activeTitleAr = 'تسريع علاج الجرحى';
           activeTitleEn = 'Speed Up Healing';
-          onInstantGold = () => ref
-              .read(combatControllerProvider.notifier)
-              .speedupUnitHealing(
-                unitType: stack.unitType,
-                tier: stack.tier,
+          final UnitType uType = stack.unitType;
+          final int uTier = stack.tier;
+          onInstantGold = () => combatNotifier.speedupUnitHealing(
+                unitType: uType,
+                tier: uTier,
               );
           break;
         }
@@ -143,11 +146,11 @@ class BuildingRadialActionRing extends ConsumerWidget {
             activeTitleAr = 'تسريع تدريب ${barracksType.label(isArabic: true)}';
             activeTitleEn =
                 'Speed Up ${barracksType.label(isArabic: false)} Training';
-            onInstantGold = () => ref
-                .read(combatControllerProvider.notifier)
-                .speedupUnitTraining(
-                  unitType: stack.unitType,
-                  tier: stack.tier,
+            final UnitType uType = stack.unitType;
+            final int uTier = stack.tier;
+            onInstantGold = () => combatNotifier.speedupUnitTraining(
+                  unitType: uType,
+                  tier: uTier,
                 );
             break;
           }

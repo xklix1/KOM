@@ -16,9 +16,7 @@ import 'package:kom/core/widgets/kom_skeleton.dart';
 import 'package:kom/features/alliance/application/alliance_controller.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
 import 'package:kom/features/alliance/presentation/widgets/alliance_members_roster_tab.dart';
-import 'package:kom/features/alliance/presentation/widgets/alliance_rallies_panel.dart';
-import 'package:kom/features/alliance/presentation/widgets/alliance_wars_tab.dart';
-import 'package:kom/features/alliance/presentation/widgets/sovereign_projects_tab.dart';
+import 'package:kom/features/alliance/presentation/widgets/alliance_simplified_tabs.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
@@ -36,10 +34,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _tagController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
-  final TextEditingController _donateCashController = TextEditingController();
-  final TextEditingController _donateDmController = TextEditingController();
 
-  Timer? _ticker;
   int _selectedTab = 0;
 
   @override
@@ -58,31 +53,16 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                 fallbackProfile: profile,
               ),
         );
-      }
-    });
-
-    _ticker = Timer.periodic(const Duration(seconds: 1), (Timer _) {
-      if (!mounted) {
-        return;
-      }
-      final AllianceState state = ref.read(allianceControllerProvider);
-      if (state.myAlliance != null &&
-          _selectedTab == 1 &&
-          state.projects.values
-              .any((p) => p.isActive)) {
-        setState(() {});
+        unawaited(ref.read(allianceHubExtraProvider.notifier).refresh());
       }
     });
   }
 
   @override
   void dispose() {
-    _ticker?.cancel();
     _nameController.dispose();
     _tagController.dispose();
     _descController.dispose();
-    _donateCashController.dispose();
-    _donateDmController.dispose();
     super.dispose();
   }
 
@@ -104,19 +84,25 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
 
     final List<({Key key, String label})> allianceTabs =
         <({Key key, String label})>[
-      (key: const Key('alliance_tab_overview'), label: isArabic ? 'المقر' : 'HQ'),
-      (
-        key: const Key('alliance_tab_sovereign'),
-        label: isArabic ? 'المشاريع' : 'Projects',
-      ),
-      (key: const Key('alliance_tab_wars'), label: isArabic ? 'الحروب' : 'Wars'),
       (
         key: const Key('alliance_tab_members'),
         label: isArabic ? 'الأعضاء' : 'Members',
       ),
       (
-        key: const Key('alliance_tab_rallies'),
-        label: isArabic ? 'الحشود' : 'Rallies',
+        key: const Key('alliance_tab_tech'),
+        label: isArabic ? 'الأبحاث' : 'Tech',
+      ),
+      (
+        key: const Key('alliance_tab_wars'),
+        label: isArabic ? 'المعارك' : 'Wars',
+      ),
+      (
+        key: const Key('alliance_tab_territory'),
+        label: isArabic ? 'الأراضي' : 'Territory',
+      ),
+      (
+        key: const Key('alliance_tab_shop'),
+        label: isArabic ? 'المتجر' : 'Shop',
       ),
     ];
 
@@ -282,9 +268,18 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                     child: InkWell(
                       onTap: state.isSubmitting
                           ? null
-                          : () => ref
-                              .read(allianceControllerProvider.notifier)
-                              .refreshAlliance(),
+                          : () {
+                              unawaited(
+                                ref
+                                    .read(allianceControllerProvider.notifier)
+                                    .refreshAlliance(),
+                              );
+                              unawaited(
+                                ref
+                                    .read(allianceHubExtraProvider.notifier)
+                                    .refresh(),
+                              );
+                            },
                       borderRadius: BorderRadius.circular(8),
                       child: Center(
                         child: FittedBox(
@@ -557,8 +552,22 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
     final bool canEditAnnouncement =
         alliance.leaderId == userId || (myMember?.role.isOfficerOrAbove ?? false);
     final String leaderName = leader?.displayName ?? (isArabic ? 'القائد' : 'Leader');
-    final int activeProjectCount =
-        state.projects.values.where((p) => p.isActive).length;
+
+    if (_selectedTab == 1) {
+      return AllianceTechDonateTab(isArabic: isArabic);
+    }
+    if (_selectedTab == 2) {
+      return AllianceWarsAndRalliesTab(
+        currentUserId: userId,
+        isArabic: isArabic,
+      );
+    }
+    if (_selectedTab == 3) {
+      return AllianceTerritoryTab(isArabic: isArabic);
+    }
+    if (_selectedTab == 4) {
+      return AllianceShopTab(isArabic: isArabic);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -657,15 +666,6 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      isArabic
-                          ? 'المشاريع السيادية النشطة: $activeProjectCount/5'
-                          : 'Active Sovereign Projects: $activeProjectCount/5',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Divider(
@@ -684,23 +684,6 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                         _ConquerorsInfoRow(
                           icon: LucideIcons.swords,
                           label: NumberFormatter.compact(alliance.totalPower),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        _SummaryMetricPill(
-                          icon: LucideIcons.coins,
-                          label: NumberFormatter.compact(alliance.treasuryCash),
-                          color: AppColors.goldBright,
-                        ),
-                        _SummaryMetricPill(
-                          icon: LucideIcons.atom,
-                          label: NumberFormatter.full(alliance.treasuryDarkMatter),
-                          color: AppColors.neonTechAccent,
                         ),
                       ],
                     ),
@@ -774,7 +757,7 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
         InkWell(
           onTap: canEditAnnouncement
               ? () => _showEditAnnouncementDialog(context, alliance, isArabic)
-              : () => setState(() => _selectedTab = 3),
+              : null,
           borderRadius: BorderRadius.circular(12),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -806,8 +789,8 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                     alliance.description.isNotEmpty
                         ? alliance.description
                         : (isArabic
-                            ? 'التحالف جاهز لتنفيذ المشاريع والحشود — اضغط لإدارة الأعضاء'
-                            : 'Alliance ready for rallies and sovereign projects'),
+                            ? 'مرحباً بكم في التحالف — تعاونوا في الأبحاث والحشود للسيطرة على المملكة'
+                            : 'Welcome to the Alliance — cooperate in tech and rallies'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelMedium?.copyWith(
@@ -821,12 +804,6 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
                     LucideIcons.pencil,
                     size: 14,
                     color: AppColors.goldBright,
-                  )
-                else
-                  const Icon(
-                    LucideIcons.chevronLeft,
-                    size: 16,
-                    color: AppColors.neonTechAccent,
                   ),
               ],
             ),
@@ -834,274 +811,29 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
         ),
 
         const SizedBox(height: 8),
-        if (_selectedTab == 0)
-          _buildOverviewTab(
-            context,
-            state: state,
-            alliance: alliance,
-            profile: profile,
-            activeProjectCount: activeProjectCount,
-            isArabic: isArabic,
-          )
-        else if (_selectedTab == 3)
-          AllianceMembersRosterTab(
-            alliance: alliance,
-            members: state.members,
-            currentUserId: userId,
-            serverNowUtc: serverNowUtc,
-            isArabic: isArabic,
-            isSubmitting: state.isSubmitting,
-            onSetRank: (String targetUserId, AllianceRole newRank) async {
-              await ref
-                  .read(allianceControllerProvider.notifier)
-                  .setMemberRank(targetUserId: targetUserId, newRank: newRank);
-            },
-            onTransferLeadership: (String targetUserId) async {
-              await ref
-                  .read(allianceControllerProvider.notifier)
-                  .transferLeadership(targetUserId);
-            },
-            onKickMember: (String targetUserId) async {
-              await ref
-                  .read(allianceControllerProvider.notifier)
-                  .kickMember(targetUserId);
-            },
-          )
-        else if (_selectedTab == 1)
-          SovereignProjectsTab(
-            state: state,
-            alliance: alliance,
-            userId: userId,
-            playerHqLevel: playerHqLevel,
-            playerCash: profile?.cash ?? 0,
-            playerDarkMatter: profile?.darkMatter ?? 0,
-            serverNowUtc: serverNowUtc,
-            isArabic: isArabic,
-            onContribute: (String key, int cash, int dm) async {
-              await ref
-                  .read(allianceControllerProvider.notifier)
-                  .contributeToProject(
-                    projectKey: key,
-                    cashAmount: cash,
-                    darkMatterAmount: dm,
-                  );
-            },
-            onClaim: (String key) async {
-              await ref
-                  .read(allianceControllerProvider.notifier)
-                  .claimProjectDividend(key);
-            },
-          )
-        else if (_selectedTab == 4)
-          AllianceRalliesPanel(
-            currentUserId: userId,
-            isArabic: isArabic,
-          )
-        else
-          AllianceWarsTab(
-            myAlliance: alliance,
-            canManageWar: alliance.leaderId == userId ||
-                state.members.any(
-                  (AllianceMember m) =>
-                      m.userId == userId && m.role.isOfficerOrAbove,
-                ),
-            directory: state.directory,
-            isArabic: isArabic,
-          ),
-      ],
-    );
-  }
-
-  Widget _buildOverviewTab(
-    BuildContext context, {
-    required AllianceState state,
-    required AllianceInfo alliance,
-    required PlayerProfile? profile,
-    required int activeProjectCount,
-    required bool isArabic,
-  }) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        // Conquerors Illustrated Banner Cards
-        _AllianceIllustratedBanner(
-          title: isArabic ? 'قاعة الحرب' : 'War Hall & Rallies',
-          subtitle: isArabic ? 'إدارة الحشود والقوات المشتركة' : 'Manage rallies & war sorties',
-          imageAsset: GameAssets.heroInfantryTariq,
-          gradientColors: const <Color>[Color(0xFF4A1B16), Color(0xFF181415)],
-          onTap: () => context.push('/combat?tab=ops'),
-        ),
-        const SizedBox(height: 7),
-        _AllianceIllustratedBanner(
-          title: isArabic ? 'أراضي الحلف' : 'Alliance Territory',
-          subtitle: isArabic ? 'استكشاف الخريطة ومعالم السيطرة' : 'Explore World Map & sectors',
-          imageAsset: GameAssets.nightMetropolisBg,
-          gradientColors: const <Color>[Color(0xFF2D2518), Color(0xFF141820)],
-          onTap: () => context.push('/world-map'),
-        ),
-        const SizedBox(height: 7),
-        _AllianceIllustratedBanner(
-          title: isArabic ? 'التقنية والتبرع السيادي' : 'Sovereign Tech & Projects',
-          subtitle: isArabic ? 'التمويل والأرباح اليومية للتحالف' : 'Fund megaprojects & dividends',
-          imageAsset: GameAssets.buildingResearchCenter,
-          badgeCount: activeProjectCount,
-          gradientColors: const <Color>[Color(0xFF433113), Color(0xFF151820)],
-          onTap: () => setState(() => _selectedTab = 1),
-        ),
-        const SizedBox(height: 7),
-        _AllianceIllustratedBanner(
-          title: isArabic ? 'متجر وهدايا الحلف' : 'Alliance Store & Bullion',
-          subtitle: isArabic ? 'سبائك الذهب والتجهيزات الاستراتيجية' : 'Bullion Vault & strategic crates',
-          imageAsset: GameAssets.hudBullion,
-          gradientColors: const <Color>[Color(0xFF3A2910), Color(0xFF16161C)],
-          onTap: () => context.push('/store'),
-        ),
-        const SizedBox(height: 7),
-        _AllianceIllustratedBanner(
-          title: isArabic ? 'تصنيفات الحلف' : 'Alliance Rankings',
-          subtitle: isArabic ? 'ترتيب القوة والسيطرة على السيرفر' : 'Kingdom power leaderboard',
-          imageAsset: GameAssets.hudAllianceEmblem,
-          gradientColors: const <Color>[Color(0xFF1A2D28), Color(0xFF121821)],
-          onTap: () => context.push('/rankings'),
-        ),
-        const SizedBox(height: 12),
-
-        // Inline Alliance Treasury Donation (preserves direct UX & tests)
-        KomPanelCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                isArabic ? 'التبرع لخزينة التحالف' : 'Donate to Alliance Treasury',
-                style: textTheme.titleSmall?.copyWith(color: AppColors.goldBright),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      key: const Key('alliance_donate_cash_field'),
-                      controller: _donateCashController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      decoration: InputDecoration(
-                        labelText: isArabic ? 'كاش' : 'Cash',
-                        hintText: '10000',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('alliance_donate_dm_field'),
-                      controller: _donateDmController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      decoration: InputDecoration(
-                        labelText: isArabic ? 'مادة مظلمة' : 'Dark Matter',
-                        hintText: '0',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              KomPrimaryButton(
-                key: const Key('alliance_donate_button'),
-                label: state.isSubmitting
-                    ? (isArabic ? 'جارٍ الإرسال...' : 'Sending...')
-                    : (isArabic ? 'إيداع في الخزينة' : 'Deposit to Treasury'),
-                icon: LucideIcons.coins,
-                isExpanded: true,
-                onPressed: state.isSubmitting
-                    ? null
-                    : () {
-                        final int cash =
-                            int.tryParse(_donateCashController.text.trim()) ?? 0;
-                        final int dm =
-                            int.tryParse(_donateDmController.text.trim()) ?? 0;
-                        if (cash <= 0 && dm <= 0) {
-                          return;
-                        }
-                        unawaited(
-                          ref
-                              .read(allianceControllerProvider.notifier)
-                              .donateToTreasury(
-                                cashAmount: cash,
-                                darkMatterAmount: dm,
-                              ),
-                        );
-                      },
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => _selectedTab = 3),
-          child: Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: AlignmentDirectional.centerStart,
-                end: AlignmentDirectional.centerEnd,
-                colors: <Color>[Color(0xFF172336), Color(0xFF0E1522)],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.goldPrimary.withValues(alpha: 0.65),
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    AllianceRole.r5.badgeAsset,
-                    width: 34,
-                    height: 34,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        isArabic
-                            ? 'قائمة الأعضاء والرتب (R5 – R1)'
-                            : 'Alliance Members & Ranks (R5 - R1)',
-                        style: textTheme.titleSmall?.copyWith(
-                          color: AppColors.goldBright,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        isArabic
-                            ? '${state.members.length} عضو — ترقية، تنزيل، نقل قيادة، وعرض البروفايل'
-                            : '${state.members.length} members — manage ranks, transfer R5 & view profiles',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  LucideIcons.chevronLeft,
-                  size: 18,
-                  color: AppColors.goldBright,
-                ),
-              ],
-            ),
-          ),
+        // 3. Members & Ranks Roster (R5 - R1)
+        AllianceMembersRosterTab(
+          alliance: alliance,
+          members: state.members,
+          currentUserId: userId,
+          serverNowUtc: serverNowUtc,
+          isArabic: isArabic,
+          isSubmitting: state.isSubmitting,
+          onSetRank: (String targetUserId, AllianceRole newRank) async {
+            await ref
+                .read(allianceControllerProvider.notifier)
+                .setMemberRank(targetUserId: targetUserId, newRank: newRank);
+          },
+          onTransferLeadership: (String targetUserId) async {
+            await ref
+                .read(allianceControllerProvider.notifier)
+                .transferLeadership(targetUserId);
+          },
+          onKickMember: (String targetUserId) async {
+            await ref
+                .read(allianceControllerProvider.notifier)
+                .kickMember(targetUserId);
+          },
         ),
       ],
     );
@@ -1195,49 +927,6 @@ class _AllianceScreenState extends ConsumerState<AllianceScreen> {
   }
 }
 
-class _SummaryMetricPill extends StatelessWidget {
-  const _SummaryMetricPill({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: AppRadii.chipRadius,
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: AppTypography.tabular(
-              Theme.of(context).textTheme.labelSmall!.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ConquerorsInfoRow extends StatelessWidget {
   const _ConquerorsInfoRow({
     required this.icon,
@@ -1264,148 +953,6 @@ class _ConquerorsInfoRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _AllianceIllustratedBanner extends StatelessWidget {
-  const _AllianceIllustratedBanner({
-    required this.title,
-    required this.subtitle,
-    required this.imageAsset,
-    required this.gradientColors,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  final String title;
-  final String subtitle;
-  final String imageAsset;
-  final List<Color> gradientColors;
-  final VoidCallback onTap;
-  final int badgeCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          height: 68,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: const Color(0xFF8C734B),
-              width: 1.2,
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: gradientColors,
-            ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(7),
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                // Painted art vignette on the start half fading gracefully into gradient
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FractionallySizedBox(
-                    widthFactor: 0.56,
-                    heightFactor: 1.0,
-                    child: ShaderMask(
-                      shaderCallback: (Rect bounds) => const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: <Color>[Colors.white, Colors.transparent],
-                        stops: <double>[0.45, 1.0],
-                      ).createShader(bounds),
-                      blendMode: BlendMode.dstIn,
-                      child: Image.asset(
-                        imageAsset,
-                        fit: BoxFit.cover,
-                        errorBuilder:
-                            (BuildContext _, Object _, StackTrace? _) =>
-                                const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 16, 8),
-                  child: Row(
-                    children: <Widget>[
-                      const Spacer(),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: <Widget>[
-                          Text(
-                            title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  color: const Color(0xFFF6ECD8),
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: const Color(0xFFC8B99D),
-                                  fontSize: 10.5,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (badgeCount > 0)
-                  PositionedDirectional(
-                    top: 6,
-                    start: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.white70, width: 0.8),
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -7,7 +7,6 @@ import 'package:kom/core/constants/app_constants.dart';
 import 'package:kom/core/network/device_identity_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/time_sync/server_time_service.dart';
-import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/features/alliance/data/alliance_repository.dart';
 import 'package:kom/features/alliance/domain/alliance_models.dart';
 import 'package:kom/features/alliance/domain/sovereign_projects.dart';
@@ -649,34 +648,18 @@ void main() {
         expect(find.byKey(const Key('alliance_summary_card')), findsOneWidget);
         expect(find.textContaining('[NILE]'), findsAtLeastNWidgets(1));
         expect(find.textContaining('تحالف قمة النيل'), findsAtLeastNWidgets(1));
-        expect(find.text('قاعة الحرب'), findsOneWidget);
-        expect(find.text('أراضي الحلف'), findsOneWidget);
-        expect(find.text('التقنية والتبرع السيادي'), findsOneWidget);
+        expect(find.byKey(const Key('alliance_tab_members')), findsOneWidget);
+        expect(find.byKey(const Key('alliance_tab_tech')), findsOneWidget);
+        expect(find.byKey(const Key('alliance_tab_wars')), findsOneWidget);
+        expect(find.byKey(const Key('alliance_tab_territory')), findsOneWidget);
+        expect(find.byKey(const Key('alliance_tab_shop')), findsOneWidget);
         expect(find.text('دردشة التحالف'), findsOneWidget);
-
-        await tester.enterText(
-          find.byKey(const Key('alliance_donate_cash_field')),
-          '50000',
-        );
-        await tester.enterText(
-          find.byKey(const Key('alliance_donate_dm_field')),
-          '5',
-        );
-        await tester.ensureVisible(
-          find.byKey(const Key('alliance_donate_button')),
-        );
-        await tester.tap(find.byKey(const Key('alliance_donate_button')));
-        await tester.pumpAndSettle();
-
-        expect(repo._myAlliance!.treasuryCash, 50000);
-        expect(repo._myAlliance!.treasuryDarkMatter, 5);
-        expect(repo._profile.cash, 500000 - 25000 - 50000);
-        expect(repo._profile.darkMatter, 35);
+        expect(repo._profile.cash, 500000 - 25000);
       },
     );
 
     testWidgets(
-      'enforces member thresholds on sovereign tab, funds gigafactory, and claims dividends',
+      'navigates across simplified 5-tab alliance hub (Tech, Wars, Territory, Shop)',
       (WidgetTester tester) async {
         const PlayerProfile memberProfile = PlayerProfile(
           id: 'player-1',
@@ -724,75 +707,27 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('alliance_tab_sovereign')));
+        // Tab 1: Tech & Donate
+        await tester.tap(find.byKey(const Key('alliance_tab_tech')));
         await tester.pumpAndSettle();
+        expect(find.text('نقاط التبرع'), findsOneWidget);
+        expect(find.text('التبرع اليومي'), findsOneWidget);
 
-        // gigafactory unlocked for 1 member; submarine_cables (2+) & medical_city (3+) locked.
-        await tester.ensureVisible(
-          find.byKey(const Key('sovereign_contribute_gigafactory')),
-        );
-        expect(
-          tester
-              .widget<KomPrimaryButton>(
-                find.byKey(const Key('sovereign_contribute_gigafactory')),
-              )
-              .onPressed,
-          isNotNull,
-        );
-        await tester.ensureVisible(
-          find.byKey(const Key('sovereign_contribute_submarine_cables')),
-        );
-        expect(
-          tester
-              .widget<KomPrimaryButton>(
-                find.byKey(const Key('sovereign_contribute_submarine_cables')),
-              )
-              .onPressed,
-          isNull,
-        );
-        await tester.ensureVisible(
-          find.byKey(const Key('sovereign_contribute_medical_city')),
-        );
-        expect(
-          tester
-              .widget<KomPrimaryButton>(
-                find.byKey(const Key('sovereign_contribute_medical_city')),
-              )
-              .onPressed,
-          isNull,
-        );
-
-        // Fund gigafactory completely (2,500,000 cash).
-        await tester.ensureVisible(
-          find.byKey(const Key('sovereign_contribute_gigafactory')),
-        );
-        await tester.tap(
-          find.byKey(const Key('sovereign_contribute_gigafactory')),
-        );
+        // Tab 2: Wars & Rallies
+        await tester.tap(find.byKey(const Key('alliance_tab_wars')));
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(const Key('sovereign_confirm_contribute_gigafactory')),
-        );
+        expect(find.text('دفاع الحلف (هجمات واردة)'), findsOneWidget);
+        expect(find.text('حشود التحالف النشطة'), findsOneWidget);
+
+        // Tab 3: Alliance Territory
+        await tester.tap(find.byKey(const Key('alliance_tab_territory')));
         await tester.pumpAndSettle();
+        expect(find.textContaining('المدن الخاضعة لسيطرة تحالفنا'), findsOneWidget);
 
-        expect(repo._projects['gigafactory']?.isActive, isTrue);
-
-        // Advance server time by 12 hours -> 12 * 180,000 = 2,160,000 Cash + floor(2 * 0.5) = 1 Bullion.
-        final DateTime later =
-            repo.simulatedNowUtc.add(const Duration(hours: 12));
-        repo.simulatedNowUtc = later;
-        timeSync.syncWithServerUtc(later);
-        await tester.pump(const Duration(seconds: 2));
-
-        await tester.ensureVisible(
-          find.byKey(const Key('sovereign_claim_gigafactory')),
-        );
-        await tester.tap(find.byKey(const Key('sovereign_claim_gigafactory')));
+        // Tab 4: Alliance Shop
+        await tester.tap(find.byKey(const Key('alliance_tab_shop')));
         await tester.pumpAndSettle();
-
-        expect(repo._profile.cash, 2500000 + 2160000);
-        expect(repo._profile.bullion, 6);
-        expect(find.textContaining('تم تحصيل أرباحك السيادية'), findsOneWidget);
+        expect(find.textContaining('نقاط التبرع المتاحة'), findsOneWidget);
       },
     );
   });

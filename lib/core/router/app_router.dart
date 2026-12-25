@@ -21,6 +21,7 @@ import 'package:kom/features/combat/presentation/march_dispatch_screen.dart';
 import 'package:kom/features/commander/presentation/commander_power_screen.dart';
 import 'package:kom/features/design_preview/presentation/design_system_preview_screen.dart';
 import 'package:kom/features/events/presentation/events_center_screen.dart';
+import 'package:kom/features/events/presentation/tester_referral_screen.dart';
 import 'package:kom/features/farm/presentation/farm_hub_screen.dart';
 import 'package:kom/features/gear/presentation/profile_gear_screen.dart';
 import 'package:kom/features/heroes/presentation/hero_recruitment_screen.dart';
@@ -302,6 +303,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           name: 'hospital',
           builder: (BuildContext context, GoRouterState state) =>
               const HospitalHealScreen(),
+        ),
+        GoRoute(
+          path: '/referrals',
+          name: 'referrals',
+          builder: (BuildContext context, GoRouterState state) =>
+              const TesterReferralScreen(),
         ),
         GoRoute(
           path: '/dispatch',

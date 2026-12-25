@@ -36,16 +36,19 @@ class BuildingUpgradeSheet extends ConsumerStatefulWidget {
   const BuildingUpgradeSheet({
     required this.buildingKey,
     this.initialTabIndex = 0,
+    this.showLegacyTabs = true,
     super.key,
   });
 
   final String buildingKey;
   final int initialTabIndex;
+  final bool showLegacyTabs;
 
   static Future<void> show(
     BuildContext context, {
     required String buildingKey,
     int initialTabIndex = 0,
+    bool showLegacyTabs = false,
   }) {
     return showDialog<void>(
       context: context,
@@ -57,6 +60,7 @@ class BuildingUpgradeSheet extends ConsumerStatefulWidget {
         child: BuildingUpgradeSheet(
           buildingKey: buildingKey,
           initialTabIndex: initialTabIndex,
+          showLegacyTabs: showLegacyTabs,
         ),
       ),
     );
@@ -418,7 +422,8 @@ class _BuildingUpgradeSheetState extends ConsumerState<BuildingUpgradeSheet> {
               ],
             ],
             const SizedBox(height: AppSpacing.md),
-            if (isRevenueBuilding || hasSpecialtyTab) ...<Widget>[
+            if (widget.showLegacyTabs &&
+                (isRevenueBuilding || hasSpecialtyTab)) ...<Widget>[
               _SheetTabSelector(
                 selectedIndex: activeTab,
                 hasOperationsTab: isRevenueBuilding,

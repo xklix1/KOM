@@ -726,6 +726,15 @@ final class GameAssets {
     'shield_4h',
     'shield_8h',
     'shield_24h',
+    'anti_spy_8h',
+    'anti_spy_24h',
+    'atk_boost_15_8h',
+    'atk_boost_25_24h',
+    'def_boost_15_8h',
+    'def_boost_25_24h',
+    'crate_cash_100k',
+    'hero_recruit_ticket',
+    'hero_skill_book',
     'vip_points_100',
     'vip_points_500',
     'crystal_pouch_lv1',
@@ -758,11 +767,15 @@ final class GameAssets {
 
   static String? bagItemAsset(String itemKey) {
     final String clean = itemKey.trim().toLowerCase();
-    if (clean == 'crate_cash_100k') {
-      return 'assets/images/bag/crate_cash_25k.png';
-    }
     if (bagItemAssetKeys.contains(clean)) {
       return 'assets/images/bag/$clean.png';
+    }
+    final RegExp specSpeedup = RegExp(
+      r'^speedup_(?:build|research|train|heal)_(15m|60m|3h)$',
+    );
+    final RegExpMatch? sm = specSpeedup.firstMatch(clean);
+    if (sm != null) {
+      return 'assets/images/bag/speedup_${sm.group(1)}.png';
     }
     final RegExp crystalMatch = RegExp(
       r'^crystal_(red|blue|green|purple)_lv([1-6])$',

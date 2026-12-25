@@ -812,8 +812,11 @@ void main() {
     unawaited(
       ProjectsQuickSheet.show(
         hqCtx,
-        onSelectBuilding: (PlayerBuilding b) =>
-            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+        onSelectBuilding: (PlayerBuilding b) => BuildingUpgradeSheet.show(
+          hqCtx,
+          buildingKey: b.buildingKey,
+          showLegacyTabs: true,
+        ),
       ),
     );
     await tester.pump();
@@ -1025,8 +1028,11 @@ void main() {
     unawaited(
       ProjectsQuickSheet.show(
         hqCtx,
-        onSelectBuilding: (PlayerBuilding b) =>
-            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+        onSelectBuilding: (PlayerBuilding b) => BuildingUpgradeSheet.show(
+          hqCtx,
+          buildingKey: b.buildingKey,
+          showLegacyTabs: true,
+        ),
       ),
     );
       await tester.pump();
@@ -1345,8 +1351,11 @@ void main() {
     unawaited(
       ProjectsQuickSheet.show(
         hqCtx,
-        onSelectBuilding: (PlayerBuilding b) =>
-            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+        onSelectBuilding: (PlayerBuilding b) => BuildingUpgradeSheet.show(
+          hqCtx,
+          buildingKey: b.buildingKey,
+          showLegacyTabs: true,
+        ),
       ),
     );
       await tester.pump();
@@ -1480,8 +1489,11 @@ void main() {
     unawaited(
       ProjectsQuickSheet.show(
         hqCtx,
-        onSelectBuilding: (PlayerBuilding b) =>
-            BuildingUpgradeSheet.show(hqCtx, buildingKey: b.buildingKey),
+        onSelectBuilding: (PlayerBuilding b) => BuildingUpgradeSheet.show(
+          hqCtx,
+          buildingKey: b.buildingKey,
+          showLegacyTabs: true,
+        ),
       ),
     );
       await tester.pump();
@@ -1708,7 +1720,6 @@ void main() {
       await tester.tap(find.byKey(const Key('radial_action_upgrade')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byKey(const Key('building_tab_upgrade')), findsOneWidget);
       expect(find.byKey(const Key('building_tab_industrial')), findsNothing);
       await tester.tapAt(const Offset(10, 10));
       await tester.pump();
@@ -1719,6 +1730,7 @@ void main() {
         BuildingUpgradeSheet.show(
           tester.element(find.byType(Scaffold).first),
           buildingKey: 'food_factory',
+          showLegacyTabs: true,
         ),
       );
       await tester.pump();
@@ -2082,6 +2094,7 @@ void main() {
         BuildingUpgradeSheet.show(
           tester.element(find.byType(Scaffold).first),
           buildingKey: 'space_station',
+          showLegacyTabs: true,
         ),
       );
       await tester.pump();
