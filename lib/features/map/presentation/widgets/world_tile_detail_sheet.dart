@@ -12,6 +12,9 @@ import 'package:kom/core/widgets/kom_buttons.dart';
 import 'package:kom/core/widgets/kom_panel_card.dart';
 import 'package:kom/core/widgets/kom_responsive.dart';
 import 'package:kom/features/alliance/application/alliance_war_controller.dart';
+import 'package:kom/features/alliance/application/alliance_controller.dart';
+import 'package:kom/features/alliance/domain/alliance_models.dart';
+import 'package:kom/features/map/presentation/widgets/ally_resource_supply_dialog.dart';
 import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/boot/application/boot_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
@@ -951,59 +954,127 @@ class _WorldTileDetailSheetState extends ConsumerState<WorldTileDetailSheet> {
                     ),
                   ),
                 ),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: KomSecondaryButton(
-                      key: const Key('tile_action_spy'),
-                      label: isArabic ? 'تجسس' : 'Spy',
-                      icon: LucideIcons.eye,
-                      isExpanded: true,
-                      onPressed: tile.isProtectedAt(nowUtc)
-                          ? null
-                          : () => _openMarchDispatch(
-                                context,
-                                marchType: MarchType.spy,
-                                tile: tile,
-                                isArabic: isArabic,
-                              ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: KomPrimaryButton(
-                      key: const Key('tile_action_attack'),
-                      label: isArabic ? 'هجوم' : 'Attack',
-                      icon: LucideIcons.swords,
-                      isExpanded: true,
-                      onPressed: tile.isProtectedAt(nowUtc)
-                          ? null
-                          : () => _openMarchDispatch(
-                                context,
-                                marchType: MarchType.attack,
-                                tile: tile,
-                                isArabic: isArabic,
-                              ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: KomAccentButton(
-                      key: const Key('tile_action_rally'),
-                      label: isArabic ? 'حشد' : 'Rally',
-                      icon: LucideIcons.users,
-                      isExpanded: true,
-                      onPressed: tile.isProtectedAt(nowUtc)
-                          ? null
-                          : () => _openMarchDispatch(
-                                context,
-                                marchType: MarchType.rally,
-                                tile: tile,
-                                isArabic: isArabic,
-                              ),
-                    ),
-                  ),
-                ],
+              Builder(
+                builder: (BuildContext ctx) {
+                  final AllianceState aState = ref.watch(allianceControllerProvider);
+                  final MapCoord? myHq = mapState.myHqCoord;
+                  final String? myTag =
+                      (aState.myAlliance?.tag.trim().isNotEmpty ?? false)
+                          ? aState.myAlliance!.tag.trim()
+                          : (myHq != null
+                              ? mapState.tileAt(myHq.x, myHq.y).allianceTag?.trim()
+                              : null);
+                  final String? targetTag = tile.allianceTag?.trim();
+                  final bool isAlly = (myTag != null &&
+                          myTag.isNotEmpty &&
+                          targetTag != null &&
+                          targetTag.isNotEmpty &&
+                          myTag.toUpperCase() == targetTag.toUpperCase()) ||
+                      (tile.ownerUserId != null &&
+                          aState.members.any(
+                            (AllianceMember m) => m.userId == tile.ownerUserId,
+                          ));
+
+                  if (isAlly) {
+                    return Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: KomPrimaryButton(
+                            key: const Key('tile_action_ally_reinforce'),
+                            label: isArabic ? 'دعم الحليف' : 'Reinforce',
+                            icon: LucideIcons.shieldPlus,
+                            isExpanded: true,
+                            onPressed: () => _openMarchDispatch(
+                              context,
+                              marchType: MarchType.reinforce,
+                              tile: tile,
+                              isArabic: isArabic,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: KomAccentButton(
+                            key: const Key('tile_action_ally_supply'),
+                            label: isArabic ? 'إمداد موارد' : 'Send Resources',
+                            icon: LucideIcons.truck,
+                            isExpanded: true,
+                            onPressed: () {
+                              final BuildContext hostCtx =
+                                  Navigator.of(context).context;
+                              Navigator.of(context).pop();
+                              unawaited(
+                                AllyResourceSupplyDialog.show(
+                                  hostCtx,
+                                  targetCoord: tile.coord,
+                                  targetName: tile.ownerName?.isNotEmpty == true
+                                      ? tile.ownerName!
+                                      : (isArabic ? 'حليف' : 'Ally'),
+                                  isArabic: isArabic,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: KomSecondaryButton(
+                          key: const Key('tile_action_spy'),
+                          label: isArabic ? 'تجسس' : 'Spy',
+                          icon: LucideIcons.eye,
+                          isExpanded: true,
+                          onPressed: tile.isProtectedAt(nowUtc)
+                              ? null
+                              : () => _openMarchDispatch(
+                                    context,
+                                    marchType: MarchType.spy,
+                                    tile: tile,
+                                    isArabic: isArabic,
+                                  ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: KomPrimaryButton(
+                          key: const Key('tile_action_attack'),
+                          label: isArabic ? 'هجوم' : 'Attack',
+                          icon: LucideIcons.swords,
+                          isExpanded: true,
+                          onPressed: tile.isProtectedAt(nowUtc)
+                              ? null
+                              : () => _openMarchDispatch(
+                                    context,
+                                    marchType: MarchType.attack,
+                                    tile: tile,
+                                    isArabic: isArabic,
+                                  ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: KomAccentButton(
+                          key: const Key('tile_action_rally'),
+                          label: isArabic ? 'حشد' : 'Rally',
+                          icon: LucideIcons.users,
+                          isExpanded: true,
+                          onPressed: tile.isProtectedAt(nowUtc)
+                              ? null
+                              : () => _openMarchDispatch(
+                                    context,
+                                    marchType: MarchType.rally,
+                                    tile: tile,
+                                    isArabic: isArabic,
+                                  ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: AppSpacing.xs),
               Row(

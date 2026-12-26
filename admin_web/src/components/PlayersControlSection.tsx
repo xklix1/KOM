@@ -134,7 +134,7 @@ export function PlayersControlSection({ locale }: PlayersControlSectionProps) {
     try {
       const { error } = await supabaseClient.rpc('admin_manage_player', {
         p_target_user_id: selectedId,
-        p_action: 'grant_resources',
+        p_action: 'add_resources',
         p_payload: {
           topup_balance: Number(grantTopup) || 0,
           bullion: Number(grantBullion) || 0,

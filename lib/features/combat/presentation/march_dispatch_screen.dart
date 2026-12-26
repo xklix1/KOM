@@ -32,6 +32,7 @@ class MarchDispatchScreen extends StatelessWidget {
     this.isRebelCamp = false,
     this.tileLevel = 1,
     this.targetResourceRemaining = 0,
+    this.initialRallyPrepMinutes = 5,
     super.key,
   });
 
@@ -42,6 +43,7 @@ class MarchDispatchScreen extends StatelessWidget {
   final bool isRebelCamp;
   final int tileLevel;
   final int targetResourceRemaining;
+  final int initialRallyPrepMinutes;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class MarchDispatchScreen extends StatelessWidget {
         isRebelCamp: isRebelCamp,
         tileLevel: tileLevel,
         targetResourceRemaining: targetResourceRemaining,
+        initialRallyPrepMinutes: initialRallyPrepMinutes,
         isFullScreen: true,
       ),
     );

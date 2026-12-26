@@ -18,6 +18,7 @@ import 'package:kom/features/combat/presentation/barracks_recruit_screen.dart';
 import 'package:kom/features/combat/presentation/combat_command_screen.dart';
 import 'package:kom/features/combat/presentation/hospital_heal_screen.dart';
 import 'package:kom/features/combat/presentation/march_dispatch_screen.dart';
+import 'package:kom/features/combat/presentation/wall_defense_screen.dart';
 import 'package:kom/features/commander/presentation/commander_power_screen.dart';
 import 'package:kom/features/design_preview/presentation/design_system_preview_screen.dart';
 import 'package:kom/features/events/presentation/events_center_screen.dart';
@@ -303,6 +304,12 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>(
           name: 'hospital',
           builder: (BuildContext context, GoRouterState state) =>
               const HospitalHealScreen(),
+        ),
+        GoRoute(
+          path: '/wall-defense',
+          name: 'wall-defense',
+          builder: (BuildContext context, GoRouterState state) =>
+              const WallDefenseScreen(),
         ),
         GoRoute(
           path: '/referrals',

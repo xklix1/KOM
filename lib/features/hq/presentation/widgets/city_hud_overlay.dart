@@ -186,6 +186,22 @@ class CityHudOverlay extends StatelessWidget {
                   onTap: onReferralsTap!,
                 ),
               ],
+              if (onDefenseTap != null) ...<Widget>[
+                const SizedBox(height: 6),
+                _OrnateSideMedallion(
+                  key: const Key('hud_defense_orb'),
+                  assetPath: 'assets/images/bag/def_boost_15_8h.png',
+                  fallbackAssetPath: GameAssets.hudAllianceEmblem,
+                  assetPadding: 5,
+                  icon: LucideIcons.shield,
+                  label: isArabic ? 'الدفاع' : 'Defense',
+                  tooltip: isArabic
+                      ? 'السور والأفخاخ وسعة المستشفى'
+                      : 'Wall, Traps & Defense',
+                  accentColor: const Color(0xFF56CFE1),
+                  onTap: onDefenseTap!,
+                ),
+              ],
               const SizedBox(height: 6),
               const AllianceHelpFloatingOrb(),
             ],

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   CreditCard,
+  DollarSign,
   RefreshCw,
   Save,
+  Search,
+  Send,
   XCircle,
 } from 'lucide-react';
 import { supabaseClient } from '../lib/supabase';
@@ -19,6 +22,14 @@ interface TopupRequestRow {
   notes: string;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
+}
+
+interface QuickPlayerRow {
+  id: string;
+  display_name: string;
+  account_code: string;
+  hq_level: number;
+  topup_balance: number;
 }
 
 interface TopupsPaymentsSectionProps {
@@ -43,6 +54,82 @@ export function TopupsPaymentsSection({ locale }: TopupsPaymentsSectionProps) {
   const [usdToEgp, setUsdToEgp] = useState('50');
 
   const [requests, setRequests] = useState<TopupRequestRow[]>([]);
+
+  // Direct Store Balance Grant state
+  const [playerSearch, setPlayerSearch] = useState('');
+  const [searchingPlayers, setSearchingPlayers] = useState(false);
+  const [foundPlayers, setFoundPlayers] = useState<QuickPlayerRow[]>([]);
+  const [selectedPlayer, setSelectedPlayer] = useState<QuickPlayerRow | null>(null);
+  const [directAmount, setDirectAmount] = useState('10');
+  const [sendingBalance, setSendingBalance] = useState(false);
+
+  const searchPlayersForBalance = useCallback(async (q: string) => {
+    if (!supabaseClient) return;
+    setSearchingPlayers(true);
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_search_players', {
+        p_query: q.trim(),
+        p_limit: 20,
+      });
+      if (error) throw error;
+      const list = ((data as { players?: QuickPlayerRow[] } | null)?.players ?? [])
+        .map((p) => ({
+          id: String(p.id),
+          display_name: String(p.display_name ?? 'Commander'),
+          account_code: String(p.account_code ?? ''),
+          hq_level: Number(p.hq_level ?? 1),
+          topup_balance: Number(p.topup_balance ?? 0),
+        }));
+      setFoundPlayers(list);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSearchingPlayers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void searchPlayersForBalance('');
+  }, [searchPlayersForBalance]);
+
+  const handleSendDirectBalance = async () => {
+    if (!supabaseClient || !selectedPlayer) return;
+    const amt = Number(directAmount);
+    if (!Number.isFinite(amt) || amt === 0) {
+      setErr(isArabic ? 'أدخل مبلغاً صحيحاً غير صفر.' : 'Enter a valid non-zero amount.');
+      return;
+    }
+    setSendingBalance(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_manage_player', {
+        p_target_user_id: selectedPlayer.id,
+        p_action: 'grant_store_balance',
+        p_payload: { amount: amt },
+      });
+      if (error) throw error;
+      const newBal = Number(
+        (data as { new_topup_balance?: number } | null)?.new_topup_balance ??
+          selectedPlayer.topup_balance + amt,
+      );
+      setSelectedPlayer({ ...selectedPlayer, topup_balance: newBal });
+      setFoundPlayers((prev) =>
+        prev.map((p) =>
+          p.id === selectedPlayer.id ? { ...p, topup_balance: newBal } : p,
+        ),
+      );
+      setMsg(
+        isArabic
+          ? `تم إرسال $${amt} رصيد متجر إلى ${selectedPlayer.display_name} بنجاح! (الرصيد الجديد: $${newBal})`
+          : `Sent $${amt} store balance to ${selectedPlayer.display_name}! (New balance: $${newBal})`,
+      );
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSendingBalance(false);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     if (!supabaseClient) return;
@@ -153,6 +240,142 @@ export function TopupsPaymentsSection({ locale }: TopupsPaymentsSectionProps) {
     <div style={{ display: 'grid', gap: 18 }}>
       {err && <div className="alert alert-danger">{err}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
+
+      {/* 0. Direct Send Store Balance ($) to Any Player */}
+      <div className="card" style={{ borderColor: 'rgba(245, 196, 81, 0.55)' }}>
+        <div className="card-header">
+          <h3>
+            <DollarSign size={18} style={{ marginInlineEnd: 8, color: 'var(--gold-bright)' }} />
+            {isArabic
+              ? 'إرسال رصيد متجر ($) مباشر لأي لاعب'
+              : 'Send Direct Store Balance ($) to Any Player'}
+          </h3>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          <input
+            className="form-input"
+            style={{ flex: 1 }}
+            placeholder={
+              isArabic
+                ? 'ابحث باسم اللاعب أو الكود (مثل: ضرغام أو Mahm0ud)...'
+                : 'Search player name or code...'
+            }
+            value={playerSearch}
+            onChange={(e) => setPlayerSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void searchPlayersForBalance(playerSearch);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => void searchPlayersForBalance(playerSearch)}
+            disabled={searchingPlayers}
+          >
+            <Search size={15} />
+            {isArabic ? 'بحث' : 'Search'}
+          </button>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 6,
+            maxHeight: 150,
+            overflowY: 'auto',
+            marginBottom: 12,
+          }}
+        >
+          {foundPlayers.map((p) => {
+            const active = selectedPlayer?.id === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className={active ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                onClick={() => setSelectedPlayer(p)}
+                style={{ fontSize: 12 }}
+              >
+                {p.display_name} (HQ {p.hq_level}) — ${p.topup_balance}
+              </button>
+            );
+          })}
+          {!searchingPlayers && foundPlayers.length === 0 && (
+            <span style={{ opacity: 0.7, fontSize: 13 }}>
+              {isArabic ? 'لا يوجد لاعبون مطابقون للبحث.' : 'No matching players.'}
+            </span>
+          )}
+        </div>
+
+        {selectedPlayer && (
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 10,
+              background: 'rgba(245, 196, 81, 0.08)',
+              border: '1px solid rgba(245, 196, 81, 0.35)',
+              display: 'grid',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <strong>{selectedPlayer.display_name}</strong>{' '}
+                <span style={{ opacity: 0.7, fontSize: 12 }}>({selectedPlayer.account_code})</span>
+              </div>
+              <div style={{ color: 'var(--gold-bright)', fontWeight: 800 }}>
+                {isArabic ? 'رصيد المتجر الحالي:' : 'Current Balance:'} ${selectedPlayer.topup_balance}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              {[5, 10, 20, 30, 50, 100].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={
+                    Number(directAmount) === preset
+                      ? 'btn btn-primary btn-sm'
+                      : 'btn btn-secondary btn-sm'
+                  }
+                  onClick={() => setDirectAmount(String(preset))}
+                >
+                  +${preset}
+                </button>
+              ))}
+              <input
+                className="form-input"
+                type="number"
+                step="0.5"
+                style={{ width: 110 }}
+                value={directAmount}
+                onChange={(e) => setDirectAmount(e.target.value)}
+                placeholder="USD"
+              />
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={sendingBalance}
+                onClick={() => void handleSendDirectBalance()}
+              >
+                <Send size={15} />
+                {sendingBalance
+                  ? isArabic
+                    ? 'جارٍ الإرسال...'
+                    : 'Sending...'
+                  : isArabic
+                    ? `إرسال $${directAmount || 0} الآن`
+                    : `Send $${directAmount || 0} Now`}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* 1. Payment Methods & Exchange Rate Card */}
       <form className="card" onSubmit={(e) => void handleSaveSettings(e)}>

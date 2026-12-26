@@ -324,6 +324,48 @@ class _HospitalHealScreenState extends ConsumerState<HospitalHealScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: AppSpacing.xs),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const Key('hospital_expand_capacity_button'),
+                          onPressed: combatState.isLoading
+                              ? null
+                              : () {
+                                  unawaited(
+                                    ref
+                                        .read(combatControllerProvider.notifier)
+                                        .upgradeDefenseStructure(
+                                          DefenseStructureType.emergencyCenter,
+                                        ),
+                                  );
+                                },
+                          icon: const Icon(
+                            LucideIcons.chevronsUp,
+                            size: 16,
+                            color: AppColors.goldBright,
+                          ),
+                          label: Text(
+                            isArabic
+                                ? 'توسعة سعة المستشفى (المستوى ${combatState.defense?.emergencyCenterLevel ?? hospitalLevel})'
+                                : 'Expand Hospital Capacity (Lv.${combatState.defense?.emergencyCenterLevel ?? hospitalLevel})',
+                            style: const TextStyle(
+                              color: AppColors.goldBright,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: AppColors.goldPrimary,
+                              width: 1.2,
+                            ),
+                            backgroundColor:
+                                AppColors.goldPrimary.withValues(alpha: 0.12),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),

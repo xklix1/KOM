@@ -21,6 +21,7 @@ import 'package:kom/features/hq/application/hq_controller.dart';
 import 'package:kom/features/map/application/world_map_controller.dart';
 import 'package:kom/features/map/domain/world_map_biome.dart';
 import 'package:kom/features/map/domain/world_map_models.dart';
+import 'package:kom/features/map/presentation/widgets/ally_resource_supply_dialog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _RadialActionItem {
@@ -114,8 +115,7 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
     final PlayerProfile? profile = ref.watch(hqControllerProvider).profile ??
         ref.watch(bootControllerProvider).playerProfile ??
         combatState.profile;
-    final String? myAllianceTag =
-        ref.watch(allianceControllerProvider).myAlliance?.tag;
+    final AllianceState allianceState = ref.watch(allianceControllerProvider);
     final DateTime nowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
 
     final WorldMapTile tile = mapState.tileAt(widget.coord.x, widget.coord.y);
@@ -123,6 +123,10 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
     final bool isBookmarked =
         mapState.isBookmarked(widget.coord.x, widget.coord.y);
     final MapCoord? myHq = mapState.myHqCoord;
+    final String? myAllianceTag =
+        (allianceState.myAlliance?.tag.trim().isNotEmpty ?? false)
+            ? allianceState.myAlliance!.tag.trim()
+            : (myHq != null ? mapState.tileAt(myHq.x, myHq.y).allianceTag?.trim() : null);
     final int? distanceKm =
         myHq != null && myHq != widget.coord
             ? myHq.distanceTo(widget.coord).round()
@@ -130,10 +134,15 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
 
     final bool isMyHq = tile.tileType == WorldTileType.playerHq &&
         (tile.isOwnedBy(mapState.currentUserId) || widget.coord == myHq);
-    final bool isSameAlliance = !isMyHq &&
-        myAllianceTag != null &&
+    final String? tileTag = tile.allianceTag?.trim();
+    final bool matchedByTag = myAllianceTag != null &&
         myAllianceTag.isNotEmpty &&
-        tile.allianceTag == myAllianceTag;
+        tileTag != null &&
+        tileTag.isNotEmpty &&
+        tileTag.toUpperCase() == myAllianceTag.toUpperCase();
+    final bool matchedByRoster = tile.ownerUserId != null &&
+        allianceState.members.any((m) => m.userId == tile.ownerUserId);
+    final bool isSameAlliance = !isMyHq && (matchedByTag || matchedByRoster);
 
     WorldMarch? ownGatheringMarch;
     WorldMarch? ownCampingMarch;
@@ -541,6 +550,28 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
             isArabic: isArabic,
           ),
         ),
+        _RadialActionItem(
+          buttonKey: const Key('tile_radial_ally_supply'),
+          label: isArabic ? 'إمداد موارد' : 'Send Resources',
+          icon: LucideIcons.truck,
+          assetPath: 'assets/images/bag/crate_cash_100k.png',
+          fallbackAssetPath: GameAssets.hudCash,
+          accentColor: AppColors.goldBright,
+          onTap: () {
+            final BuildContext hostContext = Navigator.of(context).context;
+            widget.onDismiss();
+            unawaited(
+              AllyResourceSupplyDialog.show(
+                hostContext,
+                targetCoord: tile.coord,
+                targetName: tile.ownerName?.isNotEmpty == true
+                    ? tile.ownerName!
+                    : (isArabic ? 'حليف' : 'Ally'),
+                isArabic: isArabic,
+              ),
+            );
+          },
+        ),
         detailsAction,
       ];
     }
@@ -874,10 +905,12 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
     required bool isArabic,
     bool isRebelCamp = false,
   }) async {
+    final BuildContext hostContext = Navigator.of(context).context;
     widget.onDismiss();
+    int chosenPrepMinutes = 5;
     if (marchType == MarchType.rally) {
       final int? prepMins = await showDialog<int>(
-        context: context,
+        context: hostContext,
         builder: (BuildContext ctx) {
           return AlertDialog(
             backgroundColor: const Color(0xFF151C2A),
@@ -921,21 +954,26 @@ class _WorldTileRadialOverlayState extends ConsumerState<WorldTileRadialOverlay>
           );
         },
       );
-      if (prepMins == null || !context.mounted) {
+      if (prepMins == null || !hostContext.mounted) {
         return;
       }
+      chosenPrepMinutes = prepMins;
+    }
+    if (!hostContext.mounted) {
+      return;
     }
     final String label = tile.ownerName?.isNotEmpty == true
         ? '${tile.ownerName!} ${tile.coord.formatted}'
         : '${tile.tileType.label(isArabic: isArabic)} ${tile.coord.formatted}';
     await MarchDispatchSheet.show(
-      context,
+      hostContext,
       marchType: marchType,
       targetCoord: tile.coord,
       targetLabel: label,
       isRebelCamp: isRebelCamp,
       tileLevel: tile.level,
       targetResourceRemaining: tile.resourceRemaining,
+      initialRallyPrepMinutes: chosenPrepMinutes,
     );
   }
 

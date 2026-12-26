@@ -39,6 +39,7 @@ class MarchDispatchSheet extends ConsumerStatefulWidget {
     this.isRebelCamp = false,
     this.tileLevel = 1,
     this.targetResourceRemaining = 0,
+    this.initialRallyPrepMinutes = 5,
     this.isFullScreen = false,
     super.key,
   });
@@ -50,6 +51,7 @@ class MarchDispatchSheet extends ConsumerStatefulWidget {
   final bool isRebelCamp;
   final int tileLevel;
   final int targetResourceRemaining;
+  final int initialRallyPrepMinutes;
   final bool isFullScreen;
 
   static Future<bool?> show(
@@ -61,6 +63,7 @@ class MarchDispatchSheet extends ConsumerStatefulWidget {
     bool isRebelCamp = false,
     int tileLevel = 1,
     int targetResourceRemaining = 0,
+    int initialRallyPrepMinutes = 5,
   }) {
     return Navigator.of(context).push<bool>(
       PageRouteBuilder<bool>(
@@ -80,6 +83,7 @@ class MarchDispatchSheet extends ConsumerStatefulWidget {
           isRebelCamp: isRebelCamp,
           tileLevel: tileLevel,
           targetResourceRemaining: targetResourceRemaining,
+          initialRallyPrepMinutes: initialRallyPrepMinutes,
         ),
         transitionsBuilder: (
           BuildContext _,
@@ -122,6 +126,7 @@ class _MarchDispatchSheetState extends ConsumerState<MarchDispatchSheet> {
   @override
   void initState() {
     super.initState();
+    _rallyPrepMinutes = widget.initialRallyPrepMinutes;
     unawaited(_loadPresets());
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
       if (!mounted) {

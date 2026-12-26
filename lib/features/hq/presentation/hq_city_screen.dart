@@ -417,7 +417,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     onChatTap: () => context.push('/chat'),
                     onWorldMapTap: () => context.push('/world-map'),
                     onCombatTap: () => context.push('/combat'),
-                    onDefenseTap: () => context.push('/combat?tab=defense'),
+                    onDefenseTap: () => context.push('/wall-defense'),
                     onAllianceTap: () => context.push('/alliance'),
                     onObjectivesTap: () => _openObjectivesSheet(isArabic),
                     onReportsTap: () => context.push('/mail'),
