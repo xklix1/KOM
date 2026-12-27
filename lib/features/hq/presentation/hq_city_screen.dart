@@ -40,9 +40,11 @@ import 'package:kom/features/hq/presentation/widgets/city_hud_overlay.dart';
 import 'package:kom/features/hq/presentation/widgets/metropolis_city_canvas.dart';
 import 'package:kom/features/hq/presentation/widgets/projects_quick_sheet.dart';
 import 'package:kom/features/hq/presentation/widgets/resource_vault_exchange_sheet.dart';
+import 'package:kom/features/store/presentation/widgets/monetization_promos.dart';
 import 'package:kom/features/vip/application/vip_controller.dart';
 import 'package:kom/features/vip/domain/vip_models.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HqCityScreen extends ConsumerStatefulWidget {
   const HqCityScreen({super.key});
@@ -59,6 +61,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
   CityDistrictId _activeIsland = CityDistrictId.projectsCommerce;
   String? _selectedBuildingKey;
   bool _initialNameDialogOpen = false;
+  bool _loginPromoScheduled = false;
   int _coinBurstNonce = 0;
 
   @override
@@ -251,6 +254,41 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
     });
   }
 
+  void _maybeScheduleLoginPromo(
+    PlayerProfile? effectiveProfile,
+    HqState hqState,
+    bool isArabic,
+  ) {
+    if (_loginPromoScheduled ||
+        _initialNameDialogOpen ||
+        hqState.isLoading ||
+        hqState.buildings.isEmpty ||
+        effectiveProfile == null ||
+        effectiveProfile.needsInitialNameSelection) {
+      return;
+    }
+    _loginPromoScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) async {
+      // Skip in headless widget tests where Supabase is not initialized or no live session exists.
+      try {
+        if (Supabase.instance.client.auth.currentUser == null) return;
+      } catch (_) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (!mounted || _initialNameDialogOpen) return;
+      await LoginPromoPopupDialog.maybeShow(
+        context,
+        isArabic: isArabic,
+        onOpenStore: () {
+          if (mounted) {
+            unawaited(context.push('/store'));
+          }
+        },
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final BootState bootState = ref.watch(bootControllerProvider);
@@ -265,6 +303,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
     final PlayerProfile? effectiveProfile =
         hqState.profile ?? bootState.playerProfile;
     _maybeScheduleInitialNameDialog(effectiveProfile, hqState.isLoading);
+    _maybeScheduleLoginPromo(effectiveProfile, hqState, isArabic);
     final PlayerBuilding? activeUpgrade = hqState.activeUpgradeAt(serverNowUtc);
     final ChatMessage? latestChatPreview = ref.watch(latestChatPreviewProvider);
     final bool showOffline = bootState.isOffline || hqState.isOffline;

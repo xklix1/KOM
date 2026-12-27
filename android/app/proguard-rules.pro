@@ -11,6 +11,12 @@
 -keep class com.android.billingclient.** { *; }
 -dontwarn com.android.billingclient.**
 
+# Unity Ads SDK & Flutter plugin
+-keep class com.unity3d.** { *; }
+-dontwarn com.unity3d.**
+-keep class com.rebeloid.unity_ads.** { *; }
+-dontwarn com.rebeloid.unity_ads.**
+
 # Kotlin / Java serialization support
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepclassmembers class * {

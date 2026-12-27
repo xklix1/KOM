@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/ads/rewarded_ad_service.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
 import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/bag/domain/bag_catalog.dart';
 import 'package:kom/features/bag/domain/bag_models.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
+import 'package:kom/features/store/presentation/widgets/monetization_promos.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -199,6 +201,7 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
       );
       unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
       unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
+      unawaited(ref.read(monetizationProvider.notifier).refresh());
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1077,6 +1080,18 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: <Widget>[
+                // First Recharge 2-Tier Bonus & Opt-In Free Gold Rewarded Ad
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 2, 12, 8),
+                  child: Column(
+                    children: <Widget>[
+                      FirstRechargeBannerCard(isArabic: true),
+                      SizedBox(height: 8),
+                      RewardedAdFreeGoldCard(isArabic: true),
+                    ],
+                  ),
+                ),
+
                 // Gold Headline (e.g. 1,200 + Gold Coin)
                 if (baseBullion > 0)
                   Padding(

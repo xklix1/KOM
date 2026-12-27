@@ -128,31 +128,34 @@ class _WallDefenseScreenState extends ConsumerState<WallDefenseScreen> {
       ],
       child: combatState.isLoading && combatState.defense == null
           ? const KomLoadingCrest()
-          : DefenseFortressTab(
-              combatState: combatState,
-              hqLevel: hqLevel,
-              cashBalance: cashBalance,
-              foodBalance: resourceBalances.food,
-              ironBalance: resourceBalances.iron,
-              oilBalance: resourceBalances.oil,
-              bullionBalance: bullionBalance,
-              serverNowUtc: nowUtc,
-              isArabic: isArabic,
-              onActivateShield: (int hours) =>
-                  notifier.activatePeaceShield(hours),
-              onActivateCityBuff: (String buffKey) =>
-                  notifier.activateCityBuff(buffKey),
-              onUpgradeStructure: (DefenseStructureType st) =>
-                  notifier.upgradeDefenseStructure(st),
-              onBuildTraps: (TrapType t, int qty) =>
-                  notifier.buildTraps(trapType: t, quantity: qty),
-              onVaultTransfer: (bool dep, int amt) =>
-                  notifier.vaultTransfer(isDeposit: dep, amount: amt),
-              onUpdateShelter: (UnitType t, int tier, int count) =>
-                  notifier.updateHideoutShelter(
-                unitType: t,
-                tier: tier,
-                shelteredCount: count,
+          : SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: DefenseFortressTab(
+                combatState: combatState,
+                hqLevel: hqLevel,
+                cashBalance: cashBalance,
+                foodBalance: resourceBalances.food,
+                ironBalance: resourceBalances.iron,
+                oilBalance: resourceBalances.oil,
+                bullionBalance: bullionBalance,
+                serverNowUtc: nowUtc,
+                isArabic: isArabic,
+                onActivateShield: (int hours) =>
+                    notifier.activatePeaceShield(hours),
+                onActivateCityBuff: (String buffKey) =>
+                    notifier.activateCityBuff(buffKey),
+                onUpgradeStructure: (DefenseStructureType st) =>
+                    notifier.upgradeDefenseStructure(st),
+                onBuildTraps: (TrapType t, int qty) =>
+                    notifier.buildTraps(trapType: t, quantity: qty),
+                onVaultTransfer: (bool dep, int amt) =>
+                    notifier.vaultTransfer(isDeposit: dep, amount: amt),
+                onUpdateShelter: (UnitType t, int tier, int count) =>
+                    notifier.updateHideoutShelter(
+                  unitType: t,
+                  tier: tier,
+                  shelteredCount: count,
+                ),
               ),
             ),
     );

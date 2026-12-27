@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   CreditCard,
   DollarSign,
+  PlayCircle,
   RefreshCw,
   Save,
   Search,
@@ -52,6 +53,13 @@ export function TopupsPaymentsSection({ locale }: TopupsPaymentsSectionProps) {
   const [currency, setCurrency] = useState('USD');
   const [warPassPrice, setWarPassPrice] = useState('30');
   const [usdToEgp, setUsdToEgp] = useState('50');
+
+  // Unity Ads Live Config state
+  const [unityAndroidId, setUnityAndroidId] = useState('');
+  const [unityIosId, setUnityIosId] = useState('');
+  const [unityTestMode, setUnityTestMode] = useState(true);
+  const [rewardedAdsEnabled, setRewardedAdsEnabled] = useState(true);
+  const [savingAds, setSavingAds] = useState(false);
 
   const [requests, setRequests] = useState<TopupRequestRow[]>([]);
 
@@ -136,12 +144,25 @@ export function TopupsPaymentsSection({ locale }: TopupsPaymentsSectionProps) {
     setLoading(true);
     setErr(null);
     try {
-      const [telRes, reqRes] = await Promise.all([
+      const [telRes, reqRes, adsRes] = await Promise.all([
         supabaseClient.rpc('admin_get_live_telemetry'),
         supabaseClient.rpc('admin_list_topup_requests', { p_status: 'all' }),
+        supabaseClient
+          .from('system_settings')
+          .select('unity_android_game_id,unity_ios_game_id,unity_test_mode,rewarded_ads_enabled')
+          .eq('id', 1)
+          .maybeSingle(),
       ]);
       if (telRes.error) throw telRes.error;
       if (reqRes.error) throw reqRes.error;
+
+      if (!adsRes.error && adsRes.data) {
+        const ads = adsRes.data as Record<string, unknown>;
+        setUnityAndroidId(String(ads.unity_android_game_id ?? ''));
+        setUnityIosId(String(ads.unity_ios_game_id ?? ''));
+        setUnityTestMode(Boolean(ads.unity_test_mode ?? true));
+        setRewardedAdsEnabled(Boolean(ads.rewarded_ads_enabled ?? true));
+      }
 
       const ps = (telRes.data as { payment_settings?: Record<string, unknown> } | null)
         ?.payment_settings;
@@ -193,6 +214,32 @@ export function TopupsPaymentsSection({ locale }: TopupsPaymentsSectionProps) {
       setErr(e2 instanceof Error ? e2.message : String(e2));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveAdsSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabaseClient) return;
+    setSavingAds(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const { error } = await supabaseClient.rpc('admin_update_unity_ads_settings', {
+        p_android_game_id: unityAndroidId.trim(),
+        p_ios_game_id: unityIosId.trim(),
+        p_test_mode: unityTestMode,
+        p_enabled: rewardedAdsEnabled,
+      });
+      if (error) throw error;
+      setMsg(
+        isArabic
+          ? 'تم حفظ إعدادات إعلانات Unity Ads بنجاح! ستتحدث تلقائياً لدى جميع اللاعبين.'
+          : 'Unity Ads settings saved successfully!',
+      );
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : String(e2));
+    } finally {
+      setSavingAds(false);
     }
   };
 
@@ -489,6 +536,91 @@ export function TopupsPaymentsSection({ locale }: TopupsPaymentsSectionProps) {
               : isArabic
                 ? 'حفظ بيانات الدفع وسعر الصرف'
                 : 'Save Payment Settings'}
+          </button>
+        </div>
+      </form>
+
+      {/* 1.5. Unity Ads Live Config (Rewarded Free Gold Ads) */}
+      <form
+        className="card"
+        onSubmit={handleSaveAdsSettings}
+        style={{ borderColor: 'rgba(56, 189, 248, 0.45)' }}
+      >
+        <div className="card-header">
+          <h3>
+            <PlayCircle size={18} style={{ marginInlineEnd: 8, color: '#38bdf8' }} />
+            {isArabic
+              ? 'إعدادات إعلانات Unity Ads (الذهب المجاني الاختياري)'
+              : 'Unity Ads Config (Opt-In Rewarded Gold)'}
+          </h3>
+        </div>
+
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
+          {isArabic
+            ? 'اللاعب يشاهد حتى 5 إعلانات يومياً اختيارياً ويحصل في كل مرة على +30 سبيكة ذهب + تسريع 15د + 50K نقد. ضع معرفات Unity Ads هنا فور إنشاء حسابك.'
+            : 'Players can optionally watch up to 5 rewarded ads/day for +30 Bullion + 15m Speedup + 50K Cash.'}
+        </p>
+
+        <div className="form-grid">
+          <div>
+            <label className="form-label">
+              {isArabic ? 'Unity Android Game ID' : 'Unity Android Game ID'}
+            </label>
+            <input
+              className="form-input"
+              placeholder="مثال: 5712345"
+              value={unityAndroidId}
+              onChange={(e) => setUnityAndroidId(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="form-label">
+              {isArabic ? 'Unity iOS Game ID' : 'Unity iOS Game ID'}
+            </label>
+            <input
+              className="form-input"
+              placeholder="مثال: 5712344"
+              value={unityIosId}
+              onChange={(e) => setUnityIosId(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 20 }}>
+            <input
+              id="unity-ads-enabled"
+              type="checkbox"
+              checked={rewardedAdsEnabled}
+              onChange={(e) => setRewardedAdsEnabled(e.target.checked)}
+            />
+            <label htmlFor="unity-ads-enabled" style={{ cursor: 'pointer', fontSize: 13 }}>
+              {isArabic ? 'تفعيل زر الإعلانات المجانية في المتجر' : 'Enable Rewarded Ads in Store'}
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 20 }}>
+            <input
+              id="unity-test-mode"
+              type="checkbox"
+              checked={unityTestMode}
+              onChange={(e) => setUnityTestMode(e.target.checked)}
+            />
+            <label htmlFor="unity-test-mode" style={{ cursor: 'pointer', fontSize: 13 }}>
+              {isArabic ? 'وضع التجربة (Test Mode)' : 'Unity Test Mode'}
+            </label>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <button type="submit" className="btn btn-primary" disabled={savingAds}>
+            <Save size={16} />
+            {savingAds
+              ? isArabic
+                ? 'جاري الحفظ...'
+                : 'Saving...'
+              : isArabic
+                ? 'حفظ إعدادات الإعلانات'
+                : 'Save Unity Ads Config'}
           </button>
         </div>
       </form>
