@@ -74,7 +74,7 @@ class _TacticalFtueChaptersOverlayState
     ),
     (
       title: 'جاهز لأول معركة ضد المتمردين؟',
-      body: 'أكمل مهام الفصل الأول لتحصل على الجائزة الكبرى (500 ذهب + 5 مفاتيح تجنيد + 10 شظايا بطل)!',
+      body: 'أكمل مهام الفصل الأول لتحصل على الجائزة الكبرى (5 مفاتيح تجنيد + 10 شظايا بطل + 4× مسرّع 60د + 500K موارد)!',
       cta: 'ابدأ الآن',
     ),
   ];
@@ -491,7 +491,7 @@ class _TacticalFtueChaptersOverlayState
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
-                                      '${NumberFormatter.compact(m.progress)}/${NumberFormatter.compact(m.target)}  •  🪙 ${m.rewardBullion}${m.rewardItemQty > 0 ? '  •  ${m.rewardItemQty}× ${_itemLabel(m.rewardItemKey)}' : ''}',
+                                      '${NumberFormatter.compact(m.progress)}/${NumberFormatter.compact(m.target)}  •  ${NumberFormatter.compact(m.rewardCash)} كاش${m.rewardItemQty > 0 ? '  •  ${m.rewardItemQty}× ${_itemLabel(m.rewardItemKey)}' : ''}',
                                       style: const TextStyle(
                                         color: Color(0xFFD5E4F7),
                                         fontSize: 10.5,

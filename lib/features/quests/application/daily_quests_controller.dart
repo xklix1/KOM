@@ -157,9 +157,8 @@ class DailyQuestsController extends Notifier<DailyQuestsState> {
       unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
       unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
       final int pts = res is Map ? ((res['points_awarded'] as num?)?.toInt() ?? 0) : 0;
-      final int gold = res is Map ? ((res['bullion_awarded'] as num?)?.toInt() ?? 0) : 0;
       state = state.copyWith(isSubmitting: false);
-      return '✅ تم استلام مكافأة المهمة! (+$gold ذهب، +$pts نقطة نشاط)';
+      return '✅ تم استلام مكافأة المهمة! (+$pts نقطة نشاط وموارد ومسرّعات)';
     } catch (e) {
       state = state.copyWith(isSubmitting: false);
       if (e is PostgrestException) return e.message;
@@ -172,16 +171,15 @@ class DailyQuestsController extends Notifier<DailyQuestsState> {
     if (client == null) return 'غير متصل بالسيرفر حالياً.';
     state = state.copyWith(isSubmitting: true);
     try {
-      final dynamic res = await client.rpc<dynamic>(
+      await client.rpc<dynamic>(
         'claim_daily_activity_chest',
         params: <String, dynamic>{'p_milestone_points': milestonePoints},
       );
       await refresh();
       unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
       unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
-      final int gold = res is Map ? ((res['bullion_awarded'] as num?)?.toInt() ?? 0) : 0;
       state = state.copyWith(isSubmitting: false);
-      return '🎁 تم فتح صندوق النشاط ($milestonePoints نقطة)! (+$gold ذهب وهدايا)';
+      return '🎁 تم فتح صندوق النشاط ($milestonePoints نقطة)! (موارد ومسرّعات وهدايا)';
     } catch (e) {
       state = state.copyWith(isSubmitting: false);
       if (e is PostgrestException) return e.message;

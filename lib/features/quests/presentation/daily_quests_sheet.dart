@@ -81,10 +81,10 @@ class _DailyQuestsSheetState extends ConsumerState<DailyQuestsSheet> {
 
   String _chestRewardsHint(int pts) {
     return switch (pts) {
-      40 => '25 ذهب • 100K كاش • 2× مسرّع 15د',
-      80 => '40 ذهب • 200K كاش • 1× مسرّع 60د • 2 شظية',
-      120 => '65 ذهب • 350K كاش • 2× مسرّع 60د • مفتاح تجنيد',
-      160 => '100 ذهب • 500K كاش • 2× مسرّع 60د • 2 مفتاح • 3 شظايا',
+      40 => '150K كاش • 3× مسرّع 15د',
+      80 => '300K كاش • 2× مسرّع 60د • 2 شظية بطل',
+      120 => '500K كاش • 3× مسرّع 60د • مفتاح تجنيد',
+      160 => '800K كاش • 4× مسرّع 60د • 2 مفتاح • 4 شظايا بطل',
       _ => '',
     };
   }
@@ -494,7 +494,7 @@ class _DailyQuestsSheetState extends ConsumerState<DailyQuestsSheet> {
                                             ),
                                             const SizedBox(height: 3),
                                             Text(
-                                              '🪙 ${q.rewardBullion} ذهب  •  ${NumberFormatter.compact(q.rewardCash)} كاش${q.rewardItemQty > 0 ? '  •  ${q.rewardItemQty}× ${_itemLabel(q.rewardItemKey)}' : ''}',
+                                              '${NumberFormatter.compact(q.rewardCash)} كاش${q.rewardItemQty > 0 ? '  •  ${q.rewardItemQty}× ${_itemLabel(q.rewardItemKey)}' : ''}',
                                               style: const TextStyle(
                                                 color: Color(0xFFD0DFF5),
                                                 fontSize: 10.5,

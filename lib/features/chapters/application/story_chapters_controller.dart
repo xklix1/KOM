@@ -272,7 +272,7 @@ class StoryChaptersController extends Notifier<StoryChaptersState> {
     if (client == null) return 'غير متصل بالسيرفر حالياً.';
     state = state.copyWith(isSubmitting: true);
     try {
-      final dynamic res = await client.rpc<dynamic>(
+      await client.rpc<dynamic>(
         'claim_chapter_mission',
         params: <String, dynamic>{
           'p_chapter_no': state.currentChapter,
@@ -282,10 +282,8 @@ class StoryChaptersController extends Notifier<StoryChaptersState> {
       await refresh();
       unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
       unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
-      final int gold =
-          res is Map ? ((res['bullion_awarded'] as num?)?.toInt() ?? 0) : 0;
       state = state.copyWith(isSubmitting: false);
-      return '✅ تم استلام مكافأة المهمة! (+$gold ذهب وهدايا)';
+      return '✅ تم استلام مكافأة المهمة بنجاح! (موارد ومسرّعات وهدايا)';
     } catch (e) {
       state = state.copyWith(isSubmitting: false);
       if (e is PostgrestException) return e.message;
@@ -299,21 +297,19 @@ class StoryChaptersController extends Notifier<StoryChaptersState> {
     final int chNo = state.currentChapter;
     state = state.copyWith(isSubmitting: true);
     try {
-      final dynamic res = await client.rpc<dynamic>(
+      await client.rpc<dynamic>(
         'claim_chapter_completion',
         params: <String, dynamic>{'p_chapter_no': chNo},
       );
       await refresh();
       unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
       unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
-      final int gold =
-          res is Map ? ((res['bullion_awarded'] as num?)?.toInt() ?? 0) : 0;
       state = state.copyWith(
         isSubmitting: false,
         isPanelExpanded: false,
         clearSwordGuide: true,
       );
-      return '👑 مبروك إكمال الفصل $chNo! تم استلام الجائزة الكبرى (+$gold ذهب وهدايا)!';
+      return '👑 مبروك إكمال الفصل $chNo! تم استلام الجائزة الكبرى (مفاتيح تجنيد وشظايا وموارد)!';
     } catch (e) {
       state = state.copyWith(isSubmitting: false);
       if (e is PostgrestException) return e.message;
