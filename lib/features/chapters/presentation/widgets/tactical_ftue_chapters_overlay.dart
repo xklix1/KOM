@@ -23,15 +23,41 @@ class TacticalFtueChaptersOverlay extends ConsumerStatefulWidget {
   static const String panelTemplateAsset = 'assets/images/ui/chapters_panel_template.jpg';
   static const String chestIconAsset = 'assets/images/ui/quest_chest_icon.png';
 
+  /// Maps a chapter mission's swordTarget / navAction to a live canvas building key
+  /// when the target is a city building (so MetropolisCityCanvas pins the sword to it).
+  static String? buildingKeyForTarget(String? target, String? navAction) {
+    if (navAction != null) {
+      switch (navAction) {
+        case 'upgrade_hq':
+          return 'parent_hq';
+        case 'train_infantry':
+          return 'infantry_barracks';
+        case 'train_snipers':
+          return 'snipers_barracks';
+        case 'train_war_machines':
+          return 'war_machines_barracks';
+        case 'train_cargo':
+          return 'cargo_barracks';
+        case 'open_research':
+          return 'research_center';
+        case 'open_hospital':
+          return 'hospital';
+      }
+    }
+    return switch (target) {
+      'hq_center' => 'parent_hq',
+      'barracks' => 'infantry_barracks',
+      _ => null,
+    };
+  }
+
   @override
   ConsumerState<TacticalFtueChaptersOverlay> createState() =>
       _TacticalFtueChaptersOverlayState();
 }
 
 class _TacticalFtueChaptersOverlayState
-    extends ConsumerState<TacticalFtueChaptersOverlay>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseCtrl;
+    extends ConsumerState<TacticalFtueChaptersOverlay> {
   int _welcomeStep = 0;
 
   static const List<({String title, String body, String cta})> _welcomeSlides =
@@ -52,21 +78,6 @@ class _TacticalFtueChaptersOverlayState
       cta: 'ابدأ الآن',
     ),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    super.dispose();
-  }
 
   String _itemLabel(String key) {
     return switch (key) {
@@ -109,176 +120,143 @@ class _TacticalFtueChaptersOverlayState
     }
 
     final bool showWelcome = st.isMandatoryChapter && !st.ftueWelcomeSeen;
+    final ChapterMissionItem? nextMission = st.nextPendingMission;
+    final String? canvasBuildingKey = TacticalFtueChaptersOverlay.buildingKeyForTarget(
+      showWelcome ? 'hq_center' : st.activeSwordTarget,
+      showWelcome ? 'upgrade_hq' : nextMission?.navAction,
+    );
+    // Only render screen-space HUD sword when target is a HUD button (buildings are world-space locked in MetropolisCityCanvas!).
+    final bool showHudSword = !showWelcome &&
+        st.showSwordGuide &&
+        st.activeSwordTarget != null &&
+        canvasBuildingKey == null;
 
     return Stack(
       children: <Widget>[
-        // 1. Floating Top Chapter Tracker Pill (Option 2: right below Power Crest)
+        // 1. Right-Edge Collapsible Chapters Drawer Tab (never covers Power crest!)
         Positioned(
-          top: 108,
-          left: 56,
-          right: 56,
-          child: Center(
-            child: InkWell(
-              key: const Key('story_chapter_tracker_pill'),
-              onTap: () {
-                ref.read(storyChaptersProvider.notifier).togglePanelExpanded();
-              },
-              borderRadius: BorderRadius.circular(99),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: <Color>[Color(0xF0152A4A), Color(0xF00B1526)],
-                  ),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(
+          top: 162,
+          right: 0,
+          child: InkWell(
+            key: const Key('story_chapter_tracker_pill'),
+            onTap: () {
+              ref.read(storyChaptersProvider.notifier).togglePanelExpanded();
+            },
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(14),
+            ),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: <Color>[Color(0xF2152A4A), Color(0xF20B1526)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(14),
+                ),
+                border: Border(
+                  top: BorderSide(
                     color: st.claimableCount > 0
                         ? const Color(0xFF4ADE80)
                         : AppColors.goldBright,
                     width: 1.5,
                   ),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: (st.claimableCount > 0
-                              ? const Color(0xFF22C55E)
-                              : const Color(0xFF56CFE1))
-                          .withValues(alpha: 0.35),
-                      blurRadius: 10,
-                    ),
-                  ],
+                  bottom: BorderSide(
+                    color: st.claimableCount > 0
+                        ? const Color(0xFF4ADE80)
+                        : AppColors.goldBright,
+                    width: 1.5,
+                  ),
+                  left: BorderSide(
+                    color: st.claimableCount > 0
+                        ? const Color(0xFF4ADE80)
+                        : AppColors.goldBright,
+                    width: 1.5,
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: Image.asset(
-                        TacticalFtueChaptersOverlay.chestIconAsset,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          LucideIcons.compass,
-                          size: 15,
-                          color: AppColors.goldBright,
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: (st.claimableCount > 0
+                            ? const Color(0xFF22C55E)
+                            : const Color(0xFF56CFE1))
+                        .withValues(alpha: 0.35),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    st.isPanelExpanded
+                        ? LucideIcons.chevronRight
+                        : LucideIcons.chevronLeft,
+                    size: 16,
+                    color: const Color(0xFF56CFE1),
+                  ),
+                  const SizedBox(width: 4),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Image.asset(
+                          TacticalFtueChaptersOverlay.chestIconAsset,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Icon(
+                            LucideIcons.compass,
+                            size: 18,
+                            color: AppColors.goldBright,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '${st.chapterTitleAr} • ${st.claimedMissionsCount}/${st.totalMissionsCount}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      const SizedBox(height: 2),
+                      Text(
+                        'الفصل ${st.currentChapter}',
                         style: const TextStyle(
                           color: Color(0xFFFFF4D2),
-                          fontSize: 11.5,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w900,
-                          shadows: <Shadow>[
-                            Shadow(color: Colors.black, blurRadius: 4),
-                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 5),
-                    Icon(
-                      st.isPanelExpanded
-                          ? LucideIcons.chevronUp
-                          : LucideIcons.chevronDown,
-                      size: 14,
-                      color: const Color(0xFF56CFE1),
-                    ),
-                  ],
-                ),
+                      Text(
+                        '${st.claimedMissionsCount}/${st.totalMissionsCount}',
+                        style: TextStyle(
+                          color: st.claimableCount > 0
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFF8BE9FD),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
         ),
 
-        // 2. Active Cyan-Gold Reticle + Glowing Golden Tactical Sword Pointer
-        if ((st.showSwordGuide && st.activeSwordTarget != null) || showWelcome)
+        // 2. HUD-Space Cyan-Gold Reticle + Glowing Golden Tactical Sword Pointer (for dock/avatar targets)
+        if (showHudSword)
           IgnorePointer(
             child: Align(
-              alignment: _alignmentForSwordTarget(
-                showWelcome ? 'hq_center' : st.activeSwordTarget!,
-              ),
-              child: AnimatedBuilder(
-                animation: _pulseCtrl,
-                builder: (BuildContext _, Widget? _) {
-                  final double t = _pulseCtrl.value;
-                  return SizedBox(
-                    width: 132,
-                    height: 132,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: <Widget>[
-                        Container(
-                          width: 76 + (t * 24),
-                          height: 76 + (t * 24),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFF56CFE1)
-                                  .withValues(alpha: 0.9 - (t * 0.45)),
-                              width: 2.6,
-                            ),
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                color: const Color(0xFF56CFE1)
-                                    .withValues(alpha: 0.45),
-                                blurRadius: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 56 + (t * 10),
-                          height: 56 + (t * 10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.goldBright
-                                  .withValues(alpha: 0.75 - (t * 0.35)),
-                              width: 1.6,
-                            ),
-                          ),
-                        ),
-                        Transform.translate(
-                          offset: Offset(22 - (t * 11), -24 + (t * 11)),
-                          child: SizedBox(
-                            width: 82,
-                            height: 82,
-                            child: Image.asset(
-                              TacticalFtueChaptersOverlay.swordAsset,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => const Icon(
-                                LucideIcons.sword,
-                                color: AppColors.goldBright,
-                                size: 48,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+              alignment: _alignmentForSwordTarget(st.activeSwordTarget!),
+              child: const TacticalSwordPointerWidget(),
             ),
           ),
 
-        // 3. AAA Painted Chapter Missions Panel (مهام الفصل X)
+        // 3. Slide-Out Right-Side AAA Painted Chapter Missions Panel (مهام الفصل X)
         if (st.isPanelExpanded && !showWelcome)
           Positioned(
-            left: 14,
-            right: 14,
+            right: 8,
             top: 148,
             bottom: 124,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: _buildAaaChaptersPanel(context, st),
-              ),
-            ),
+            width: (MediaQuery.sizeOf(context).width - 24).clamp(280.0, 410.0),
+            child: _buildAaaChaptersPanel(context, st),
           ),
 
         // 4. Option 2 Tactical Officer Briefing Box (Welcome OR Sword Guide)
@@ -418,30 +396,27 @@ class _TacticalFtueChaptersOverlayState
                           ],
                         ),
                       ),
-                      if (!st.isMandatoryChapter)
-                        InkWell(
-                          onTap: () {
-                            ref
-                                .read(storyChaptersProvider.notifier)
-                                .setPanelExpanded(false);
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xAA0C172B),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.goldPrimary),
-                            ),
-                            child: const Icon(
-                              LucideIcons.minimize2,
-                              color: AppColors.goldBright,
-                              size: 16,
-                            ),
+                      InkWell(
+                        onTap: () {
+                          ref
+                              .read(storyChaptersProvider.notifier)
+                              .setPanelExpanded(false);
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xAA0C172B),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.goldPrimary),
                           ),
-                        )
-                      else
-                        const SizedBox(width: 28),
+                          child: const Icon(
+                            LucideIcons.chevronRight,
+                            color: AppColors.goldBright,
+                            size: 16,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -799,6 +774,102 @@ class _TacticalFtueChaptersOverlayState
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Reusable animated Cyan-Gold Reticle + Glowing Golden Tactical Sword pointer.
+/// Used both in world-space inside MetropolisCityCanvas (pinned directly onto
+/// target buildings as the user pans/zooms) and in HUD-space for dock/avatar targets.
+class TacticalSwordPointerWidget extends StatefulWidget {
+  const TacticalSwordPointerWidget({super.key});
+
+  @override
+  State<TacticalSwordPointerWidget> createState() =>
+      _TacticalSwordPointerWidgetState();
+}
+
+class _TacticalSwordPointerWidgetState extends State<TacticalSwordPointerWidget>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1050),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (BuildContext _, Widget? _) {
+        final double t = _ctrl.value;
+        return SizedBox(
+          width: 132,
+          height: 132,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              Container(
+                width: 76 + (t * 24),
+                height: 76 + (t * 24),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFF56CFE1)
+                        .withValues(alpha: 0.9 - (t * 0.45)),
+                    width: 2.6,
+                  ),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: const Color(0xFF56CFE1).withValues(alpha: 0.45),
+                      blurRadius: 16,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 56 + (t * 10),
+                height: 56 + (t * 10),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.goldBright
+                        .withValues(alpha: 0.75 - (t * 0.35)),
+                    width: 1.6,
+                  ),
+                ),
+              ),
+              Transform.translate(
+                offset: Offset(22 - (t * 11), -24 + (t * 11)),
+                child: SizedBox(
+                  width: 82,
+                  height: 82,
+                  child: Image.asset(
+                    TacticalFtueChaptersOverlay.swordAsset,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      LucideIcons.sword,
+                      color: AppColors.goldBright,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

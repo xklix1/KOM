@@ -400,6 +400,22 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
     final BagState bagState = ref.watch(bagControllerProvider);
     final DailyQuestsState dailyQuestsState = ref.watch(dailyQuestsProvider);
     final MonetizationState monetizationState = ref.watch(monetizationProvider);
+    final StoryChaptersState storyChaptersState =
+        ref.watch(storyChaptersProvider);
+    final bool showWelcomeSword = storyChaptersState.loaded &&
+        storyChaptersState.isMandatoryChapter &&
+        !storyChaptersState.ftueWelcomeSeen;
+    final String? guidedBuildingKey = (storyChaptersState.loaded &&
+            (showWelcomeSword || storyChaptersState.showSwordGuide))
+        ? TacticalFtueChaptersOverlay.buildingKeyForTarget(
+            showWelcomeSword
+                ? 'hq_center'
+                : storyChaptersState.activeSwordTarget,
+            showWelcomeSword
+                ? 'upgrade_hq'
+                : storyChaptersState.nextPendingMission?.navAction,
+          )
+        : null;
     final Locale locale = ref.watch(localeProvider);
     final bool isArabic = locale.languageCode == 'ar';
     final DateTime serverNowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
@@ -428,6 +444,20 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
             focusIsland: _activeIsland,
             focusNonce: _focusNonce,
             selectedBuildingKey: _selectedBuildingKey,
+            guidedBuildingKey: guidedBuildingKey,
+            guidedBuildingOverlayBuilder: (
+              BuildContext _,
+              Offset screenAnchor,
+              Size _,
+            ) {
+              return Positioned(
+                left: screenAnchor.dx - 66,
+                top: screenAnchor.dy - 66,
+                child: const IgnorePointer(
+                  child: TacticalSwordPointerWidget(),
+                ),
+              );
+            },
             collectibleBuildingKeys: <String>{
               for (final PlayerBuilding b in hqState.buildings)
                 if (!b.isUpgradingAt(serverNowUtc) &&

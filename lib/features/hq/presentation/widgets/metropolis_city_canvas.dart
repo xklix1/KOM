@@ -28,6 +28,8 @@ class MetropolisCityCanvas extends StatefulWidget {
     this.focusNonce = 0,
     this.selectedBuildingKey,
     this.radialOverlayBuilder,
+    this.guidedBuildingKey,
+    this.guidedBuildingOverlayBuilder,
     this.collectibleBuildingKeys = const <String>{},
     this.onCollectBubbleTap,
     super.key,
@@ -44,6 +46,8 @@ class MetropolisCityCanvas extends StatefulWidget {
   final int focusNonce;
   final String? selectedBuildingKey;
   final RadialOverlayBuilder? radialOverlayBuilder;
+  final String? guidedBuildingKey;
+  final RadialOverlayBuilder? guidedBuildingOverlayBuilder;
   final Set<String> collectibleBuildingKeys;
   final ValueChanged<PlayerBuilding>? onCollectBubbleTap;
 
@@ -404,6 +408,28 @@ class _MetropolisCityCanvasState extends State<MetropolisCityCanvas> {
                 ),
               ),
               ),
+              ),
+            if (widget.guidedBuildingKey != null &&
+                widget.guidedBuildingOverlayBuilder != null)
+              AnimatedBuilder(
+                animation: _transformationController,
+                builder: (BuildContext context, Widget? _) {
+                  final BuildingDefinition targetDef =
+                      BuildingCatalog.byKey(widget.guidedBuildingKey!);
+                  final Offset worldAnchor = Offset(
+                    targetDef.mapPosition.dx,
+                    targetDef.mapPosition.dy - 10,
+                  );
+                  final Offset transformed = MatrixUtils.transformPoint(
+                    _transformationController.value,
+                    worldAnchor,
+                  );
+                  return widget.guidedBuildingOverlayBuilder!(
+                    context,
+                    transformed,
+                    viewport,
+                  );
+                },
               ),
             if (widget.selectedBuildingKey != null &&
                 widget.radialOverlayBuilder != null)
