@@ -131,6 +131,7 @@ DECLARE
   v_research_sum int := 0;
   v_power bigint := 0;
   v_cash bigint := 0;
+  v_collected_cash bigint := 0;
   v_avatar_done int := 0;
 BEGIN
   SELECT COALESCE(MAX(CASE WHEN building_key = 'parent_hq' THEN level END), 1),
@@ -187,6 +188,13 @@ BEGIN
     INTO v_power, v_cash, v_avatar_done
     FROM public.player_profiles
    WHERE id = p_user_id;
+
+  SELECT COALESCE(MAX(progress), 0)
+    INTO v_collected_cash
+    FROM public.player_daily_quest_progress
+   WHERE user_id = p_user_id AND quest_key = 'collect_cash';
+
+  v_cash := GREATEST(v_cash, v_collected_cash);
 
   SELECT COALESCE(wall_level, 1)
     INTO v_wall_lv

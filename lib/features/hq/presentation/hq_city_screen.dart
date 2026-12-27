@@ -68,6 +68,25 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
   bool _initialNameDialogOpen = false;
   bool _loginPromoScheduled = false;
   int _coinBurstNonce = 0;
+  DateTime? _lastMissionSyncAt;
+
+  void _syncMissionsDebounced() {
+    final DateTime now = DateTime.now();
+    if (_lastMissionSyncAt != null &&
+        now.difference(_lastMissionSyncAt!).inMilliseconds < 1800) {
+      return;
+    }
+    _lastMissionSyncAt = now;
+    unawaited(ref.read(storyChaptersProvider.notifier).refresh());
+    unawaited(ref.read(dailyQuestsProvider.notifier).refresh());
+  }
+
+  Future<void> _pushAndRefreshMissions(String route) async {
+    await context.push(route);
+    if (!mounted) return;
+    _lastMissionSyncAt = null;
+    _syncMissionsDebounced();
+  }
 
   @override
   void initState() {
@@ -225,22 +244,22 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
           onSelectBuilding: _openBuildingSheet,
         );
       case 'open_heroes':
-        unawaited(context.push('/heroes'));
+        unawaited(_pushAndRefreshMissions('/heroes'));
       case 'open_research':
         openBuildingOrProjects('research_center');
       case 'open_hospital':
         openBuildingOrProjects('hospital');
       case 'open_defense':
-        unawaited(context.push('/wall-defense'));
+        unawaited(_pushAndRefreshMissions('/wall-defense'));
       case 'open_alliance':
-        unawaited(context.push('/alliance'));
+        unawaited(_pushAndRefreshMissions('/alliance'));
       case 'open_profile':
         unawaited(
           ref
               .read(storyChaptersProvider.notifier)
               .markAvatarCustomizedBestEffort(),
         );
-        unawaited(context.push('/profile-gear'));
+        unawaited(_pushAndRefreshMissions('/profile-gear'));
       case 'watch_ad':
         unawaited(_triggerRewardedAdFromHud());
       case 'train_infantry':
@@ -272,7 +291,7 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
           );
       case 'send_ally_supply':
       case 'attack_rebels':
-        unawaited(context.push('/world-map'));
+        unawaited(_pushAndRefreshMissions('/world-map'));
       default:
         ProjectsQuickSheet.show(
           context,
@@ -393,6 +412,27 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Auto-refresh Story Chapters & Daily Quests whenever buildings, units, or resources change!
+    ref.listen<HqState>(hqControllerProvider, (HqState? prev, HqState next) {
+      if (prev == null) return;
+      final int prevLevels = prev.buildings.fold<int>(0, (int s, PlayerBuilding b) => s + b.level);
+      final int nextLevels = next.buildings.fold<int>(0, (int s, PlayerBuilding b) => s + b.level);
+      final int prevUpgrading = prev.buildings.where((PlayerBuilding b) => b.upgradeEndsAt != null).length;
+      final int nextUpgrading = next.buildings.where((PlayerBuilding b) => b.upgradeEndsAt != null).length;
+      if (prevLevels != nextLevels ||
+          prevUpgrading != nextUpgrading ||
+          prev.profile?.cash != next.profile?.cash) {
+        _syncMissionsDebounced();
+      }
+    });
+    ref.listen<CombatState>(combatControllerProvider, (CombatState? prev, CombatState next) {
+      if (prev == null) return;
+      if (prev.totalReadyUnits != next.totalReadyUnits ||
+          prev.totalTrainingUnits != next.totalTrainingUnits) {
+        _syncMissionsDebounced();
+      }
+    });
+
     final BootState bootState = ref.watch(bootControllerProvider);
     final HqState hqState = ref.watch(hqControllerProvider);
     final CombatState combatState = ref.watch(combatControllerProvider);
@@ -570,11 +610,11 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                             .read(storyChaptersProvider.notifier)
                             .markAvatarCustomizedBestEffort(),
                       );
-                      unawaited(context.push('/profile-gear'));
+                      unawaited(_pushAndRefreshMissions('/profile-gear'));
                     },
-                    onVipTap: () => context.push('/vip'),
-                    onHeroesTap: () => context.push('/heroes'),
-                    onBagTap: () => context.push('/bag'),
+                    onVipTap: () => unawaited(_pushAndRefreshMissions('/vip')),
+                    onHeroesTap: () => unawaited(_pushAndRefreshMissions('/heroes')),
+                    onBagTap: () => unawaited(_pushAndRefreshMissions('/bag')),
                     onBuildTimerTap: () {
                       if (activeUpgrade != null) {
                         _openBuildingSheet(activeUpgrade);
@@ -595,9 +635,9 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     onBankTap: () => context.push('/bank'),
                     latestChatPreview: latestChatPreview,
                     onChatTap: () => context.push('/chat'),
-                    onWorldMapTap: () => context.push('/world-map'),
-                    onCombatTap: () => context.push('/combat'),
-                    onDefenseTap: () => context.push('/wall-defense'),
+                    onWorldMapTap: () => unawaited(_pushAndRefreshMissions('/world-map')),
+                    onCombatTap: () => unawaited(_pushAndRefreshMissions('/combat')),
+                    onDefenseTap: () => unawaited(_pushAndRefreshMissions('/wall-defense')),
                     onDailyQuestsTap: () => DailyQuestsSheet.show(
                       context,
                       isArabic: isArabic,

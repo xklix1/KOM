@@ -214,15 +214,18 @@ class StoryChaptersController extends Notifier<StoryChaptersState> {
   }
 
   void togglePanelExpanded() {
-    if (state.isMandatoryChapter && !state.isPanelExpanded) {
-      state = state.copyWith(isPanelExpanded: true);
-      return;
+    final bool nextExpanded = !state.isPanelExpanded;
+    state = state.copyWith(isPanelExpanded: nextExpanded);
+    if (nextExpanded) {
+      unawaited(refresh());
     }
-    state = state.copyWith(isPanelExpanded: !state.isPanelExpanded);
   }
 
   void setPanelExpanded(bool expanded) {
     state = state.copyWith(isPanelExpanded: expanded);
+    if (expanded) {
+      unawaited(refresh());
+    }
   }
 
   void startSwordGuideForMission(ChapterMissionItem mission) {
