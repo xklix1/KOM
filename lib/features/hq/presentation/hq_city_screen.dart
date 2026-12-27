@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kom/core/ads/rewarded_ad_service.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/constants/app_constants.dart';
 import 'package:kom/core/theme/app_theme.dart';
@@ -40,6 +41,10 @@ import 'package:kom/features/hq/presentation/widgets/city_hud_overlay.dart';
 import 'package:kom/features/hq/presentation/widgets/metropolis_city_canvas.dart';
 import 'package:kom/features/hq/presentation/widgets/projects_quick_sheet.dart';
 import 'package:kom/features/hq/presentation/widgets/resource_vault_exchange_sheet.dart';
+import 'package:kom/features/chapters/application/story_chapters_controller.dart';
+import 'package:kom/features/chapters/presentation/widgets/tactical_ftue_chapters_overlay.dart';
+import 'package:kom/features/quests/application/daily_quests_controller.dart';
+import 'package:kom/features/quests/presentation/daily_quests_sheet.dart';
 import 'package:kom/features/store/presentation/widgets/monetization_promos.dart';
 import 'package:kom/features/vip/application/vip_controller.dart';
 import 'package:kom/features/vip/domain/vip_models.dart';
@@ -100,6 +105,9 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
         ref
             .read(bankControllerProvider.notifier)
             .registerCurrentDeviceBestEffort();
+        unawaited(ref.read(dailyQuestsProvider.notifier).refresh());
+        unawaited(ref.read(monetizationProvider.notifier).refresh());
+        unawaited(ref.read(storyChaptersProvider.notifier).refresh());
       }
     });
 
@@ -192,6 +200,95 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
           ),
         ),
       );
+  }
+
+  void _handleDailyQuestNav(String navAction, bool isArabic) {
+    final HqState hqState = ref.read(hqControllerProvider);
+    void openBuildingOrProjects(String buildingKey) {
+      final PlayerBuilding? b = hqState.buildingByKey(buildingKey);
+      if (b != null) {
+        _openBuildingSheet(b);
+      } else {
+        ProjectsQuickSheet.show(
+          context,
+          onSelectBuilding: _openBuildingSheet,
+        );
+      }
+    }
+
+    switch (navAction) {
+      case 'upgrade_hq':
+        openBuildingOrProjects('parent_hq');
+      case 'upgrade_building':
+        ProjectsQuickSheet.show(
+          context,
+          onSelectBuilding: _openBuildingSheet,
+        );
+      case 'open_heroes':
+        unawaited(context.push('/heroes'));
+      case 'open_research':
+        openBuildingOrProjects('research_center');
+      case 'open_hospital':
+        openBuildingOrProjects('hospital');
+      case 'open_defense':
+        unawaited(context.push('/wall-defense'));
+      case 'open_alliance':
+        unawaited(context.push('/alliance'));
+      case 'open_profile':
+        unawaited(
+          ref
+              .read(storyChaptersProvider.notifier)
+              .markAvatarCustomizedBestEffort(),
+        );
+        unawaited(context.push('/profile-gear'));
+      case 'watch_ad':
+        unawaited(_triggerRewardedAdFromHud());
+      case 'train_infantry':
+        openBuildingOrProjects('infantry_barracks');
+      case 'train_snipers':
+        openBuildingOrProjects('snipers_barracks');
+      case 'train_war_machines':
+        openBuildingOrProjects('war_machines_barracks');
+      case 'train_cargo':
+        openBuildingOrProjects('cargo_barracks');
+      case 'collect_resources':
+        unawaited(
+          ref.read(hqControllerProvider.notifier).collectAllBuildingsIncome(),
+        );
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                isArabic
+                    ? 'تم تحصيل موارد المدينة! يمكنك أيضاً الجمع من خريطة العالم.'
+                    : 'Collected city income! You can also gather on the World Map.',
+              ),
+              action: SnackBarAction(
+                label: isArabic ? 'الخريطة' : 'Map',
+                onPressed: () => context.push('/world-map'),
+              ),
+            ),
+          );
+      case 'send_ally_supply':
+      case 'attack_rebels':
+        unawaited(context.push('/world-map'));
+      default:
+        ProjectsQuickSheet.show(
+          context,
+          onSelectBuilding: _openBuildingSheet,
+        );
+    }
+  }
+
+  Future<void> _triggerRewardedAdFromHud() async {
+    final String msg = await ref
+        .read(monetizationProvider.notifier)
+        .watchRewardedAdAndClaim(context);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
   void _openObjectivesSheet(bool isArabic) {
@@ -296,6 +393,8 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
     final CombatState combatState = ref.watch(combatControllerProvider);
     final VipState vipState = ref.watch(vipControllerProvider);
     final BagState bagState = ref.watch(bagControllerProvider);
+    final DailyQuestsState dailyQuestsState = ref.watch(dailyQuestsProvider);
+    final MonetizationState monetizationState = ref.watch(monetizationProvider);
     final Locale locale = ref.watch(localeProvider);
     final bool isArabic = locale.languageCode == 'ar';
     final DateTime serverNowUtc = ref.read(serverTimeProvider.notifier).nowUtc;
@@ -430,7 +529,14 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                                   .collectAllBuildingsIncome(),
                             );
                           },
-                    onProfileTap: () => context.push('/profile-gear'),
+                    onProfileTap: () {
+                      unawaited(
+                        ref
+                            .read(storyChaptersProvider.notifier)
+                            .markAvatarCustomizedBestEffort(),
+                      );
+                      unawaited(context.push('/profile-gear'));
+                    },
                     onVipTap: () => context.push('/vip'),
                     onHeroesTap: () => context.push('/heroes'),
                     onBagTap: () => context.push('/bag'),
@@ -457,6 +563,18 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                     onWorldMapTap: () => context.push('/world-map'),
                     onCombatTap: () => context.push('/combat'),
                     onDefenseTap: () => context.push('/wall-defense'),
+                    onDailyQuestsTap: () => DailyQuestsSheet.show(
+                      context,
+                      isArabic: isArabic,
+                      onNavigateAction: (String action) =>
+                          _handleDailyQuestNav(action, isArabic),
+                    ),
+                    dailyQuestsBadgeCount: dailyQuestsState.claimableCount,
+                    onWatchAdTap: monetizationState.status.adsEnabled
+                        ? () => unawaited(_triggerRewardedAdFromHud())
+                        : null,
+                    rewardedAdsBadgeCount:
+                        monetizationState.status.adsRemaining,
                     onAllianceTap: () => context.push('/alliance'),
                     onObjectivesTap: () => _openObjectivesSheet(isArabic),
                     onReportsTap: () => context.push('/mail'),
@@ -482,6 +600,11 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
                 ),
               ],
             ),
+          ),
+          TacticalFtueChaptersOverlay(
+            isArabic: isArabic,
+            onNavigateMissionAction: (String action) =>
+                _handleDailyQuestNav(action, isArabic),
           ),
           if (_coinBurstNonce > 0)
             Positioned.fill(

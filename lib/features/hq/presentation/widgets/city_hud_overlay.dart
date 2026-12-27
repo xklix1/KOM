@@ -40,6 +40,10 @@ class CityHudOverlay extends StatelessWidget {
     this.showDailyVipBadge = false,
     this.onCombatTap,
     this.onDefenseTap,
+    this.onDailyQuestsTap,
+    this.dailyQuestsBadgeCount = 0,
+    this.onWatchAdTap,
+    this.rewardedAdsBadgeCount = 0,
     this.onAllianceTap,
     this.onObjectivesTap,
     this.onReportsTap,
@@ -97,6 +101,10 @@ class CityHudOverlay extends StatelessWidget {
   final ValueChanged<String> onFutureFeatureTap;
   final VoidCallback? onCombatTap;
   final VoidCallback? onDefenseTap;
+  final VoidCallback? onDailyQuestsTap;
+  final int dailyQuestsBadgeCount;
+  final VoidCallback? onWatchAdTap;
+  final int rewardedAdsBadgeCount;
   final VoidCallback? onAllianceTap;
   final VoidCallback? onObjectivesTap;
   final VoidCallback? onReferralsTap;
@@ -200,6 +208,32 @@ class CityHudOverlay extends StatelessWidget {
                       : 'Wall, Traps & Defense',
                   accentColor: const Color(0xFF56CFE1),
                   onTap: onDefenseTap!,
+                ),
+              ],
+              if (onDailyQuestsTap != null) ...<Widget>[
+                const SizedBox(height: 6),
+                _OrnateSideMedallion(
+                  key: const Key('hud_daily_quests_orb'),
+                  icon: LucideIcons.scrollText,
+                  label: isArabic ? 'المهام' : 'Quests',
+                  tooltip: isArabic ? 'المهام اليومية' : 'Daily Quests',
+                  accentColor: AppColors.goldBright,
+                  badgeCount: dailyQuestsBadgeCount,
+                  onTap: onDailyQuestsTap!,
+                ),
+              ],
+              if (onWatchAdTap != null) ...<Widget>[
+                const SizedBox(height: 6),
+                _OrnateSideMedallion(
+                  key: const Key('hud_watch_ad_orb'),
+                  icon: LucideIcons.clapperboard,
+                  label: isArabic ? 'هدايا' : 'Free Gold',
+                  tooltip: isArabic
+                      ? 'شاهد إعلان واحصل على ذهب وهدايا'
+                      : 'Watch Ad for Free Gold',
+                  accentColor: const Color(0xFF4ADE80),
+                  badgeCount: rewardedAdsBadgeCount,
+                  onTap: onWatchAdTap!,
                 ),
               ],
               const SizedBox(height: 6),

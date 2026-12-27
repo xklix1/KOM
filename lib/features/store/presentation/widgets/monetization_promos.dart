@@ -101,65 +101,65 @@ class _LoginPromoPopupDialogState extends State<LoginPromoPopupDialog> {
       List<Color> colors,
     })>[
       (
-        badge: isAr ? 'هدية الشحن الأول 🎁' : 'FIRST TOP-UP 🎁',
-        title: isAr ? 'مكافأة الشحن الأول (مستويين!)' : 'First Recharge Bonus (2 Tiers!)',
+        badge: isAr ? 'الشحن التراكمي 🎁' : 'CUMULATIVE TOP-UP 🎁',
+        title: isAr ? 'مكافآت الشحن التراكمي (7 مستويات!)' : 'Cumulative Top-Up (7 Tiers!)',
         subtitle: isAr
-            ? 'اشحن أي مبلغ ولو 1\$ واحصل فوراً على هدية أسطورية مجانية!'
-            : 'Top up as little as \$1 and claim an epic starter bonus!',
-        priceTag: isAr ? 'تفتح من 1\$ فقط!' : 'Unlocks at \$1!',
+            ? 'اشحن من 1\$ حتى 100\$ واحصل على هدايا أسطورية مجانية في كل مستوى!'
+            : 'Top up from \$1 to \$100 and unlock massive bonus rewards at every tier!',
+        priceTag: isAr ? 'تبدأ من 1\$ فقط!' : 'Starts at \$1!',
         image: GameAssets.heroInfantryTariq,
         perks: isAr
             ? <String>[
-                'المستوى 1 (\$1+): 15 شظية بطل + 3 مفاتيح تجنيد + 300 ذهب + درع 24س',
-                'المستوى 2 (\$10+): 40 شظية + 10 مفاتيح + 5 كتب مهارة + 1,000 ذهب',
+                'المستويات 1\$ و 5\$ و 10\$: حتى 2,100 ذهب + 80 شظية بطل + 19 مفتاح تجنيد',
+                'المستويات 15\$ ← 100\$: حتى 25,000+ ذهب + مئات الشظايا وكتب المهارة',
               ]
             : <String>[
-                'Tier 1 (\$1+): 15 Shards + 3 Recruit Keys + 300 Gold + 24h Shield',
-                'Tier 2 (\$10+): 40 Shards + 10 Keys + 5 Skill Books + 1,000 Gold',
+                'Tiers \$1, \$5 & \$10: up to 2,100 Gold + 80 Shards + 19 Recruit Keys',
+                'Tiers \$15 to \$100: 25,000+ Gold + hundreds of Shards & Skill Books',
               ],
-        colors: const <Color>[Color(0xFF4A250C), Color(0xFF151924)],
+        colors: const <Color>[Color(0xFF1F3358), Color(0xFF0D1524)],
       ),
       (
-        badge: isAr ? 'قيمة 800% 🔥' : '800% VALUE 🔥',
-        title: isAr ? 'حزمة البداية الذهبية' : 'Golden Starter Pack',
+        badge: isAr ? 'قيمة 1200% 🔥' : '1200% VALUE 🔥',
+        title: isAr ? 'حزمة البداية الذهبية (مضاعفة 3×)' : 'Golden Starter Pack (3x Boosted)',
         subtitle: isAr
-            ? 'أفضل قيمة مقابل سعر في اللعبة — متاحة مرة واحدة لكل قائد!'
-            : 'Best value starter bundle — one-time commander offer!',
+            ? 'أقوى حزمة بـ 1\$ في اللعبة — متاحة مرة واحدة لكل قائد!'
+            : 'Best \$1 value bundle in the game — one-time commander offer!',
         priceTag: '\$1.00',
         image: 'assets/images/bag/hero_recruit_ticket.png',
         perks: isAr
             ? <String>[
-                '150 سبائك ذهب + 100 نقطة VIP',
-                '5× شظايا أبطال + 2× مفتاح تجنيد بطل',
-                '200K كاش + 200K غذاء + 4× مسرّع 15 دقيقة',
+                '500 سبائك ذهب + 300 نقطة VIP + درع سلام 24 ساعة',
+                '15× شظايا أبطال + 5× مفتاح تجنيد + 2× كتاب مهارة',
+                '1M كاش + 1M غذاء + 5× مسرّع 60 دقيقة',
               ]
             : <String>[
-                '150 Bullion + 100 VIP Points',
-                '5x Hero Shards + 2x Hero Recruit Keys',
-                '200K Cash & Food + 4x 15m Speedups',
+                '500 Bullion + 300 VIP Points + 24h Peace Shield',
+                '15x Hero Shards + 5x Recruit Keys + 2x Skill Books',
+                '1M Cash & Food + 5x 60m Speedups',
               ],
-        colors: const <Color>[Color(0xFF3B2C0A), Color(0xFF131822)],
+        colors: const <Color>[Color(0xFF3E2D0B), Color(0xFF0D1524)],
       ),
       (
-        badge: isAr ? 'عرض يومي + ذهب مجاني 🎬' : 'DAILY + FREE GOLD 🎬',
-        title: isAr ? 'حزمة الأبطال اليومية + إعلانات الذهب' : 'Daily Heroes + Free Gold Ads',
+        badge: isAr ? 'أبطال ×3 ⚡' : 'HEROES 3X ⚡',
+        title: isAr ? 'حزمة الأبطال اليومية + التطوير السريع' : 'Daily Heroes & Rapid Dev',
         subtitle: isAr
-            ? 'طوّر أبطالك بـ 2\$ فقط أو اربح 150 ذهب يومياً مجاناً من الإعلانات!'
-            : 'Power up heroes for \$2 or earn 150 free Bullion daily via ads!',
+            ? 'طوّر أبطالك بـ 2\$ فقط أو ضاعف سرعة البناء بـ 1\$ يومياً!'
+            : 'Supercharge heroes for \$2 or boost city growth for \$1 daily!',
         priceTag: '\$2.00',
         image: 'assets/images/bag/hero_skill_book.png',
         perks: isAr
             ? <String>[
-                'حزمة الأبطال (\$2): 250 ذهب + 8 شظايا + 3 مفاتيح + 2 كتاب مهارة',
-                'حزمة البناء السريع (\$1): 4× مسرّع بناء 60د + 4× مسرّع أبحاث 60د',
-                'شاهد إعلان مجاني (5× يومياً): +30 ذهب + مسرّع 15د + 50K كاش',
+                'حزمة الأبطال (\$2): 750 ذهب + 20 شظية + 8 مفاتيح + 5 كتب مهارة + 1M موارد',
+                'حزمة البناء السريع (\$1): 350 ذهب + 16× مسرّع 60د + 2.4M موارد شاملة',
+                'ولا تنسَ المهام اليومية وزر «هدايا» أسفل الدفاع للذهب المجاني!',
               ]
             : <String>[
-                'Daily Heroes (\$2): 250 Gold + 8 Shards + 3 Keys + 2 Skill Books',
-                'Rapid Dev (\$1): 4x 60m Build + 4x 60m Research Speedups',
-                'Free Rewarded Ads (5x/day): +30 Gold + 15m Speedup + 50K Cash',
+                'Daily Heroes (\$2): 750 Gold + 20 Shards + 8 Keys + 5 Skill Books',
+                'Rapid Dev (\$1): 350 Gold + 16x 60m Speedups + 2.4M Resources',
+                'Plus Daily Quests & Free Gold Ads right under Defense on your city screen!',
               ],
-        colors: const <Color>[Color(0xFF1A2A48), Color(0xFF111722)],
+        colors: const <Color>[Color(0xFF162A4D), Color(0xFF0B1322)],
       ),
     ];
 
@@ -397,6 +397,366 @@ class _LoginPromoPopupDialogState extends State<LoginPromoPopupDialog> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ============================================================================
+// 4. 7-Tier Progressive Cumulative Top-Up Tab View ($1 -> $100)
+// ============================================================================
+
+class CumulativeTopupTabView extends ConsumerStatefulWidget {
+  const CumulativeTopupTabView({
+    required this.onOpenTopup,
+    super.key,
+  });
+
+  final VoidCallback onOpenTopup;
+
+  @override
+  ConsumerState<CumulativeTopupTabView> createState() =>
+      _CumulativeTopupTabViewState();
+}
+
+class _CumulativeTopupTabViewState
+    extends ConsumerState<CumulativeTopupTabView> {
+  static const List<({int usd, String title, String rewards, String badge})>
+      _tiers = <({int usd, String title, String rewards, String badge})>[
+    (
+      usd: 1,
+      title: 'الشحن الأول (\$1)',
+      badge: 'بداية ذهبية',
+      rewards: '300 ذهب • 15 شظية بطل • 3 مفاتيح تجنيد • درع 24س • 4× مسرّع 60د • 300K كاش وغذاء',
+    ),
+    (
+      usd: 5,
+      title: 'القائد الصاعد (\$5)',
+      badge: 'قوة مضاعفة',
+      rewards: '600 ذهب • 25 شظية بطل • 6 مفاتيح تجنيد • 3 كتب مهارة • 6× مسرّع 60د • 600K كاش وغذاء',
+    ),
+    (
+      usd: 10,
+      title: 'درع الإمبراطورية (\$10)',
+      badge: 'نخبة القادة',
+      rewards: '1,200 ذهب • 40 شظية • 10 مفاتيح • 5 كتب مهارة • بف هجوم ودفاع 24س • 5× مسرّع 3س • 1M موارد',
+    ),
+    (
+      usd: 15,
+      title: 'الجنرال الذهبي (\$15)',
+      badge: 'موارد ضخمة',
+      rewards: '1,800 ذهب • 55 شظية • 14 مفتاح • 8 كتب مهارة • 8× مسرّع 3س • 2M كاش وغذاء • 1M حديد وبترول',
+    ),
+    (
+      usd: 20,
+      title: 'فاتح الممالك (\$20)',
+      badge: 'حرب شاملة',
+      rewards: '2,500 ذهب • 75 شظية • 18 مفتاح • 12 كتاب مهارة • 2× درع 24س • 10× مسرّع 3س • 3M موارد',
+    ),
+    (
+      usd: 50,
+      title: 'سلطان الحرب (\$50)',
+      badge: 'رتبة ملكية',
+      rewards: '6,000 ذهب • 150 شظية • 35 مفتاح • 25 كتاب مهارة • 15× مسرّع 8س • 8M كاش وغذاء • 4M حديد وبترول',
+    ),
+    (
+      usd: 100,
+      title: 'إمبراطور العرب الأعظم (\$100)',
+      badge: 'أسطوري 👑',
+      rewards: '15,000 ذهب • 300 شظية • 70 مفتاح • 50 كتاب مهارة • 30× مسرّع 8س • 20M كاش وغذاء • 10M حديد وبترول',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(ref.read(monetizationProvider.notifier).refresh());
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MonetizationState st = ref.watch(monetizationProvider);
+    final MonetizationStatus s = st.status;
+    final double spent = s.totalSpentUsd;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      children: <Widget>[
+        // Header Summary Card
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: <Color>[Color(0xFF1D2F52), Color(0xFF0E1728)],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.goldBright, width: 1.4),
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2B2210),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.goldBright),
+                ),
+                child: const Icon(
+                  LucideIcons.crown,
+                  color: AppColors.goldBright,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'الشحن التراكمي التدريجي',
+                      style: TextStyle(
+                        color: AppColors.goldBright,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'إجمالي شحنك المعتمد: \$${spent.toStringAsFixed(2)}  •  كل دولار يقرّبك للهدية التالية!',
+                      style: const TextStyle(
+                        color: Color(0xFFD2DEF2),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: widget.onOpenTopup,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.goldPrimary,
+                  foregroundColor: const Color(0xFF140E05),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+                child: const Text(
+                  'شحن الآن',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 7 Progressive Tiers
+        for (final ({int usd, String title, String rewards, String badge}) tier
+            in _tiers)
+          Builder(
+            builder: (BuildContext context) {
+              final bool claimed = s.claimedCumulativeTiers.contains(tier.usd);
+              final bool unlocked = spent >= tier.usd;
+              final double ratio = (spent / tier.usd).clamp(0.0, 1.0);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: claimed
+                        ? const <Color>[Color(0xFF0E1522), Color(0xFF0A0F1A)]
+                        : unlocked
+                            ? const <Color>[Color(0xFF163526), Color(0xFF0E1B1A)]
+                            : const <Color>[Color(0xFF142038), Color(0xFF0C1424)],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: claimed
+                        ? const Color(0xFF28354B)
+                        : unlocked
+                            ? const Color(0xFF22C55E)
+                            : const Color(0xFF7B5D2E),
+                    width: unlocked && !claimed ? 1.6 : 1.1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: <Color>[Color(0xFFEBC35D), Color(0xFFA6761E)],
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '\$${tier.usd}',
+                            style: const TextStyle(
+                              color: Color(0xFF140E04),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            tier.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B1220),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: AppColors.goldPrimary.withValues(alpha: 0.6),
+                            ),
+                          ),
+                          child: Text(
+                            tier.badge,
+                            style: const TextStyle(
+                              color: AppColors.goldBright,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      tier.rewards,
+                      style: const TextStyle(
+                        color: Color(0xFFCFDDF5),
+                        fontSize: 11.5,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: ratio,
+                                  minHeight: 6,
+                                  backgroundColor: const Color(0xFF090F1A),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    unlocked
+                                        ? const Color(0xFF22C55E)
+                                        : AppColors.goldBright,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '\$${spent.toStringAsFixed(2)} / \$${tier.usd}',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        if (claimed)
+                          const Row(
+                            children: <Widget>[
+                              Icon(LucideIcons.check, color: Color(0xFF22C55E), size: 16),
+                              SizedBox(width: 4),
+                              Text(
+                                'تم الاستلام',
+                                style: TextStyle(
+                                  color: Color(0xFF4ADE80),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          )
+                        else if (unlocked)
+                          ElevatedButton(
+                            onPressed: st.isSubmitting
+                                ? null
+                                : () async {
+                                    final String msg = await ref
+                                        .read(monetizationProvider.notifier)
+                                        .claimCumulativeTier(tier.usd);
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(SnackBar(content: Text(msg)));
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF16A34A),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                            ),
+                            child: const Text(
+                              'استلام الهدية',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                              ),
+                            ),
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: widget.onOpenTopup,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.goldBright,
+                              side: const BorderSide(color: AppColors.goldPrimary),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                            ),
+                            child: Text(
+                              'متبقّي \$${(tier.usd - spent).clamp(0, tier.usd).toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

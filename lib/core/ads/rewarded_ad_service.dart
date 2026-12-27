@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/hq/application/hq_controller.dart';
+import 'package:kom/features/quests/application/daily_quests_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
@@ -17,6 +18,7 @@ class MonetizationStatus {
     this.tier1Claimed = false,
     this.tier2Unlocked = false,
     this.tier2Claimed = false,
+    this.claimedCumulativeTiers = const <int>[],
     this.adsEnabled = true,
     this.adsUsedToday = 0,
     this.adsMaxDaily = 5,
@@ -33,6 +35,12 @@ class MonetizationStatus {
       tier1Claimed: j['tier1_claimed'] == true,
       tier2Unlocked: j['tier2_unlocked'] == true,
       tier2Claimed: j['tier2_claimed'] == true,
+      claimedCumulativeTiers:
+          ((j['claimed_cumulative_tiers'] as List<dynamic>?) ??
+                  const <dynamic>[])
+              .map((dynamic e) => (e as num?)?.toInt() ?? 0)
+              .where((int e) => e > 0)
+              .toList(),
       adsEnabled: j['ads_enabled'] != false,
       adsUsedToday: (j['ads_used_today'] as num?)?.toInt() ?? 0,
       adsMaxDaily: (j['ads_max_daily'] as num?)?.toInt() ?? 5,
@@ -49,6 +57,7 @@ class MonetizationStatus {
   final bool tier1Claimed;
   final bool tier2Unlocked;
   final bool tier2Claimed;
+  final List<int> claimedCumulativeTiers;
   final bool adsEnabled;
   final int adsUsedToday;
   final int adsMaxDaily;
@@ -236,6 +245,31 @@ class MonetizationController extends Notifier<MonetizationState> {
     }
   }
 
+  Future<String> claimCumulativeTier(int tierUsd) async {
+    final SupabaseClient? client = _safeClient();
+    if (client == null) return 'غير متصل بالسيرفر حالياً.';
+    state = state.copyWith(isSubmitting: true, clearMessages: true);
+    try {
+      final dynamic res = await client.rpc<dynamic>(
+        'claim_cumulative_topup_tier',
+        params: <String, dynamic>{'p_tier_usd': tierUsd},
+      );
+      await refresh();
+      unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
+      unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
+      final int gold =
+          res is Map ? ((res['bullion_awarded'] as num?)?.toInt() ?? 0) : 0;
+      final String msg =
+          '🎁 تم استلام مكافأة الشحن التراكمي (\$$tierUsd) بنجاح! (+$gold ذهب وهدايا)';
+      state = state.copyWith(isSubmitting: false, feedbackMessage: msg);
+      return msg;
+    } catch (e) {
+      final String err = _cleanErr(e);
+      state = state.copyWith(isSubmitting: false, errorMessage: err);
+      return err;
+    }
+  }
+
   Future<String> claimFirstRecharge(int tier) async {
     final SupabaseClient? client = _safeClient();
     if (client == null) return 'غير متصل بالسيرفر حالياً.';
@@ -339,6 +373,7 @@ class MonetizationController extends Notifier<MonetizationState> {
       await refresh();
       unawaited(ref.read(hqControllerProvider.notifier).refreshCity());
       unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
+      unawaited(ref.read(dailyQuestsProvider.notifier).refresh());
       const String msg =
           '🎬 تم استلام مكافأة الإعلان: +30 ذهب، 1× مسرّع 15د، و50K كاش!';
       state = state.copyWith(isSubmitting: false, feedbackMessage: msg);
