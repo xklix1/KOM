@@ -43,8 +43,7 @@ SET
     "oil": 400000,
     "vip_points": 200,
     "items": {
-      "speedup_build_60m": 8,
-      "speedup_research_60m": 8
+      "speedup_60m": 16
     }
   }'::jsonb
 WHERE title_en = 'Rapid Dev Pack';
@@ -509,14 +508,14 @@ AS $$
     ('upgrade_building',    'تطوير مبنى (1 مرة)',               1::bigint,     20, 0, 80000::bigint,  'speedup_15m',         2, 'upgrade_building',  1),
     ('recruit_hero',        'تجنيد بطل في واجهة الأبطال',       1::bigint,     20, 0, 80000::bigint,  'hero_shard_generic',  1, 'open_heroes',       2),
     ('watch_rewarded_ad',   'مشاهدة إعلان مجاني للهدايا',       1::bigint,     20, 0, 100000::bigint, 'speedup_15m',         2, 'watch_ad',          3),
-    ('train_infantry_1',    'تجنيد 10 من المشاة',              10::bigint,     10, 0, 50000::bigint,  'speedup_train_15m',   1, 'train_infantry',    4),
-    ('train_infantry_2',    'تجنيد 50 من المشاة',              50::bigint,     15, 0, 100000::bigint, 'speedup_train_15m',   2, 'train_infantry',    5),
-    ('train_snipers_1',     'تجنيد 10 من القناصة',             10::bigint,     10, 0, 50000::bigint,  'speedup_train_15m',   1, 'train_snipers',     6),
-    ('train_snipers_2',     'تجنيد 50 من القناصة',             50::bigint,     15, 0, 100000::bigint, 'speedup_train_15m',   2, 'train_snipers',     7),
-    ('train_war_machines_1','تجنيد 10 من آلات الحرب',          10::bigint,     10, 0, 50000::bigint,  'speedup_train_15m',   1, 'train_war_machines',8),
-    ('train_war_machines_2','تجنيد 50 من آلات الحرب',          50::bigint,     15, 0, 100000::bigint, 'speedup_train_15m',   2, 'train_war_machines',9),
-    ('train_cargo_1',       'تجنيد 10 من فرق الشحن',           10::bigint,     10, 0, 50000::bigint,  'speedup_train_15m',   1, 'train_cargo',      10),
-    ('train_cargo_2',       'تجنيد 50 من فرق الشحن',           50::bigint,     15, 0, 100000::bigint, 'speedup_train_15m',   2, 'train_cargo',      11),
+    ('train_infantry_1',    'تجنيد 10 من المشاة',              10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_infantry',    4),
+    ('train_infantry_2',    'تجنيد 50 من المشاة',              50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_infantry',    5),
+    ('train_snipers_1',     'تجنيد 10 من القناصة',             10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_snipers',     6),
+    ('train_snipers_2',     'تجنيد 50 من القناصة',             50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_snipers',     7),
+    ('train_war_machines_1','تجنيد 10 من آلات الحرب',          10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_war_machines',8),
+    ('train_war_machines_2','تجنيد 50 من آلات الحرب',          50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_war_machines',9),
+    ('train_cargo_1',       'تجنيد 10 من فرق الشحن',           10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_cargo',      10),
+    ('train_cargo_2',       'تجنيد 50 من فرق الشحن',           50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_cargo',      11),
     ('collect_cash',        'جمع 50,000 كاش',               50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',12),
     ('collect_food',        'جمع 50,000 غذاء',              50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',13),
     ('collect_iron',        'جمع 50,000 حديد',              50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',14),
