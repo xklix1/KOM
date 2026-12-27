@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:kom/core/ads/rewarded_ad_service.dart';
 import 'package:kom/core/constants/game_assets.dart';
 import 'package:kom/core/theme/app_theme.dart';
-import 'package:kom/core/widgets/aaa_popup_frame.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -82,6 +81,7 @@ class _LoginPromoPopupDialogState extends State<LoginPromoPopupDialog> {
   @override
   Widget build(BuildContext context) {
     final bool isAr = widget.isArabic;
+
     final List<
         ({
           String badge,
@@ -89,313 +89,461 @@ class _LoginPromoPopupDialogState extends State<LoginPromoPopupDialog> {
           String subtitle,
           String priceTag,
           String image,
-          List<String> perks,
-          List<Color> colors,
-        })> slides = <({
+          List<({String icon, String label, String qty})> rewardTiles,
+        })> aaaSlides = <({
       String badge,
       String title,
       String subtitle,
       String priceTag,
       String image,
-      List<String> perks,
-      List<Color> colors,
+      List<({String icon, String label, String qty})> rewardTiles,
     })>[
       (
-        badge: isAr ? 'الشحن التراكمي 🎁' : 'CUMULATIVE TOP-UP 🎁',
-        title: isAr ? 'مكافآت الشحن التراكمي (7 مستويات!)' : 'Cumulative Top-Up (7 Tiers!)',
-        subtitle: isAr
-            ? 'اشحن من 1\$ حتى 100\$ واحصل على هدايا أسطورية مجانية في كل مستوى!'
-            : 'Top up from \$1 to \$100 and unlock massive bonus rewards at every tier!',
-        priceTag: isAr ? 'تبدأ من 1\$ فقط!' : 'Starts at \$1!',
-        image: GameAssets.heroInfantryTariq,
-        perks: isAr
-            ? <String>[
-                'المستويات 1\$ و 5\$ و 10\$: حتى 2,100 ذهب + 80 شظية بطل + 19 مفتاح تجنيد',
-                'المستويات 15\$ ← 100\$: حتى 25,000+ ذهب + مئات الشظايا وكتب المهارة',
-              ]
-            : <String>[
-                'Tiers \$1, \$5 & \$10: up to 2,100 Gold + 80 Shards + 19 Recruit Keys',
-                'Tiers \$15 to \$100: 25,000+ Gold + hundreds of Shards & Skill Books',
-              ],
-        colors: const <Color>[Color(0xFF1F3358), Color(0xFF0D1524)],
-      ),
-      (
         badge: isAr ? 'قيمة 1200% 🔥' : '1200% VALUE 🔥',
-        title: isAr ? 'حزمة البداية الذهبية (مضاعفة 3×)' : 'Golden Starter Pack (3x Boosted)',
+        title: isAr ? 'حزمة البداية الذهبية' : 'Golden Starter Pack',
         subtitle: isAr
-            ? 'أقوى حزمة بـ 1\$ في اللعبة — متاحة مرة واحدة لكل قائد!'
-            : 'Best \$1 value bundle in the game — one-time commander offer!',
+            ? 'أقوى حزمة بـ 1\$ فقط — متاحة مرة واحدة لكل قائد!'
+            : 'Best \$1 value bundle — one-time commander offer!',
         priceTag: '\$1.00',
-        image: 'assets/images/bag/hero_recruit_ticket.png',
-        perks: isAr
-            ? <String>[
-                '500 سبائك ذهب + 300 نقطة VIP + درع سلام 24 ساعة',
-                '15× شظايا أبطال + 5× مفتاح تجنيد + 2× كتاب مهارة',
-                '1M كاش + 1M غذاء + 5× مسرّع 60 دقيقة',
-              ]
-            : <String>[
-                '500 Bullion + 300 VIP Points + 24h Peace Shield',
-                '15x Hero Shards + 5x Recruit Keys + 2x Skill Books',
-                '1M Cash & Food + 5x 60m Speedups',
-              ],
-        colors: const <Color>[Color(0xFF3E2D0B), Color(0xFF0D1524)],
+        image: GameAssets.heroInfantryTariq,
+        rewardTiles: const <({String icon, String label, String qty})>[
+          (icon: 'assets/images/ui/hud_free_gold_ad_icon.png', label: 'سبائك ذهب', qty: '500'),
+          (icon: 'assets/images/bag/hero_shard_generic.png', label: 'شظايا بطل', qty: '×15'),
+          (icon: 'assets/images/bag/hero_recruit_ticket.png', label: 'مفاتيح تجنيد', qty: '×5'),
+          (icon: 'assets/images/bag/shield_24h.png', label: 'درع سلام 24س', qty: '×1'),
+          (icon: 'assets/images/bag/speedup_60m.png', label: 'مسرّع 60د', qty: '×5'),
+          (icon: 'assets/images/bag/hero_skill_book.png', label: 'كتب مهارة', qty: '×2'),
+        ],
       ),
       (
         badge: isAr ? 'أبطال ×3 ⚡' : 'HEROES 3X ⚡',
-        title: isAr ? 'حزمة الأبطال اليومية + التطوير السريع' : 'Daily Heroes & Rapid Dev',
+        title: isAr ? 'حزمة الأبطال اليومية' : 'Daily Heroes Pack',
         subtitle: isAr
-            ? 'طوّر أبطالك بـ 2\$ فقط أو ضاعف سرعة البناء بـ 1\$ يومياً!'
-            : 'Supercharge heroes for \$2 or boost city growth for \$1 daily!',
+            ? 'طوّر أبطالك بـ 2\$ فقط + 750 سبائك ذهب + 1M موارد!'
+            : 'Power up heroes for \$2 + 750 Gold + 1M resources!',
         priceTag: '\$2.00',
-        image: 'assets/images/bag/hero_skill_book.png',
-        perks: isAr
-            ? <String>[
-                'حزمة الأبطال (\$2): 750 ذهب + 20 شظية + 8 مفاتيح + 5 كتب مهارة + 1M موارد',
-                'حزمة البناء السريع (\$1): 350 ذهب + 16× مسرّع 60د + 2.4M موارد شاملة',
-                'ولا تنسَ المهام اليومية وزر «هدايا» أسفل الدفاع للذهب المجاني!',
-              ]
-            : <String>[
-                'Daily Heroes (\$2): 750 Gold + 20 Shards + 8 Keys + 5 Skill Books',
-                'Rapid Dev (\$1): 350 Gold + 16x 60m Speedups + 2.4M Resources',
-                'Plus Daily Quests & Free Gold Ads right under Defense on your city screen!',
-              ],
-        colors: const <Color>[Color(0xFF162A4D), Color(0xFF0B1322)],
+        image: 'assets/images/heroes/hero_legend_infantry_salah.png',
+        rewardTiles: const <({String icon, String label, String qty})>[
+          (icon: 'assets/images/ui/hud_free_gold_ad_icon.png', label: 'سبائك ذهب', qty: '750'),
+          (icon: 'assets/images/bag/hero_shard_generic.png', label: 'شظايا بطل', qty: '×20'),
+          (icon: 'assets/images/bag/hero_recruit_ticket.png', label: 'مفاتيح تجنيد', qty: '×8'),
+          (icon: 'assets/images/bag/hero_skill_book.png', label: 'كتب مهارة', qty: '×5'),
+          (icon: 'assets/images/bag/speedup_60m.png', label: 'مسرّع 60د', qty: '×6'),
+          (icon: 'assets/images/ui/quest_chest_icon.png', label: 'كاش وغذاء', qty: '1M'),
+        ],
+      ),
+      (
+        badge: isAr ? '7 مستويات 👑' : '7 TIERS 👑',
+        title: isAr ? 'مكافآت الشحن التراكمي' : 'Cumulative Top-Up Bonus',
+        subtitle: isAr
+            ? 'اشحن من 1\$ حتى 100\$ واستلم هدايا أسطورية في كل مستوى!'
+            : 'Top up from \$1 to \$100 and claim rewards at every tier!',
+        priceTag: isAr ? 'تبدأ من 1\$' : 'From \$1',
+        image: 'assets/images/ui/quest_chest_icon.png',
+        rewardTiles: const <({String icon, String label, String qty})>[
+          (icon: 'assets/images/ui/hud_free_gold_ad_icon.png', label: 'حتى ذهب', qty: '27K+'),
+          (icon: 'assets/images/bag/hero_shard_generic.png', label: 'شظايا بطل', qty: '×660'),
+          (icon: 'assets/images/bag/hero_recruit_ticket.png', label: 'مفاتيح تجنيد', qty: '×156'),
+          (icon: 'assets/images/bag/hero_skill_book.png', label: 'كتب مهارة', qty: '×103'),
+          (icon: 'assets/images/bag/shield_24h.png', label: 'دروع سلام', qty: '×3'),
+          (icon: 'assets/images/bag/speedup_3h.png', label: 'مسرّعات كبرى', qty: '×68'),
+        ],
       ),
     ];
 
-    return AaaPopupFrame(
-      title: isAr ? 'عروض الإمبراطورية الخاصة' : 'Special Empire Offers',
-      maxWidth: 460,
-      onClose: () async {
-        await _saveHidePrefIfNeeded();
-        if (context.mounted) Navigator.of(context).pop();
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          SizedBox(
-            height: 280,
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: slides.length,
-              onPageChanged: (int i) => setState(() => _pageIndex = i),
-              itemBuilder: (BuildContext context, int i) {
-                final s = slides[i];
-                return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: s.colors,
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppColors.goldBright.withValues(alpha: 0.7),
-                      width: 1.3,
+    final activeSlide = aaaSlides[_pageIndex.clamp(0, aaaSlides.length - 1)];
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: <Widget>[
+              // Full AAA Painted Luxury Offer Frame
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/ui/promo_popup_template.jpg',
+                  fit: BoxFit.fill,
+                  errorBuilder: (_, _, _) => const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: <Color>[Color(0xFF421226), Color(0xFF0C1426)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.goldPrimary,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              s.badge,
-                              style: const TextStyle(
-                                color: Color(0xFF120E06),
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF22C55E).withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFF22C55E)),
-                            ),
-                            child: Text(
-                              s.priceTag,
-                              style: const TextStyle(
-                                color: Color(0xFF52D17C),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: <Widget>[
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Image.asset(
-                              s.image,
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Icon(
-                                LucideIcons.gift,
-                                size: 42,
-                                color: AppColors.goldBright,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  s.title,
-                                  style: const TextStyle(
-                                    color: AppColors.goldBright,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  s.subtitle,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 11,
-                                  ),
-                                ),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.goldBright, width: 1.8),
+                    color: const Color(0x44080C18),
+                  ),
+                ),
+              ),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    // Top Winged Crest Header + Close Button
+                    Row(
+                      children: <Widget>[
+                        const SizedBox(width: 32),
+                        Expanded(
+                          child: Text(
+                            isAr ? 'عروض الإمبراطورية الخاصة' : 'Special Empire Offers',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFFFFF2C2),
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
+                              shadows: <Shadow>[
+                                Shadow(color: Colors.black, blurRadius: 8),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: s.perks
-                              .map(
-                                (String p) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 5),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      const Icon(
-                                        LucideIcons.checkCircle2,
-                                        size: 14,
+                        ),
+                        InkWell(
+                          onTap: () async {
+                            await _saveHidePrefIfNeeded();
+                            if (context.mounted) Navigator.of(context).pop();
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: <Color>[Color(0xFF991B1B), Color(0xFF450A0A)],
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.goldBright),
+                            ),
+                            child: const Icon(
+                              LucideIcons.x,
+                              color: Color(0xFFFFF2C2),
+                              size: 17,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Swipeable AAA Visual Showcase
+                    SizedBox(
+                      height: 332,
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: aaaSlides.length,
+                        onPageChanged: (int i) => setState(() => _pageIndex = i),
+                        itemBuilder: (BuildContext _, int i) {
+                          final s = aaaSlides[i];
+                          return Column(
+                            children: <Widget>[
+                              // Hero/Offer Art Stage + Crimson Seal Badge
+                              Stack(
+                                alignment: Alignment.center,
+                                children: <Widget>[
+                                  Container(
+                                    width: 112,
+                                    height: 112,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
                                         color: AppColors.goldBright,
+                                        width: 2.2,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          p,
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                      boxShadow: <BoxShadow>[
+                                        BoxShadow(
+                                          color: AppColors.goldBright
+                                              .withValues(alpha: 0.45),
+                                          blurRadius: 18,
+                                        ),
+                                      ],
+                                      color: const Color(0xFF141D32),
+                                    ),
+                                    child: ClipOval(
+                                      child: Image.asset(
+                                        s.image,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const Icon(
+                                          LucideIcons.crown,
+                                          size: 52,
+                                          color: AppColors.goldBright,
                                         ),
                                       ),
-                                    ],
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 0,
+                                    right: 4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: <Color>[
+                                            Color(0xFFDC2626),
+                                            Color(0xFF991B1B),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(
+                                          color: AppColors.goldBright,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        s.badge,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                s.title,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFFFFF0BE),
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  shadows: <Shadow>[
+                                    Shadow(color: Colors.black, blurRadius: 6),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                s.subtitle,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFFE2E8F0),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+
+                              // Visual Painted Reward Icon Grid (3x2)
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xCC0B1324),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: AppColors.goldPrimary
+                                          .withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                  child: GridView.count(
+                                    crossAxisCount: 3,
+                                    mainAxisSpacing: 6,
+                                    crossAxisSpacing: 6,
+                                    childAspectRatio: 1.45,
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    children: s.rewardTiles.map((tile) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          gradient: const LinearGradient(
+                                            colors: <Color>[
+                                              Color(0xFF192846),
+                                              Color(0xFF0E172A),
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(9),
+                                          border: Border.all(
+                                            color: const Color(0xFF7B5D2E),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: <Widget>[
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: <Widget>[
+                                                SizedBox(
+                                                  width: 22,
+                                                  height: 22,
+                                                  child: Image.asset(
+                                                    tile.icon,
+                                                    fit: BoxFit.contain,
+                                                    errorBuilder: (_, _, _) =>
+                                                        const Icon(
+                                                      LucideIcons.gift,
+                                                      size: 16,
+                                                      color: AppColors.goldBright,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  tile.qty,
+                                                  style: const TextStyle(
+                                                    color: AppColors.goldBright,
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              tile.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }).toList(),
                                   ),
                                 ),
-                              )
-                              .toList(),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Dots indicator
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List<Widget>.generate(aaaSlides.length, (int i) {
+                        final bool active = i == _pageIndex;
+                        return GestureDetector(
+                          onTap: () => _pageController.animateToPage(
+                            i,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                          ),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: active ? 24 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? AppColors.goldBright
+                                  : Colors.white38,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Beveled Metallic Gold CTA Button
+                    InkWell(
+                      onTap: () async {
+                        await _saveHidePrefIfNeeded();
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        widget.onOpenStore();
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: <Color>[
+                              Color(0xFFF6D97C),
+                              Color(0xFFC9952C),
+                              Color(0xFF8C5D11),
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFFFF3C4),
+                            width: 1.5,
+                          ),
+                          boxShadow: const <BoxShadow>[
+                            BoxShadow(
+                              color: Colors.black54,
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          isAr
+                              ? 'احصل على العرض الآن (${activeSlide.priceTag})'
+                              : 'Claim Offer Now (${activeSlide.priceTag})',
+                          style: const TextStyle(
+                            color: Color(0xFF1F1303),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Dots indicator
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List<Widget>.generate(slides.length, (int i) {
-              final bool active = i == _pageIndex;
-              return GestureDetector(
-                onTap: () => _pageController.animateToPage(
-                  i,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOut,
+                    ),
+                    const SizedBox(height: 4),
+
+                    // Hide Today Checkbox
+                    InkWell(
+                      onTap: () => setState(() => _hideToday = !_hideToday),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Checkbox(
+                            value: _hideToday,
+                            onChanged: (bool? v) =>
+                                setState(() => _hideToday = v ?? false),
+                            activeColor: AppColors.goldPrimary,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          Text(
+                            isAr
+                                ? 'لا تظهر هذه العروض مرة أخرى اليوم'
+                                : 'Do not show again today',
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: active ? 22 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: active ? AppColors.goldBright : const Color(0xFF334155),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () async {
-                await _saveHidePrefIfNeeded();
-                if (!context.mounted) return;
-                Navigator.of(context).pop();
-                widget.onOpenStore();
-              },
-              icon: const Icon(LucideIcons.shoppingBag, size: 16),
-              label: Text(
-                isAr ? 'اكتشف العروض في المتجر' : 'View Offers in Store',
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.goldPrimary,
-                foregroundColor: const Color(0xFF120E06),
-                padding: const EdgeInsets.symmetric(vertical: 11),
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: 4),
-          InkWell(
-            onTap: () => setState(() => _hideToday = !_hideToday),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Checkbox(
-                  value: _hideToday,
-                  onChanged: (bool? v) =>
-                      setState(() => _hideToday = v ?? false),
-                  activeColor: AppColors.goldPrimary,
-                  visualDensity: VisualDensity.compact,
-                ),
-                Text(
-                  isAr ? 'لا تظهر هذه العروض مرة أخرى اليوم' : 'Do not show again today',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

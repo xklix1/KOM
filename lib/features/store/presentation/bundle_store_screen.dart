@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,10 +27,9 @@ class BundleStoreScreen extends ConsumerStatefulWidget {
 class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
   static const List<({String key, String label})> _tabs =
       <({String key, String label})>[
-    (key: 'all', label: 'الكل'),
     (key: 'value', label: 'القيمة'),
-    (key: 'offer', label: 'العروض'),
-    (key: 'hero', label: 'الأبطال'),
+    (key: 'offer', label: 'العرض'),
+    (key: 'hero', label: 'عرض البطل'),
     (key: 'cumulative', label: 'الشحن التراكمي'),
   ];
 
@@ -69,18 +69,16 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
 
   List<Map<String, Object?>> _bundlesForTab(int tabIdx) {
     final String catKey = _tabs[tabIdx].key;
-    final List<Map<String, Object?>> list = catKey == 'all'
-        ? List<Map<String, Object?>>.from(_bundles)
-        : _bundles.where((Map<String, Object?> b) {
-            final String c = '${b['category'] ?? 'value'}'.trim().toLowerCase();
-            return c == catKey;
-          }).toList();
-    list.sort((Map<String, Object?> a, Map<String, Object?> b) {
-      final double pa = double.tryParse('${a['price_topup'] ?? 0}') ?? 0;
-      final double pb = double.tryParse('${b['price_topup'] ?? 0}') ?? 0;
-      return pa.compareTo(pb);
-    });
-    return list;
+    final List<Map<String, Object?>> exact = _bundles.where((Map<String, Object?> b) {
+      final String c = '${b['category'] ?? 'value'}'.trim().toLowerCase();
+      return c == catKey;
+    }).toList()
+      ..sort((Map<String, Object?> a, Map<String, Object?> b) {
+        final double pa = double.tryParse('${a['price_topup'] ?? 0}') ?? 0;
+        final double pb = double.tryParse('${b['price_topup'] ?? 0}') ?? 0;
+        return pa.compareTo(pb);
+      });
+    return exact;
   }
 
   String _formatPrice(double usdAmount) {
@@ -237,6 +235,121 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
     }
   }
 
+  void _openQuickBundleList(List<Map<String, Object?>> tabBundles) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: const Color(0xFF1A0D1C),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        ),
+        builder: (BuildContext ctx) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        'حزم قسم ${_tabs[_selectedTabIndex].label}',
+                        style: const TextStyle(
+                          color: AppColors.goldBright,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          _openTopupSheet();
+                        },
+                        icon: const Icon(LucideIcons.wallet, size: 16),
+                        label: const Text('شحن / طلباتي'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (tabBundles.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text(
+                        'لا توجد حزم متاحة حالياً في هذا القسم.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: tabBundles.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (BuildContext _, int i) {
+                          final Map<String, Object?> b = tabBundles[i];
+                          final double price =
+                              double.tryParse('${b['price_topup'] ?? 0}') ?? 0;
+                          final bool selected = i == _carouselIndex;
+                          return ListTile(
+                            tileColor: selected
+                                ? const Color(0xFF3A1B3D)
+                                : const Color(0xFF241227),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(
+                                color: selected
+                                    ? AppColors.goldBright
+                                    : Colors.white12,
+                              ),
+                            ),
+                            title: Text(
+                              '${b['title_ar'] ?? ''}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${b['badge_text'] ?? ''}',
+                              style: const TextStyle(
+                                color: AppColors.goldBright,
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: Text(
+                              _formatPrice(price),
+                              style: const TextStyle(
+                                color: AppColors.goldBright,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                              ),
+                            ),
+                            onTap: () {
+                              Navigator.of(ctx).pop();
+                              setState(() => _carouselIndex = i);
+                              if (_pageController.hasClients) {
+                                _pageController.animateToPage(
+                                  i,
+                                  duration: const Duration(milliseconds: 260),
+                                  curve: Curves.easeOut,
+                                );
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   void _openTopupSheet() {
     String selectedMethod = 'vodafone_cash';
@@ -573,23 +686,27 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isCumulativeTab = _tabs[_selectedTabIndex].key == 'cumulative';
-    final List<Map<String, Object?>> tabBundles =
-        isCumulativeTab ? const <Map<String, Object?>>[] : _bundlesForTab(_selectedTabIndex);
+    final List<Map<String, Object?>> tabBundles = isCumulativeTab
+        ? const <Map<String, Object?>>[]
+        : _bundlesForTab(_selectedTabIndex);
+    final Map<String, Object?>? activeBundle = tabBundles.isEmpty
+        ? null
+        : tabBundles[_carouselIndex.clamp(0, tabBundles.length - 1)];
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF09101D),
+        backgroundColor: const Color(0xFF1A071E),
         body: SafeArea(
           child: Column(
             children: <Widget>[
-              // 1. Royal Navy & Gold Top Header Bar
+              // 1. Conquerors-style Top Header Bar
               _buildTopHeader(context),
 
-              // 2. Category Tabs (الكل | القيمة | العروض | الأبطال | الشحن التراكمي)
+              // 2. Four Category Tabs (القيمة | العرض | عرض البطل | الشحن التراكمي)
               _buildCategoryTabs(),
 
-              // 3. Body (AAA Navy-Gold Bundle Cards or 7-Tier Cumulative Top-Up)
+              // 3. Body (Conquerors Banner Carousel + Rewards OR 7-Tier Cumulative Top-Up)
               Expanded(
                 child: isCumulativeTab
                     ? CumulativeTopupTabView(onOpenTopup: _openTopupSheet)
@@ -599,9 +716,9 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
                               color: AppColors.goldBright,
                             ),
                           )
-                        : tabBundles.isEmpty
+                        : activeBundle == null
                             ? _buildEmptyTabState()
-                            : _buildBundleCardsList(tabBundles),
+                            : _buildBundleShowcase(tabBundles, activeBundle),
               ),
             ],
           ),
@@ -779,430 +896,56 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
 
   Widget _buildCategoryTabs() {
     return Container(
-      height: 46,
+      height: 44,
       decoration: const BoxDecoration(
-        color: Color(0xFF0E1728),
+        color: Color(0xFF261E14),
         border: Border(
           bottom: BorderSide(color: Color(0xFF6B5027), width: 1.2),
         ),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: <Widget>[
-            for (int i = 0; i < _tabs.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: InkWell(
-                  key: Key('store_tab_$i'),
-                  onTap: () => _selectTab(i),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      gradient: _selectedTabIndex == i
-                          ? const LinearGradient(
-                              colors: <Color>[
-                                Color(0xFFE8BE5A),
-                                Color(0xFFAA7B22),
-                              ],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            )
-                          : null,
-                      color: _selectedTabIndex == i
-                          ? null
-                          : const Color(0xFF152238),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: _selectedTabIndex == i
-                            ? const Color(0xFFFFF1BA)
-                            : const Color(0xFF2B3E5F),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _tabs[i].label,
-                      style: TextStyle(
-                        color: _selectedTabIndex == i
-                            ? const Color(0xFF171004)
-                            : const Color(0xFFCBD8EE),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBundleCardsList(List<Map<String, Object?>> tabBundles) {
-    return RefreshIndicator(
-      color: AppColors.goldBright,
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      child: Row(
         children: <Widget>[
-          // Compact Cumulative Top-Up Teaser Banner -> jumps to Tab 4
-          InkWell(
-            onTap: () => _selectTab(_tabs.length - 1),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: <Color>[Color(0xFF233960), Color(0xFF101B30)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.goldBright, width: 1.3),
-              ),
-              child: const Row(
-                children: <Widget>[
-                  Icon(LucideIcons.crown, color: AppColors.goldBright, size: 22),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          '🎁 هدايا الشحن التراكمي (7 مستويات: \$1 ← \$100)',
-                          style: TextStyle(
-                            color: AppColors.goldBright,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'كل شحنة تفتح لك جوائز إضافية مجانية — اضغط لعرض واستلام هداياك!',
-                          style: TextStyle(
-                            color: Color(0xFFCFDDF5),
-                            fontSize: 10.5,
-                          ),
-                        ),
-                      ],
+          for (int i = 0; i < _tabs.length; i++)
+            Expanded(
+              child: InkWell(
+                key: Key('store_tab_$i'),
+                onTap: () => _selectTab(i),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: _selectedTabIndex == i
+                        ? const LinearGradient(
+                            colors: <Color>[
+                              Color(0xFF5B4523),
+                              Color(0xFF332613),
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          )
+                        : null,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: _selectedTabIndex == i
+                            ? AppColors.goldBright
+                            : Colors.transparent,
+                        width: 2.5,
+                      ),
                     ),
                   ),
-                  Icon(LucideIcons.chevronLeft, color: AppColors.goldBright, size: 18),
-                ],
+                  alignment: Alignment.center,
+                  child: Text(
+                    _tabs[i].label,
+                    style: TextStyle(
+                      color: _selectedTabIndex == i
+                          ? const Color(0xFFFFEAB3)
+                          : const Color(0xFFB3A184),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-
-          // Royal Navy & Gold AAA Bundle Cards
-          for (final Map<String, Object?> bundle in tabBundles)
-            _buildAaaBundleCard(bundle),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAaaBundleCard(Map<String, Object?> bundle) {
-    final double priceUsd =
-        double.tryParse('${bundle['price_topup'] ?? 0}') ?? 0;
-    final bool isFeaturedLowPrice = priceUsd <= 2.01;
-    final Object? rawRewards = bundle['rewards_json'];
-    final int baseBullion = rawRewards is Map
-        ? (int.tryParse('${rawRewards['bullion'] ?? 0}') ?? 0)
-        : 0;
-    final int bonusBullion = int.tryParse('${bundle['bonus_bullion'] ?? 0}') ?? 0;
-    final int totalGold = baseBullion > 0 ? baseBullion : bonusBullion;
-    final String badgeText = '${bundle['badge_text'] ?? 'عرض مميز'}';
-    final String limitType = '${bundle['purchase_limit_type'] ?? 'unlimited'}';
-    final String limitLabel = switch (limitType) {
-      'one_time' => 'مرة واحدة',
-      'daily' => 'يومية',
-      'weekly' => 'أسبوعية',
-      _ => 'مفتوحة',
-    };
-    final List<_BundleRewardLine> rewardLines = _extractRewardLines(bundle);
-    final String? remaining = _formatRemainingTime(bundle['expires_at']);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isFeaturedLowPrice
-              ? const <Color>[Color(0xFF1F2D49), Color(0xFF0E1728)]
-              : const <Color>[Color(0xFF152036), Color(0xFF0B1220)],
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isFeaturedLowPrice
-              ? AppColors.goldBright
-              : const Color(0xFF6B532A),
-          width: isFeaturedLowPrice ? 1.7 : 1.2,
-        ),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Colors.black45,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // Top Row: Badges + Title + Buy Price CTA
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: <Color>[
-                                  Color(0xFFD93C2B),
-                                  Color(0xFF991B1B),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: AppColors.goldBright),
-                            ),
-                            child: Text(
-                              badgeText,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0A1220),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: const Color(0xFF33476A),
-                              ),
-                            ),
-                            child: Text(
-                              limitLabel,
-                              style: const TextStyle(
-                                color: Color(0xFFB8C7E0),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          if (remaining != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2B1B0A),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                '⏳ $remaining',
-                                style: const TextStyle(
-                                  color: AppColors.goldBright,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${bundle['title_ar'] ?? ''}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      if ('${bundle['description_ar'] ?? ''}'.trim().isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                            '${bundle['description_ar']}',
-                            style: const TextStyle(
-                              color: Color(0xFFB8C7E0),
-                              fontSize: 11,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                // Golden Price & Instant Buy Button
-                InkWell(
-                  onTap: _mutating ? null : () => _buyBundle(bundle),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 88),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: <Color>[
-                          Color(0xFFF3D272),
-                          Color(0xFFC9952C),
-                          Color(0xFF9C6C17),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: const Color(0xFFFFF3C4),
-                        width: 1.3,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          _formatPrice(priceUsd),
-                          style: const TextStyle(
-                            color: Color(0xFF1A1003),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const Text(
-                          'شراء الآن',
-                          style: TextStyle(
-                            color: Color(0xFF2B1B05),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            // Gold Bullion Highlight Bar
-            if (totalGold > 0) ...<Widget>[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF241B0B),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.goldPrimary.withValues(alpha: 0.65),
-                  ),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(
-                      LucideIcons.coins,
-                      color: AppColors.goldBright,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${_formatInt(totalGold)} سبائك ذهب فورية',
-                      style: const TextStyle(
-                        color: AppColors.goldBright,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            // Compact AAA Rewards Grid (2 columns via Wrap)
-            if (rewardLines.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: rewardLines.map((_BundleRewardLine line) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0A1220),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: const Color(0xFF2B3E5F),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: Image.asset(
-                            line.assetPath,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => Icon(
-                              line.fallbackIcon,
-                              color: AppColors.goldBright,
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          line.name,
-                          style: const TextStyle(
-                            color: Color(0xFFE4ECF8),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '×${line.quantityText}',
-                          style: const TextStyle(
-                            color: AppColors.goldBright,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -1241,6 +984,515 @@ class _BundleStoreScreenState extends ConsumerState<BundleStoreScreen> {
     );
   }
 
+  Widget _buildBundleShowcase(
+    List<Map<String, Object?>> tabBundles,
+    Map<String, Object?> activeBundle,
+  ) {
+    final double priceUsd =
+        double.tryParse('${activeBundle['price_topup'] ?? 0}') ?? 0;
+    final Object? rawRewards = activeBundle['rewards_json'];
+    final int baseBullion = rawRewards is Map
+        ? (int.tryParse('${rawRewards['bullion'] ?? 0}') ?? 0)
+        : 0;
+    final int bonusBullion =
+        int.tryParse('${activeBundle['bonus_bullion'] ?? 0}') ?? 0;
+    final int bonusPct =
+        int.tryParse('${activeBundle['bonus_pct'] ?? 0}') ?? 0;
+    final List<_BundleRewardLine> rewardLines =
+        _extractRewardLines(activeBundle);
+    final String badgeText = '${activeBundle['badge_text'] ?? 'عرض مميز'}';
+
+    return Column(
+      children: <Widget>[
+        // A. Hero Banner Carousel (16:9)
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              PageView.builder(
+                controller: _pageController,
+                itemCount: tabBundles.length,
+                onPageChanged: (int idx) =>
+                    setState(() => _carouselIndex = idx),
+                itemBuilder: (BuildContext _, int idx) {
+                  return _buildBannerSlide(tabBundles[idx]);
+                },
+              ),
+              if (tabBundles.length > 1)
+                Positioned(
+                  bottom: 6,
+                  left: 0,
+                  right: 0,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      for (int i = 0; i < tabBundles.length; i++)
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: i == _carouselIndex ? 10 : 7,
+                          height: i == _carouselIndex ? 10 : 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i == _carouselIndex
+                                ? const Color(0xFF7BE83B)
+                                : Colors.white54,
+                            border: Border.all(color: Colors.black87, width: 1),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        // B. Ornate Purple/Gold Title Ribbon
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: <Color>[
+                Color(0xFF421552),
+                Color(0xFF6B2482),
+                Color(0xFF421552),
+              ],
+            ),
+            border: Border.symmetric(
+              horizontal: BorderSide(color: Color(0xFFD1A447), width: 1.4),
+            ),
+          ),
+          child: Text(
+            '${activeBundle['title_ar'] ?? ''}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFFFF1CE),
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              shadows: <Shadow>[
+                Shadow(color: Colors.black87, blurRadius: 4),
+              ],
+            ),
+          ),
+        ),
+
+        // C. Scrollable Bundle Contents List
+        Expanded(
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[Color(0xFF280C2D), Color(0xFF17061A)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: <Widget>[
+                // Gold Headline (e.g. 1,200 + Gold Coin)
+                if (baseBullion > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          _formatInt(baseBullion),
+                          style: const TextStyle(
+                            color: Color(0xFFFFC95C),
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            shadows: <Shadow>[
+                              Shadow(color: Colors.black, blurRadius: 6),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          LucideIcons.coins,
+                          color: AppColors.goldBright,
+                          size: 28,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Bonus Gold Row (+50% | هدايا إضافية 600 | Icon)
+                if (bonusBullion > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    color: const Color(0xFF39143F),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF251029),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.goldBright),
+                          ),
+                          child: const Icon(
+                            LucideIcons.coins,
+                            color: AppColors.goldBright,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'هدايا إضافية ${_formatInt(bonusBullion)}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFF4CFF6A),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        if (bonusPct > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: <Color>[
+                                  Color(0xFFD93C2B),
+                                  Color(0xFF9C1D13),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.goldBright),
+                            ),
+                            child: Text(
+                              '+$bonusPct%',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                // Description (if present)
+                if ('${activeBundle['description_ar'] ?? ''}'.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                    child: Text(
+                      '${activeBundle['description_ar']}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFD5BEDB),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+
+                // Alternating Item Rows (Icon Right | Name Center | Qty Left)
+                for (int i = 0; i < rewardLines.length; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    color: i.isEven
+                        ? const Color(0xFF220A27)
+                        : const Color(0xFF2E1034),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 42,
+                          height: 42,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF150819),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: const Color(0xFF9A773B),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Image.asset(
+                              rewardLines[i].assetPath,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => Icon(
+                                rewardLines[i].fallbackIcon,
+                                color: AppColors.goldBright,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            rewardLines[i].name,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFFF3EAF7),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SizedBox(
+                          width: 58,
+                          child: Text(
+                            rewardLines[i].quantityText,
+                            textAlign: TextAlign.left,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+
+        // D. Bottom Action Bar (Seal Badge Right | Golden Price Buy Button Center | List Icon Left)
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          decoration: const BoxDecoration(
+            color: Color(0xFF1F0722),
+            border: Border(
+              top: BorderSide(color: Color(0xFF946E33), width: 1.4),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              // Golden Seal Badge
+              _RoyalSealBadge(label: badgeText),
+              const SizedBox(width: 12),
+
+              // Main Golden Buy Button
+              Expanded(
+                child: InkWell(
+                  key: const Key('bundle_buy_btn'),
+                  onTap: _mutating ? null : () => _buyBundle(activeBundle),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: <Color>[
+                          Color(0xFFF2CF6A),
+                          Color(0xFFC9952C),
+                          Color(0xFF9E6E19),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFFFF2B8),
+                        width: 1.5,
+                      ),
+                      boxShadow: const <BoxShadow>[
+                        BoxShadow(
+                          color: Colors.black54,
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: _mutating
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Text(
+                            _formatPrice(priceUsd),
+                            style: const TextStyle(
+                              color: Color(0xFF1F1303),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Quick List Button
+              InkWell(
+                onTap: () => _openQuickBundleList(tabBundles),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 46,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[Color(0xFFE3BC59), Color(0xFFA77A24)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFFEAB3)),
+                  ),
+                  child: const Icon(
+                    LucideIcons.list,
+                    color: Color(0xFF231604),
+                    size: 22,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBannerSlide(Map<String, Object?> bundle) {
+    final String imgUrl = '${bundle['banner_image_url'] ?? ''}'.trim();
+    final int remaining =
+        int.tryParse('${bundle['remaining_purchases'] ?? -1}') ?? -1;
+    final String limitType = '${bundle['purchase_limit_type'] ?? 'unlimited'}';
+    final String? timeLeft = _formatRemainingTime(bundle['expires_at']);
+
+    String limitLabel;
+    if (remaining < 0 || limitType == 'unlimited') {
+      limitLabel = 'الكمية المتاحة للشراء: غير محدود';
+    } else {
+      final String period = switch (limitType) {
+        'daily' => ' (يومي)',
+        'weekly' => ' (أسبوعي)',
+        _ => '',
+      };
+      limitLabel = 'الكمية المتاحة للشراء: $remaining$period';
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        if (imgUrl.isNotEmpty)
+          Image.network(
+            imgUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _buildFallbackBanner(),
+            loadingBuilder: (
+              BuildContext _,
+              Widget child,
+              ImageChunkEvent? progress,
+            ) {
+              if (progress == null) return child;
+              return _buildFallbackBanner();
+            },
+          )
+        else
+          _buildFallbackBanner(),
+
+        // Bottom dark gradient for readability
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: <Color>[
+                Colors.transparent,
+                Color(0x55000000),
+                Color(0xCC000000),
+              ],
+              stops: <double>[0.45, 0.78, 1.0],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+
+        // Top-Left Countdown Timer Badge (when timed)
+        if (timeLeft != null)
+          Positioned(
+            top: 10,
+            left: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xCC1B0A1F),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.goldBright),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Icon(
+                    LucideIcons.clock,
+                    color: AppColors.goldBright,
+                    size: 13,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    timeLeft,
+                    style: const TextStyle(
+                      color: Color(0xFFFFEEB8),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+        // Remaining Purchases Text (matching Conquerors bottom-center)
+        Positioned(
+          bottom: 22,
+          left: 16,
+          right: 16,
+          child: Text(
+            limitLabel,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFFFF4D2),
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              shadows: <Shadow>[
+                Shadow(color: Colors.black, blurRadius: 6),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFallbackBanner() {
+    return Image.asset(
+      'assets/images/ui/hero_summon_template.jpg',
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: <Color>[Color(0xFF42194F), Color(0xFF1A0A24)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _BundleRewardLine {
@@ -1255,6 +1507,79 @@ class _BundleRewardLine {
   final String quantityText;
   final String assetPath;
   final IconData fallbackIcon;
+}
+
+class _RoyalSealBadge extends StatelessWidget {
+  const _RoyalSealBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 60,
+      height: 60,
+      child: CustomPaint(
+        painter: _StarburstSealPainter(),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: const TextStyle(
+                  color: Color(0xFF281904),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StarburstSealPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double outerR = size.width / 2;
+    final double innerR = outerR * 0.84;
+    const int points = 18;
+    final Path path = Path();
+    for (int i = 0; i < points * 2; i++) {
+      final double r = i.isEven ? outerR : innerR;
+      final double angle = (i * math.pi) / points;
+      final double x = center.dx + r * math.cos(angle);
+      final double y = center.dy + r * math.sin(angle);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    path.close();
+
+    final Paint fill = Paint()
+      ..shader = const RadialGradient(
+        colors: <Color>[Color(0xFFFFE79E), Color(0xFFB58931)],
+      ).createShader(Rect.fromCircle(center: center, radius: outerR));
+    final Paint stroke = Paint()
+      ..color = const Color(0xFF6B4C13)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+
+    canvas.drawPath(path, fill);
+    canvas.drawPath(path, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _PaymentInfoTile extends StatelessWidget {
