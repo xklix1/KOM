@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/theme/app_theme.dart';
 import 'package:kom/core/utils/number_formatter.dart';
-import 'package:kom/core/widgets/aaa_popup_frame.dart';
 import 'package:kom/features/quests/application/daily_quests_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+/// Full AAA Painted Daily Quests Window (backed by daily_quests_template.jpg,
+/// painted treasure chests, painted bag reward icons, and beveled metallic buttons).
 class DailyQuestsSheet extends ConsumerStatefulWidget {
   const DailyQuestsSheet({
     required this.isArabic,
@@ -18,6 +19,9 @@ class DailyQuestsSheet extends ConsumerStatefulWidget {
   final bool isArabic;
   final void Function(String navAction) onNavigateAction;
 
+  static const String templateAsset = 'assets/images/ui/daily_quests_template.jpg';
+  static const String chestAsset = 'assets/images/ui/quest_chest_icon.png';
+
   static Future<void> show(
     BuildContext context, {
     required bool isArabic,
@@ -25,6 +29,7 @@ class DailyQuestsSheet extends ConsumerStatefulWidget {
   }) {
     return showDialog<void>(
       context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.72),
       builder: (BuildContext _) => DailyQuestsSheet(
         isArabic: isArabic,
         onNavigateAction: onNavigateAction,
@@ -58,19 +63,19 @@ class _DailyQuestsSheetState extends ConsumerState<DailyQuestsSheet> {
     };
   }
 
-  IconData _questIcon(String navAction) {
+  String _questAsset(String navAction, String itemKey) {
     return switch (navAction) {
-      'upgrade_building' => LucideIcons.hammer,
-      'open_heroes' => LucideIcons.userPlus,
-      'watch_ad' => LucideIcons.clapperboard,
-      'train_infantry' => LucideIcons.shield,
-      'train_snipers' => LucideIcons.crosshair,
-      'train_war_machines' => LucideIcons.rocket,
-      'train_cargo' => LucideIcons.truck,
-      'collect_resources' => LucideIcons.coins,
-      'send_ally_supply' => LucideIcons.handshake,
-      'attack_rebels' => LucideIcons.swords,
-      _ => LucideIcons.scrollText,
+      'open_heroes' => 'assets/images/bag/hero_recruit_ticket.png',
+      'watch_ad' => 'assets/images/ui/hud_free_gold_ad_icon.png',
+      'train_infantry' => 'assets/images/bag/speedup_train_15m.png',
+      'train_snipers' => 'assets/images/bag/speedup_train_15m.png',
+      'train_war_machines' => 'assets/images/bag/speedup_train_15m.png',
+      'train_cargo' => 'assets/images/bag/speedup_train_15m.png',
+      'attack_rebels' => 'assets/images/bag/atk_boost_15_8h.png',
+      'send_ally_supply' => 'assets/images/bag/gather_boost_50_8h.png',
+      _ => itemKey.isNotEmpty
+          ? 'assets/images/bag/$itemKey.png'
+          : 'assets/images/bag/speedup_15m.png',
     };
   }
 
@@ -97,358 +102,563 @@ class _DailyQuestsSheetState extends ConsumerState<DailyQuestsSheet> {
         return rank(a).compareTo(rank(b));
       });
 
-    return AaaPopupFrame(
-      title: widget.isArabic ? 'المهام اليومية' : 'Daily Quests',
-      maxWidth: 480,
-      onClose: () => Navigator.of(context).pop(),
+    final Size sz = MediaQuery.sizeOf(context);
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.72,
+          maxWidth: 480,
+          maxHeight: sz.height * 0.86,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // 1. Daily Activity Chests Strip
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: <Color>[Color(0xFF1D2C49), Color(0xFF0E1626)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.goldPrimary.withValues(alpha: 0.65),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      const Row(
-                        children: <Widget>[
-                          Icon(LucideIcons.flame, color: AppColors.goldBright, size: 16),
-                          SizedBox(width: 6),
-                          Text(
-                            'نقاط النشاط اليومي',
-                            style: TextStyle(
-                              color: AppColors.goldBright,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        '${st.totalPoints} / ${st.maxPoints}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: (st.totalPoints / st.maxPoints).clamp(0.0, 1.0),
-                      minHeight: 7,
-                      backgroundColor: const Color(0xFF0A101C),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.goldBright,
-                      ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // AAA Painted Full-Screen Template Background
+              Image.asset(
+                DailyQuestsSheet.templateAsset,
+                fit: BoxFit.fill,
+                errorBuilder: (_, _, _) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: <Color>[Color(0xFF14233F), Color(0xFF0A1120)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: DailyQuestsState.chestMilestones.map((int pts) {
-                      final bool claimed = st.claimedChests.contains(pts);
-                      final bool ready = st.totalPoints >= pts && !claimed;
-                      return Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: InkWell(
-                            onTap: st.isSubmitting
-                                ? null
-                                : () async {
-                                    if (!ready) {
-                                      ScaffoldMessenger.of(context)
-                                        ..hideCurrentSnackBar()
-                                        ..showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              claimed
-                                                  ? 'تم استلام صندوق $pts نقطة اليوم.'
-                                                  : 'صندوق $pts نقطة: ${_chestRewardsHint(pts)}',
-                                            ),
-                                          ),
-                                        );
-                                      return;
-                                    }
-                                    final String msg = await ref
-                                        .read(dailyQuestsProvider.notifier)
-                                        .claimChest(pts);
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context)
-                                      ..hideCurrentSnackBar()
-                                      ..showSnackBar(SnackBar(content: Text(msg)));
-                                  },
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 7),
-                              decoration: BoxDecoration(
-                                color: claimed
-                                    ? const Color(0xFF152033)
-                                    : ready
-                                        ? const Color(0xFF144526)
-                                        : const Color(0xFF0C1322),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: claimed
-                                      ? const Color(0xFF334155)
-                                      : ready
-                                          ? const Color(0xFF22C55E)
-                                          : const Color(0xFF7B5D2E),
-                                  width: ready ? 1.5 : 1,
-                                ),
-                              ),
-                              child: Column(
-                                children: <Widget>[
-                                  Icon(
-                                    claimed
-                                        ? LucideIcons.check
-                                        : LucideIcons.gift,
-                                    size: 17,
-                                    color: claimed
-                                        ? Colors.white38
-                                        : ready
-                                            ? const Color(0xFF4ADE80)
-                                            : AppColors.goldBright,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    claimed ? 'تم' : '$pts نقطة',
-                                    style: TextStyle(
-                                      color: claimed
-                                          ? Colors.white38
-                                          : ready
-                                              ? const Color(0xFF86EFAC)
-                                              : Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.goldBright, width: 1.8),
+                  color: const Color(0x55060D1A),
+                ),
+              ),
+
+              // Foreground Content
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    // Top Ornate Header Row
+                    Row(
+                      children: <Widget>[
+                        const SizedBox(width: 34),
+                        Expanded(
+                          child: Text(
+                            widget.isArabic ? 'المهام اليومية' : 'Daily Quests',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFFFFF2C6),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              shadows: <Shadow>[
+                                Shadow(color: Colors.black, blurRadius: 8),
+                              ],
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.of(context).pop(),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: <Color>[
+                                  Color(0xFF8B1D1D),
+                                  Color(0xFF4A0D0D),
                                 ],
                               ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.goldBright),
+                            ),
+                            child: const Icon(
+                              LucideIcons.x,
+                              color: Color(0xFFFFF2C6),
+                              size: 18,
                             ),
                           ),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
 
-            // 2. Scrollable Daily Quests List
-            Flexible(
-              child: st.isLoading && sorted.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(
-                          color: AppColors.goldBright,
+                    // Painted Daily Activity Chests Showcase Shelf
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: <Color>[Color(0xDD1A2C4D), Color(0xDD0C1527)],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.goldPrimary.withValues(alpha: 0.85),
+                          width: 1.3,
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: sorted.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 7),
-                      itemBuilder: (BuildContext _, int i) {
-                        final DailyQuestItem q = sorted[i];
-                        return Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: q.claimed
-                                ? const Color(0xFF0C121D)
-                                : const Color(0xFF131D30),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: q.canClaim
-                                  ? const Color(0xFF22C55E)
-                                  : q.claimed
-                                      ? const Color(0xFF1F2A3E)
-                                      : const Color(0xFF33476A),
-                            ),
-                          ),
-                          child: Row(
+                      child: Column(
+                        children: <Widget>[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: <Widget>[
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0B1322),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: q.canClaim
-                                        ? const Color(0xFF22C55E)
-                                        : AppColors.goldPrimary.withValues(alpha: 0.6),
-                                  ),
-                                ),
-                                child: Icon(
-                                  _questIcon(q.navAction),
-                                  size: 18,
-                                  color: q.claimed
-                                      ? Colors.white38
-                                      : AppColors.goldBright,
+                              const Text(
+                                '🔥 صناديق النشاط اليومي',
+                                style: TextStyle(
+                                  color: AppColors.goldBright,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Row(
-                                      children: <Widget>[
-                                        Expanded(
-                                          child: Text(
-                                            q.titleAr,
-                                            style: TextStyle(
-                                              color: q.claimed
-                                                  ? Colors.white54
-                                                  : Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          '+${q.points}★',
-                                          style: const TextStyle(
-                                            color: AppColors.goldBright,
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '${q.rewardBullion} ذهب • ${NumberFormatter.compact(q.rewardCash)} كاش${q.rewardItemQty > 0 ? ' • ${q.rewardItemQty}× ${_itemLabel(q.rewardItemKey)}' : ''}',
-                                      style: const TextStyle(
-                                        color: Color(0xFFB8C7E0),
-                                        fontSize: 10,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0A1220),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: AppColors.goldPrimary),
+                                ),
+                                child: Text(
+                                  '${st.totalPoints} / ${st.maxPoints}',
+                                  style: const TextStyle(
+                                    color: AppColors.goldBright,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: (st.totalPoints / st.maxPoints)
+                                  .clamp(0.0, 1.0),
+                              minHeight: 8,
+                              backgroundColor: const Color(0xFF080E1A),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.goldBright,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: DailyQuestsState.chestMilestones
+                                .map((int pts) {
+                              final bool claimed =
+                                  st.claimedChests.contains(pts);
+                              final bool ready =
+                                  st.totalPoints >= pts && !claimed;
+                              return Expanded(
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  child: InkWell(
+                                    onTap: st.isSubmitting
+                                        ? null
+                                        : () async {
+                                            if (!ready) {
+                                              ScaffoldMessenger.of(context)
+                                                ..hideCurrentSnackBar()
+                                                ..showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      claimed
+                                                          ? 'تم استلام صندوق $pts نقطة اليوم.'
+                                                          : 'صندوق $pts نقطة: ${_chestRewardsHint(pts)}',
+                                                    ),
+                                                  ),
+                                                );
+                                              return;
+                                            }
+                                            final String msg = await ref
+                                                .read(
+                                                  dailyQuestsProvider.notifier,
+                                                )
+                                                .claimChest(pts);
+                                            if (!context.mounted) return;
+                                            ScaffoldMessenger.of(context)
+                                              ..hideCurrentSnackBar()
+                                              ..showSnackBar(
+                                                SnackBar(content: Text(msg)),
+                                              );
+                                          },
+                                    borderRadius: BorderRadius.circular(11),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 6,
                                       ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Row(
-                                      children: <Widget>[
-                                        Expanded(
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(99),
-                                            child: LinearProgressIndicator(
-                                              value: q.ratio,
-                                              minHeight: 5,
-                                              backgroundColor: const Color(0xFF090F1A),
-                                              valueColor: AlwaysStoppedAnimation<Color>(
-                                                q.isCompleted
-                                                    ? const Color(0xFF22C55E)
-                                                    : AppColors.goldPrimary,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: claimed
+                                              ? const <Color>[
+                                                  Color(0xFF101829),
+                                                  Color(0xFF0A101C),
+                                                ]
+                                              : ready
+                                                  ? const <Color>[
+                                                      Color(0xFF165B33),
+                                                      Color(0xFF0C2E1B),
+                                                    ]
+                                                  : const <Color>[
+                                                      Color(0xFF182846),
+                                                      Color(0xFF0D1629),
+                                                    ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(
+                                          color: claimed
+                                              ? const Color(0xFF283752)
+                                              : ready
+                                                  ? const Color(0xFF4ADE80)
+                                                  : AppColors.goldPrimary,
+                                          width: ready ? 1.6 : 1.1,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        children: <Widget>[
+                                          Opacity(
+                                            opacity: claimed ? 0.35 : 1.0,
+                                            child: SizedBox(
+                                              width: 34,
+                                              height: 34,
+                                              child: Image.asset(
+                                                DailyQuestsSheet.chestAsset,
+                                                fit: BoxFit.contain,
+                                                errorBuilder: (_, _, _) => Icon(
+                                                  LucideIcons.gift,
+                                                  size: 22,
+                                                  color: ready
+                                                      ? const Color(0xFF4ADE80)
+                                                      : AppColors.goldBright,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          '${NumberFormatter.compact(q.progress)}/${NumberFormatter.compact(q.target)}',
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            claimed ? 'تم ✓' : '$pts نقطة',
+                                            style: TextStyle(
+                                              color: claimed
+                                                  ? Colors.white54
+                                                  : ready
+                                                      ? const Color(0xFF86EFAC)
+                                                      : const Color(0xFFFFEEB8),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Scrollable AAA Quest Rows
+                    Expanded(
+                      child: st.isLoading && sorted.isEmpty
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.goldBright,
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: sorted.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (BuildContext _, int i) {
+                                final DailyQuestItem q = sorted[i];
+                                return Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: q.claimed
+                                          ? const <Color>[
+                                              Color(0xBB0A111D),
+                                              Color(0xBB070C15),
+                                            ]
+                                          : const <Color>[
+                                              Color(0xE0162745),
+                                              Color(0xE00C172C),
+                                            ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(13),
+                                    border: Border.all(
+                                      color: q.canClaim
+                                          ? const Color(0xFF4ADE80)
+                                          : q.claimed
+                                              ? const Color(0xFF202D44)
+                                              : const Color(0xFF8C6D32),
+                                      width: q.canClaim ? 1.5 : 1.1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: <Widget>[
+                                      // Painted Quest Icon Plaque
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF091120),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: q.canClaim
+                                                ? const Color(0xFF4ADE80)
+                                                : AppColors.goldBright,
+                                            width: 1.2,
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              if (q.claimed)
-                                const Icon(
-                                  LucideIcons.check,
-                                  color: Color(0xFF22C55E),
-                                  size: 20,
-                                )
-                              else if (q.canClaim)
-                                ElevatedButton(
-                                  onPressed: st.isSubmitting
-                                      ? null
-                                      : () async {
-                                          final String msg = await ref
-                                              .read(dailyQuestsProvider.notifier)
-                                              .claimQuest(q.questKey);
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context)
-                                            ..hideCurrentSnackBar()
-                                            ..showSnackBar(
-                                              SnackBar(content: Text(msg)),
+                                        child: Image.asset(
+                                          _questAsset(
+                                            q.navAction,
+                                            q.rewardItemKey,
+                                          ),
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            LucideIcons.scrollText,
+                                            color: AppColors.goldBright,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            Row(
+                                              children: <Widget>[
+                                                Expanded(
+                                                  child: Text(
+                                                    q.titleAr,
+                                                    style: TextStyle(
+                                                      color: q.claimed
+                                                          ? Colors.white54
+                                                          : Colors.white,
+                                                      fontSize: 12.5,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 1.5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xFF2B200B,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      99,
+                                                    ),
+                                                    border: Border.all(
+                                                      color:
+                                                          AppColors.goldPrimary,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    '+${q.points}★',
+                                                    style: const TextStyle(
+                                                      color:
+                                                          AppColors.goldBright,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              '🪙 ${q.rewardBullion} ذهب  •  ${NumberFormatter.compact(q.rewardCash)} كاش${q.rewardItemQty > 0 ? '  •  ${q.rewardItemQty}× ${_itemLabel(q.rewardItemKey)}' : ''}',
+                                              style: const TextStyle(
+                                                color: Color(0xFFD0DFF5),
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Row(
+                                              children: <Widget>[
+                                                Expanded(
+                                                  child: ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      99,
+                                                    ),
+                                                    child:
+                                                        LinearProgressIndicator(
+                                                      value: q.ratio,
+                                                      minHeight: 6,
+                                                      backgroundColor:
+                                                          const Color(
+                                                        0xFF070D18,
+                                                      ),
+                                                      valueColor:
+                                                          AlwaysStoppedAnimation<
+                                                              Color>(
+                                                        q.isCompleted
+                                                            ? const Color(
+                                                                0xFF4ADE80,
+                                                              )
+                                                            : AppColors
+                                                                .goldBright,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  '${NumberFormatter.compact(q.progress)}/${NumberFormatter.compact(q.target)}',
+                                                  style: const TextStyle(
+                                                    color: Color(0xFFFFEEB8),
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      if (q.claimed)
+                                        const Icon(
+                                          LucideIcons.check,
+                                          color: Color(0xFF4ADE80),
+                                          size: 22,
+                                        )
+                                      else if (q.canClaim)
+                                        _QuestBeveledBtn(
+                                          label: 'استلام',
+                                          isGreen: true,
+                                          onTap: st.isSubmitting
+                                              ? null
+                                              : () async {
+                                                  final String msg = await ref
+                                                      .read(
+                                                        dailyQuestsProvider
+                                                            .notifier,
+                                                      )
+                                                      .claimQuest(q.questKey);
+                                                  if (!context.mounted) return;
+                                                  ScaffoldMessenger.of(context)
+                                                    ..hideCurrentSnackBar()
+                                                    ..showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(msg),
+                                                      ),
+                                                    );
+                                                },
+                                        )
+                                      else
+                                        _QuestBeveledBtn(
+                                          label: 'انتقال',
+                                          isGreen: false,
+                                          onTap: () {
+                                            Navigator.of(context).pop();
+                                            widget.onNavigateAction(
+                                              q.navAction,
                                             );
-                                        },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF16A34A),
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    minimumSize: const Size(60, 32),
+                                          },
+                                        ),
+                                    ],
                                   ),
-                                  child: const Text(
-                                    'استلام',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                )
-                              else
-                                OutlinedButton(
-                                  onPressed: () {
-                                    Navigator.of(context).pop();
-                                    widget.onNavigateAction(q.navAction);
-                                  },
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.goldBright,
-                                    side: const BorderSide(
-                                      color: AppColors.goldPrimary,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
-                                    minimumSize: const Size(60, 32),
-                                  ),
-                                  child: const Text(
-                                    'انتقال',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
+                                );
+                              },
+                            ),
                     ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestBeveledBtn extends StatelessWidget {
+  const _QuestBeveledBtn({
+    required this.label,
+    required this.isGreen,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isGreen;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 66),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isGreen
+                ? const <Color>[
+                    Color(0xFF4ADE80),
+                    Color(0xFF16A34A),
+                    Color(0xFF14532D),
+                  ]
+                : const <Color>[
+                    Color(0xFFF6D97C),
+                    Color(0xFFC9952C),
+                    Color(0xFF8C5D11),
+                  ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: isGreen ? const Color(0xFFBBF7D0) : const Color(0xFFFFF3C4),
+            width: 1.2,
+          ),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x88000000),
+              blurRadius: 5,
+              offset: Offset(0, 2),
             ),
           ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isGreen ? Colors.white : const Color(0xFF1D1203),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ),
     );

@@ -214,6 +214,9 @@ class CityHudOverlay extends StatelessWidget {
                 const SizedBox(height: 6),
                 _OrnateSideMedallion(
                   key: const Key('hud_daily_quests_orb'),
+                  assetPath: 'assets/images/ui/hud_daily_quests_icon.png',
+                  fallbackAssetPath: GameAssets.hudEventsIcon,
+                  assetPadding: 2,
                   icon: LucideIcons.scrollText,
                   label: isArabic ? 'المهام' : 'Quests',
                   tooltip: isArabic ? 'المهام اليومية' : 'Daily Quests',
@@ -226,6 +229,9 @@ class CityHudOverlay extends StatelessWidget {
                 const SizedBox(height: 6),
                 _OrnateSideMedallion(
                   key: const Key('hud_watch_ad_orb'),
+                  assetPath: 'assets/images/ui/hud_free_gold_ad_icon.png',
+                  fallbackAssetPath: GameAssets.hudVip,
+                  assetPadding: 2,
                   icon: LucideIcons.clapperboard,
                   label: isArabic ? 'هدايا' : 'Free Gold',
                   tooltip: isArabic

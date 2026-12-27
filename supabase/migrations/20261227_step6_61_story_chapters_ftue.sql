@@ -178,19 +178,19 @@ BEGIN
 
   SELECT COALESCE(SUM(level), 0)
     INTO v_research_sum
-    FROM public.player_research
+    FROM public.player_science_research
    WHERE user_id = p_user_id;
 
   SELECT COALESCE(power_score, 0),
          COALESCE(cash, 0),
-         CASE WHEN COALESCE(avatar_url, '') <> '' THEN 1 ELSE 0 END
+         CASE WHEN COALESCE(avatar_id, '') <> '' THEN 1 ELSE 0 END
     INTO v_power, v_cash, v_avatar_done
     FROM public.player_profiles
    WHERE id = p_user_id;
 
   SELECT COALESCE(wall_level, 1)
     INTO v_wall_lv
-    FROM public.player_defenses
+    FROM public.player_city_defenses
    WHERE user_id = p_user_id;
 
   IF v_avatar_done = 0 THEN

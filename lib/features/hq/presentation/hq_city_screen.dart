@@ -374,6 +374,11 @@ class _HqCityScreenState extends ConsumerState<HqCityScreen>
       }
       await Future<void>.delayed(const Duration(milliseconds: 900));
       if (!mounted || _initialNameDialogOpen) return;
+      // Never interrupt mandatory Chapter 1 FTUE welcome briefing with a store promo popup!
+      final StoryChaptersState chState = ref.read(storyChaptersProvider);
+      if (chState.isMandatoryChapter || !chState.ftueWelcomeSeen) {
+        return;
+      }
       await LoginPromoPopupDialog.maybeShow(
         context,
         isArabic: isArabic,
