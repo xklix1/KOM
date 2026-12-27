@@ -505,23 +505,23 @@ LANGUAGE sql
 IMMUTABLE
 AS $$
   SELECT * FROM (VALUES
-    ('upgrade_building',    'تطوير مبنى (1 مرة)',               1::bigint,     20, 0, 80000::bigint,  'speedup_15m',         2, 'upgrade_building',  1),
-    ('recruit_hero',        'تجنيد بطل في واجهة الأبطال',       1::bigint,     20, 0, 80000::bigint,  'hero_shard_generic',  1, 'open_heroes',       2),
-    ('watch_rewarded_ad',   'مشاهدة إعلان مجاني للهدايا',       1::bigint,     20, 0, 100000::bigint, 'speedup_15m',         2, 'watch_ad',          3),
-    ('train_infantry_1',    'تجنيد 10 من المشاة',              10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_infantry',    4),
-    ('train_infantry_2',    'تجنيد 50 من المشاة',              50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_infantry',    5),
-    ('train_snipers_1',     'تجنيد 10 من القناصة',             10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_snipers',     6),
-    ('train_snipers_2',     'تجنيد 50 من القناصة',             50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_snipers',     7),
-    ('train_war_machines_1','تجنيد 10 من آلات الحرب',          10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_war_machines',8),
-    ('train_war_machines_2','تجنيد 50 من آلات الحرب',          50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_war_machines',9),
-    ('train_cargo_1',       'تجنيد 10 من فرق الشحن',           10::bigint,     10, 0, 50000::bigint,  'speedup_15m',         1, 'train_cargo',      10),
-    ('train_cargo_2',       'تجنيد 50 من فرق الشحن',           50::bigint,     15, 0, 100000::bigint, 'speedup_15m',         2, 'train_cargo',      11),
-    ('collect_cash',        'جمع 50,000 كاش',               50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',12),
-    ('collect_food',        'جمع 50,000 غذاء',              50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',13),
-    ('collect_iron',        'جمع 50,000 حديد',              50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',14),
-    ('collect_oil',         'جمع 50,000 بترول',             50000::bigint,     10, 0, 40000::bigint,  'speedup_15m',         1, 'collect_resources',15),
-    ('send_ally_supply',    'إرسال موارد مساعدة لحليف',         1::bigint,     20, 0, 100000::bigint, 'speedup_15m',         2, 'send_ally_supply', 16),
-    ('attack_rebels',       'مهاجمة 10 معسكرات متمردين',       10::bigint,     25, 0, 150000::bigint, 'hero_recruit_ticket', 1, 'attack_rebels',    17)
+    ('upgrade_building',    'تطوير مبنى (1 مرة)',               1::bigint,     20, 0, 15000::bigint, 'speedup_15m',         1, 'upgrade_building',  1),
+    ('recruit_hero',        'تجنيد بطل في واجهة الأبطال',       1::bigint,     20, 0, 15000::bigint, 'hero_shard_generic',  1, 'open_heroes',       2),
+    ('watch_rewarded_ad',   'مشاهدة إعلان مجاني للهدايا',       1::bigint,     20, 0, 20000::bigint, 'speedup_15m',         1, 'watch_ad',          3),
+    ('train_infantry_1',    'تجنيد 10 من المشاة',              10::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'train_infantry',    4),
+    ('train_infantry_2',    'تجنيد 50 من المشاة',              50::bigint,     15, 0, 20000::bigint, 'speedup_15m',         2, 'train_infantry',    5),
+    ('train_snipers_1',     'تجنيد 10 من القناصة',             10::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'train_snipers',     6),
+    ('train_snipers_2',     'تجنيد 50 من القناصة',             50::bigint,     15, 0, 20000::bigint, 'speedup_15m',         2, 'train_snipers',     7),
+    ('train_war_machines_1','تجنيد 10 من آلات الحرب',          10::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'train_war_machines',8),
+    ('train_war_machines_2','تجنيد 50 من آلات الحرب',          50::bigint,     15, 0, 20000::bigint, 'speedup_15m',         2, 'train_war_machines',9),
+    ('train_cargo_1',       'تجنيد 10 من فرق الشحن',           10::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'train_cargo',      10),
+    ('train_cargo_2',       'تجنيد 50 من فرق الشحن',           50::bigint,     15, 0, 20000::bigint, 'speedup_15m',         2, 'train_cargo',      11),
+    ('collect_cash',        'جمع 50,000 كاش',               50000::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'collect_resources',12),
+    ('collect_food',        'جمع 50,000 غذاء',              50000::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'collect_resources',13),
+    ('collect_iron',        'جمع 50,000 حديد',              50000::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'collect_resources',14),
+    ('collect_oil',         'جمع 50,000 بترول',             50000::bigint,     10, 0, 10000::bigint, 'speedup_15m',         1, 'collect_resources',15),
+    ('send_ally_supply',    'إرسال موارد مساعدة لحليف',         1::bigint,     20, 0, 20000::bigint, 'speedup_15m',         1, 'send_ally_supply', 16),
+    ('attack_rebels',       'مهاجمة 10 معسكرات متمردين',       10::bigint,     25, 0, 25000::bigint, 'hero_recruit_ticket', 1, 'attack_rebels',    17)
   ) AS t(quest_key, title_ar, target, points, reward_bullion, reward_cash, reward_item_key, reward_item_qty, nav_action, sort_order);
 $$;
 
@@ -697,17 +697,17 @@ BEGIN
   END IF;
 
   IF p_milestone_points = 40 THEN
-    v_bullion := 0; v_cash := 150000;
-    v_items := '{"speedup_15m": 3}'::jsonb;
+    v_bullion := 0; v_cash := 15000;
+    v_items := '{"speedup_15m": 1}'::jsonb;
   ELSIF p_milestone_points = 80 THEN
-    v_bullion := 0; v_cash := 300000;
-    v_items := '{"speedup_60m": 2, "hero_shard_generic": 2}'::jsonb;
+    v_bullion := 0; v_cash := 20000;
+    v_items := '{"speedup_60m": 1, "hero_shard_generic": 1}'::jsonb;
   ELSIF p_milestone_points = 120 THEN
-    v_bullion := 0; v_cash := 500000;
-    v_items := '{"speedup_60m": 3, "hero_recruit_ticket": 1}'::jsonb;
+    v_bullion := 0; v_cash := 25000;
+    v_items := '{"speedup_60m": 2, "hero_recruit_ticket": 1}'::jsonb;
   ELSIF p_milestone_points = 160 THEN
-    v_bullion := 0; v_cash := 800000;
-    v_items := '{"speedup_60m": 4, "hero_recruit_ticket": 2, "hero_shard_generic": 4}'::jsonb;
+    v_bullion := 0; v_cash := 35000;
+    v_items := '{"speedup_60m": 2, "hero_recruit_ticket": 1, "hero_shard_generic": 2}'::jsonb;
   END IF;
 
   INSERT INTO public.player_daily_chest_claims (user_id, quest_date, milestone_points)

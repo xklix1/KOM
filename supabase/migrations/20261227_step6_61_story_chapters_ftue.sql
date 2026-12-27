@@ -215,40 +215,40 @@ BEGIN
 
   IF p_chapter_no = 1 THEN
     RETURN QUERY VALUES
-      ('ch1_hq_lv2', 'ترقية الشركة الأم للمستوى 2', 'اضغط على «الشركة الأم» في منتصف المدينة لترقيتها إلى المستوى 2 وفتح قدرات جديدة.', LEAST(v_hq_lv, 2)::bigint, 2::bigint, 0, 150000::bigint, 'speedup_15m', 2, 'upgrade_hq', 'hq_center', 1),
-      ('ch1_train_infantry', 'تجنيد 10 جنود مشاة', 'الآن نحتاج لجيش يحمي مدينتنا! اضغط على «ثكنة المشاة» ودرّب 10 جنود.', LEAST(v_inf_units, 10)::bigint, 10::bigint, 0, 120000::bigint, 'speedup_15m', 2, 'train_infantry', 'barracks', 2),
-      ('ch1_recruit_hero', 'تجنيد بطل لقيادة قواتك', 'الأبطال يضاعفون قوة جيشك! اضغط على زر «الأبطال» بالأسفل لتجنيد أول بطل.', LEAST(v_heroes_count, 1)::bigint, 1::bigint, 0, 150000::bigint, 'hero_shard_generic', 3, 'open_heroes', 'dock_heroes', 3),
-      ('ch1_collect_res', 'تأمين موارد المدينة (50K كاش)', 'الموارد هي عصب الإمبراطورية! اضغط على «تحصيل الكل» لجمع أرباح مدينتك.', LEAST(v_cash, 50000)::bigint, 50000::bigint, 0, 120000::bigint, 'speedup_15m', 2, 'collect_resources', 'collect_pill', 4),
-      ('ch1_avatar_profile', 'تخصيص صورتك المصغرة (ملف القائد)', 'اضغط على صورتك أعلى اليمين لاختيار صورة بطل مميزة لملفك الشخصي!', COALESCE(v_avatar_done, 0)::bigint, 1::bigint, 0, 100000::bigint, 'speedup_15m', 2, 'open_profile', 'top_avatar', 5),
-      ('ch1_attack_rebel', 'مهاجمة معسكر متمردين على الخريطة', 'حان وقت أول معركة! اضغط على زر «الخريطة» أسفل اليمين وهاجم معسكر متمردين.', LEAST(v_rebel_attacks, 1)::bigint, 1::bigint, 0, 200000::bigint, 'hero_recruit_ticket', 1, 'attack_rebels', 'dock_map', 6);
+      ('ch1_hq_lv2', 'ترقية الشركة الأم للمستوى 2', 'اضغط على «الشركة الأم» في منتصف المدينة لترقيتها إلى المستوى 2 وفتح قدرات جديدة.', LEAST(v_hq_lv, 2)::bigint, 2::bigint, 0, 15000::bigint, 'speedup_15m', 2, 'upgrade_hq', 'hq_center', 1),
+      ('ch1_train_infantry', 'تجنيد 10 جنود مشاة', 'الآن نحتاج لجيش يحمي مدينتنا! اضغط على «ثكنة المشاة» ودرّب 10 جنود.', LEAST(v_inf_units, 10)::bigint, 10::bigint, 0, 10000::bigint, 'speedup_15m', 2, 'train_infantry', 'barracks', 2),
+      ('ch1_recruit_hero', 'تجنيد بطل لقيادة قواتك', 'الأبطال يضاعفون قوة جيشك! اضغط على زر «الأبطال» بالأسفل لتجنيد أول بطل.', LEAST(v_heroes_count, 1)::bigint, 1::bigint, 0, 15000::bigint, 'hero_shard_generic', 2, 'open_heroes', 'dock_heroes', 3),
+      ('ch1_collect_res', 'تأمين موارد المدينة (50K كاش)', 'الموارد هي عصب الإمبراطورية! اضغط على «تحصيل الكل» لجمع أرباح مدينتك.', LEAST(v_cash, 50000)::bigint, 50000::bigint, 0, 10000::bigint, 'speedup_15m', 1, 'collect_resources', 'collect_pill', 4),
+      ('ch1_avatar_profile', 'تخصيص صورتك المصغرة (ملف القائد)', 'اضغط على صورتك أعلى اليمين لاختيار صورة بطل مميزة لملفك الشخصي!', COALESCE(v_avatar_done, 0)::bigint, 1::bigint, 0, 10000::bigint, 'speedup_15m', 1, 'open_profile', 'top_avatar', 5),
+      ('ch1_attack_rebel', 'مهاجمة معسكر متمردين على الخريطة', 'حان وقت أول معركة! اضغط على زر «الخريطة» أسفل اليمين وهاجم معسكر متمردين.', LEAST(v_rebel_attacks, 1)::bigint, 1::bigint, 0, 20000::bigint, 'hero_recruit_ticket', 1, 'attack_rebels', 'dock_map', 6);
   ELSIF p_chapter_no = 2 THEN
     RETURN QUERY VALUES
-      ('ch2_hq_lv4', 'ترقية الشركة الأم للمستوى 4', 'ارفع مستوى الشركة الأم إلى 4 لتوسيع حدود مدينتك.', LEAST(v_hq_lv, 4)::bigint, 4::bigint, 0, 250000::bigint, 'speedup_60m', 1, 'upgrade_hq', 'hq_center', 1),
-      ('ch2_inf_lv3', 'ترقية ثكنة المشاة للمستوى 3', 'طوّر ثكنة المشاة لفتح فئات جنود أقوى.', LEAST(v_inf_lv, 3)::bigint, 3::bigint, 0, 200000::bigint, 'speedup_15m', 3, 'train_infantry', 'barracks', 2),
-      ('ch2_sniper_lv2', 'تطوير أكاديمية القناصة للمستوى 2', 'القناصة يخترقون دفاعات العدو من بعيد.', LEAST(v_snp_lv, 2)::bigint, 2::bigint, 0, 200000::bigint, 'speedup_15m', 3, 'train_snipers', 'barracks', 3),
-      ('ch2_research_lv2', 'تطوير مركز الأبحاث للمستوى 2', 'العلوم والتكنولوجيا تصنع الفارق في المعارك.', LEAST(v_res_lv, 2)::bigint, 2::bigint, 0, 200000::bigint, 'speedup_15m', 3, 'open_research', 'hq_center', 4),
-      ('ch2_rebels_3', 'مهاجمة 3 معسكرات متمردين', 'طهّر محيط مدينتك من المتمردين واغنم مواردهم.', LEAST(v_rebel_attacks, 3)::bigint, 3::bigint, 0, 250000::bigint, 'hero_shard_generic', 4, 'attack_rebels', 'dock_map', 5);
+      ('ch2_hq_lv4', 'ترقية الشركة الأم للمستوى 4', 'ارفع مستوى الشركة الأم إلى 4 لتوسيع حدود مدينتك.', LEAST(v_hq_lv, 4)::bigint, 4::bigint, 0, 20000::bigint, 'speedup_60m', 1, 'upgrade_hq', 'hq_center', 1),
+      ('ch2_inf_lv3', 'ترقية ثكنة المشاة للمستوى 3', 'طوّر ثكنة المشاة لفتح فئات جنود أقوى.', LEAST(v_inf_lv, 3)::bigint, 3::bigint, 0, 15000::bigint, 'speedup_15m', 2, 'train_infantry', 'barracks', 2),
+      ('ch2_sniper_lv2', 'تطوير أكاديمية القناصة للمستوى 2', 'القناصة يخترقون دفاعات العدو من بعيد.', LEAST(v_snp_lv, 2)::bigint, 2::bigint, 0, 15000::bigint, 'speedup_15m', 2, 'train_snipers', 'barracks', 3),
+      ('ch2_research_lv2', 'تطوير مركز الأبحاث للمستوى 2', 'العلوم والتكنولوجيا تصنع الفارق في المعارك.', LEAST(v_res_lv, 2)::bigint, 2::bigint, 0, 15000::bigint, 'speedup_15m', 2, 'open_research', 'hq_center', 4),
+      ('ch2_rebels_3', 'مهاجمة 3 معسكرات متمردين', 'طهّر محيط مدينتك من المتمردين واغنم مواردهم.', LEAST(v_rebel_attacks, 3)::bigint, 3::bigint, 0, 20000::bigint, 'hero_shard_generic', 3, 'attack_rebels', 'dock_map', 5);
   ELSIF p_chapter_no = 3 THEN
     RETURN QUERY VALUES
-      ('ch3_hq_lv6', 'ترقية الشركة الأم للمستوى 6', 'ارتقِ بمدينتك إلى المستوى 6 لفتح منشآت متقدمة.', LEAST(v_hq_lv, 6)::bigint, 6::bigint, 0, 400000::bigint, 'speedup_60m', 2, 'upgrade_hq', 'hq_center', 1),
-      ('ch3_wall_lv4', 'تطوير السور الدفاعي للمستوى 4', 'حصّن سور مدينتك ضد هجمات الأعداء.', LEAST(v_wall_lv, 4)::bigint, 4::bigint, 0, 300000::bigint, 'shield_8h', 1, 'open_defense', 'hud_defense', 2),
-      ('ch3_hosp_lv3', 'تطوير المستشفى للمستوى 3', 'ارفع سعة المستشفى لحماية جرحى المعارك.', LEAST(v_hosp_lv, 3)::bigint, 3::bigint, 0, 300000::bigint, 'speedup_15m', 4, 'open_hospital', 'hq_center', 3),
-      ('ch3_alliance', 'الانضمام إلى تحالف أو تأسيسه', 'القوة في الاتحاد — انضم لتحالف لمساعدة حلفائك.', v_has_alliance::bigint, 1::bigint, 0, 400000::bigint, 'hero_recruit_ticket', 2, 'open_alliance', 'dock_alliance', 4),
-      ('ch3_gear', 'تجهيز قطعة عتاد عسكري', 'جهّز عتاد القائد لرفع هجومك ودفاعك.', LEAST(v_equipped_gear, 1)::bigint, 1::bigint, 0, 300000::bigint, 'speedup_60m', 2, 'open_profile', 'top_avatar', 5);
+      ('ch3_hq_lv6', 'ترقية الشركة الأم للمستوى 6', 'ارتقِ بمدينتك إلى المستوى 6 لفتح منشآت متقدمة.', LEAST(v_hq_lv, 6)::bigint, 6::bigint, 0, 20000::bigint, 'speedup_60m', 1, 'upgrade_hq', 'hq_center', 1),
+      ('ch3_wall_lv4', 'تطوير السور الدفاعي للمستوى 4', 'حصّن سور مدينتك ضد هجمات الأعداء.', LEAST(v_wall_lv, 4)::bigint, 4::bigint, 0, 15000::bigint, 'shield_8h', 1, 'open_defense', 'hud_defense', 2),
+      ('ch3_hosp_lv3', 'تطوير المستشفى للمستوى 3', 'ارفع سعة المستشفى لحماية جرحى المعارك.', LEAST(v_hosp_lv, 3)::bigint, 3::bigint, 0, 15000::bigint, 'speedup_15m', 3, 'open_hospital', 'hq_center', 3),
+      ('ch3_alliance', 'الانضمام إلى تحالف أو تأسيسه', 'القوة في الاتحاد — انضم لتحالف لمساعدة حلفائك.', v_has_alliance::bigint, 1::bigint, 0, 20000::bigint, 'hero_recruit_ticket', 1, 'open_alliance', 'dock_alliance', 4),
+      ('ch3_gear', 'تجهيز قطعة عتاد عسكري', 'جهّز عتاد القائد لرفع هجومك ودفاعك.', LEAST(v_equipped_gear, 1)::bigint, 1::bigint, 0, 20000::bigint, 'speedup_60m', 1, 'open_profile', 'top_avatar', 5);
   ELSIF p_chapter_no = 4 THEN
     RETURN QUERY VALUES
-      ('ch4_hq_lv8', 'ترقية الشركة الأم للمستوى 8', 'استعد لحروب الممالك بترقية الشركة الأم للمستوى 8.', LEAST(v_hq_lv, 8)::bigint, 8::bigint, 0, 600000::bigint, 'speedup_60m', 3, 'upgrade_hq', 'hq_center', 1),
-      ('ch4_wm_lv4', 'تطوير قاعدة آلات الحرب للمستوى 4', 'آلات الحرب تمنحك تفوقاً ساحقاً في المعارك.', LEAST(v_wm_lv, 4)::bigint, 4::bigint, 0, 500000::bigint, 'speedup_60m', 2, 'train_war_machines', 'barracks', 2),
-      ('ch4_hero_lv10', 'رفع مستوى بطل إلى 10', 'طوّر بطلك الأساسي ليقود جحافل الجيش.', LEAST(v_max_hero_lv, 10)::bigint, 10::bigint, 0, 500000::bigint, 'hero_skill_book', 2, 'open_heroes', 'dock_heroes', 3),
-      ('ch4_ally_supply', 'إرسال موارد مساعدة لحليف', 'ادعم حليفك بقافلة موارد على خريطة العالم.', LEAST(v_ally_supplies, 1)::bigint, 1::bigint, 0, 500000::bigint, 'speedup_60m', 2, 'send_ally_supply', 'dock_map', 4),
-      ('ch4_rebels_5', 'مهاجمة 5 معسكرات متمردين', 'أثبت هيمنتك على خريطة العالم.', LEAST(v_rebel_attacks, 5)::bigint, 5::bigint, 0, 600000::bigint, 'hero_recruit_ticket', 2, 'attack_rebels', 'dock_map', 5);
+      ('ch4_hq_lv8', 'ترقية الشركة الأم للمستوى 8', 'استعد لحروب الممالك بترقية الشركة الأم للمستوى 8.', LEAST(v_hq_lv, 8)::bigint, 8::bigint, 0, 25000::bigint, 'speedup_60m', 2, 'upgrade_hq', 'hq_center', 1),
+      ('ch4_wm_lv4', 'تطوير قاعدة آلات الحرب للمستوى 4', 'آلات الحرب تمنحك تفوقاً ساحقاً في المعارك.', LEAST(v_wm_lv, 4)::bigint, 4::bigint, 0, 20000::bigint, 'speedup_60m', 1, 'train_war_machines', 'barracks', 2),
+      ('ch4_hero_lv10', 'رفع مستوى بطل إلى 10', 'طوّر بطلك الأساسي ليقود جحافل الجيش.', LEAST(v_max_hero_lv, 10)::bigint, 10::bigint, 0, 20000::bigint, 'hero_skill_book', 1, 'open_heroes', 'dock_heroes', 3),
+      ('ch4_ally_supply', 'إرسال موارد مساعدة لحليف', 'ادعم حليفك بقافلة موارد على خريطة العالم.', LEAST(v_ally_supplies, 1)::bigint, 1::bigint, 0, 20000::bigint, 'speedup_60m', 1, 'send_ally_supply', 'dock_map', 4),
+      ('ch4_rebels_5', 'مهاجمة 5 معسكرات متمردين', 'أثبت هيمنتك على خريطة العالم.', LEAST(v_rebel_attacks, 5)::bigint, 5::bigint, 0, 25000::bigint, 'hero_recruit_ticket', 1, 'attack_rebels', 'dock_map', 5);
   ELSE
     RETURN QUERY VALUES
-      ('ch5_hq_lv10', 'ترقية الشركة الأم للمستوى 10', 'الوصول للمستوى 10 يفتح أبواب السيادة الإمبراطورية.', LEAST(v_hq_lv, 10)::bigint, 10::bigint, 0, 1200000::bigint, 'speedup_3h', 2, 'upgrade_hq', 'hq_center', 1),
-      ('ch5_power_50k', 'الوصول إلى قوة 50,000', 'ارفع قوتك العسكرية والاقتصادية إلى 50,000.', LEAST(v_power, 50000)::bigint, 50000::bigint, 0, 1200000::bigint, 'hero_shard_generic', 10, 'upgrade_hq', 'hq_center', 2),
-      ('ch5_units_200', 'امتلاك 200 جندي في جيشك', 'كوّن جيشاً مهيباً يرهب الخصوم.', LEAST(v_total_units, 200)::bigint, 200::bigint, 0, 1000000::bigint, 'speedup_60m', 3, 'train_infantry', 'barracks', 3),
-      ('ch5_research_5', 'إكمال 5 مستويات أبحاث علمية', 'استثمر في شجرة العلوم لتقوية إمبراطوريتك.', LEAST(v_research_sum, 5)::bigint, 5::bigint, 0, 1000000::bigint, 'speedup_60m', 3, 'open_research', 'hq_center', 4),
-      ('ch5_rebels_10', 'مهاجمة 10 معسكرات متمردين', 'أحكم قبضتك على أراضي الإمبراطورية.', LEAST(v_rebel_attacks, 10)::bigint, 10::bigint, 0, 1200000::bigint, 'hero_recruit_ticket', 3, 'attack_rebels', 'dock_map', 5);
+      ('ch5_hq_lv10', 'ترقية الشركة الأم للمستوى 10', 'الوصول للمستوى 10 يفتح أبواب السيادة الإمبراطورية.', LEAST(v_hq_lv, 10)::bigint, 10::bigint, 0, 25000::bigint, 'speedup_3h', 1, 'upgrade_hq', 'hq_center', 1),
+      ('ch5_power_50k', 'الوصول إلى قوة 50,000', 'ارفع قوتك العسكرية والاقتصادية إلى 50,000.', LEAST(v_power, 50000)::bigint, 50000::bigint, 0, 25000::bigint, 'hero_shard_generic', 5, 'upgrade_hq', 'hq_center', 2),
+      ('ch5_units_200', 'امتلاك 200 جندي في جيشك', 'كوّن جيشاً مهيباً يرهب الخصوم.', LEAST(v_total_units, 200)::bigint, 200::bigint, 0, 25000::bigint, 'speedup_60m', 2, 'train_infantry', 'barracks', 3),
+      ('ch5_research_5', 'إكمال 5 مستويات أبحاث علمية', 'استثمر في شجرة العلوم لتقوية إمبراطوريتك.', LEAST(v_research_sum, 5)::bigint, 5::bigint, 0, 25000::bigint, 'speedup_60m', 2, 'open_research', 'hq_center', 4),
+      ('ch5_rebels_10', 'مهاجمة 10 معسكرات متمردين', 'أحكم قبضتك على أراضي الإمبراطورية.', LEAST(v_rebel_attacks, 10)::bigint, 10::bigint, 0, 25000::bigint, 'hero_recruit_ticket', 2, 'attack_rebels', 'dock_map', 5);
   END IF;
 END;
 $$;
@@ -301,11 +301,11 @@ BEGIN
   END;
 
   v_grand_reward := CASE v_chapter
-    WHEN 1 THEN '5 مفاتيح تجنيد • 10 شظايا بطل • 4× مسرّع 60د • 500K كاش وغذاء'
-    WHEN 2 THEN '6 مفاتيح تجنيد • 15 شظية بطل • 5× مسرّع 60د • 1M كاش وغذاء'
-    WHEN 3 THEN '8 مفاتيح تجنيد • درع 24س • 6× مسرّع 60د • 2M كاش وغذاء'
-    WHEN 4 THEN '10 مفاتيح تجنيد • 5 كتب مهارة • 4× مسرّع 3س • 3M كاش وغذاء'
-    ELSE '20 مفتاح تجنيد • 40 شظية بطل • 8× مسرّع 3س • 5M كاش وغذاء'
+    WHEN 1 THEN '3 مفاتيح تجنيد • 5 شظايا بطل • 2× مسرّع 60د • 25K كاش وغذاء'
+    WHEN 2 THEN '4 مفاتيح تجنيد • 8 شظايا بطل • 3× مسرّع 60د • 35K كاش وغذاء'
+    WHEN 3 THEN '5 مفاتيح تجنيد • درع 8س • 3× مسرّع 60د • 45K كاش وغذاء'
+    WHEN 4 THEN '6 مفاتيح تجنيد • 2 كتاب مهارة • 2× مسرّع 3س • 60K كاش وغذاء'
+    ELSE '10 مفاتيح تجنيد • 15 شظية بطل • 3× مسرّع 3س • 80K كاش وغذاء'
   END;
 
   SELECT COALESCE(jsonb_agg(
@@ -450,20 +450,20 @@ BEGIN
   END IF;
 
   IF p_chapter_no = 1 THEN
-    v_bullion := 0; v_cash := 500000; v_food := 500000;
-    v_items := '{"hero_recruit_ticket": 5, "hero_shard_generic": 10, "speedup_60m": 4}'::jsonb;
+    v_bullion := 0; v_cash := 25000; v_food := 25000;
+    v_items := '{"hero_recruit_ticket": 3, "hero_shard_generic": 5, "speedup_60m": 2}'::jsonb;
   ELSIF p_chapter_no = 2 THEN
-    v_bullion := 0; v_cash := 1000000; v_food := 1000000;
-    v_items := '{"hero_recruit_ticket": 6, "hero_shard_generic": 15, "speedup_60m": 5}'::jsonb;
+    v_bullion := 0; v_cash := 35000; v_food := 35000;
+    v_items := '{"hero_recruit_ticket": 4, "hero_shard_generic": 8, "speedup_60m": 3}'::jsonb;
   ELSIF p_chapter_no = 3 THEN
-    v_bullion := 0; v_cash := 2000000; v_food := 2000000;
-    v_items := '{"hero_recruit_ticket": 8, "shield_24h": 1, "speedup_60m": 6}'::jsonb;
+    v_bullion := 0; v_cash := 45000; v_food := 45000;
+    v_items := '{"hero_recruit_ticket": 5, "shield_8h": 1, "speedup_60m": 3}'::jsonb;
   ELSIF p_chapter_no = 4 THEN
-    v_bullion := 0; v_cash := 3000000; v_food := 3000000;
-    v_items := '{"hero_recruit_ticket": 10, "hero_skill_book": 5, "speedup_3h": 4}'::jsonb;
+    v_bullion := 0; v_cash := 60000; v_food := 60000;
+    v_items := '{"hero_recruit_ticket": 6, "hero_skill_book": 2, "speedup_3h": 2}'::jsonb;
   ELSE
-    v_bullion := 0; v_cash := 5000000; v_food := 5000000;
-    v_items := '{"hero_recruit_ticket": 20, "hero_shard_generic": 40, "speedup_3h": 8}'::jsonb;
+    v_bullion := 0; v_cash := 80000; v_food := 80000;
+    v_items := '{"hero_recruit_ticket": 10, "hero_shard_generic": 15, "speedup_3h": 3}'::jsonb;
   END IF;
 
   INSERT INTO public.player_chapter_completions (user_id, chapter_no)
