@@ -1003,19 +1003,23 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                                 const SizedBox(height: 6),
                                 Row(
                                   children: <Widget>[
-                                    Text(
-                                      isArabic
-                                          ? 'التكلفة: $bookCost كتاب مهارة'
-                                          : 'Cost: $bookCost Skill Books',
-                                      style: TextStyle(
-                                        color: canAfford
-                                            ? const Color(0xFF86EFAC)
-                                            : const Color(0xFFFCA5A5),
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
+                                    Expanded(
+                                      child: Text(
+                                        isArabic
+                                            ? 'التكلفة: $bookCost كتاب مهارة'
+                                            : 'Cost: $bookCost Skill Books',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: canAfford
+                                              ? const Color(0xFF86EFAC)
+                                              : const Color(0xFFFCA5A5),
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                    const Spacer(),
+                                    const SizedBox(width: 8),
                                     ElevatedButton(
                                       key: Key('hero_skill_upgrade_btn_$i'),
                                       onPressed: heroState.isMutating
@@ -1052,10 +1056,12 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
                                             ? const Color(0xFF1A1104)
                                             : Colors.white60,
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
+                                          horizontal: 10,
                                           vertical: 4,
                                         ),
-                                        minimumSize: const Size(66, 28),
+                                        minimumSize: const Size(62, 28),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       child: Text(
                                         isArabic ? 'ترقية' : 'Upgrade',
