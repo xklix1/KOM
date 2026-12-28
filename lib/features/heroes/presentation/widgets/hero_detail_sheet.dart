@@ -843,80 +843,249 @@ class _HeroDetailSheetState extends ConsumerState<HeroDetailSheet> {
       1 => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            for (int i = 0; i < def.skills.length; i++) ...<Widget>[
-              Container(
-                key: Key('hero_skill_node_$i'),
-                margin: EdgeInsets.only(
-                  bottom: i == def.skills.length - 1 ? 0 : 8,
+            // Owned Hero Skill Books Header Strip
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF132238),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.goldPrimary.withValues(alpha: 0.7),
                 ),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF172338),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: i == 0
-                        ? AppColors.neonTechAccent.withValues(alpha: 0.75)
-                        : const Color(0xFF2C4468),
+              ),
+              child: Row(
+                children: <Widget>[
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Image.asset(
+                      'assets/images/bag/hero_skill_book.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        LucideIcons.bookOpen,
+                        color: AppColors.goldBright,
+                        size: 18,
+                      ),
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: i == 0
-                              ? AppColors.neonTechAccent
-                              : AppColors.goldBright,
-                          width: 1.5,
-                        ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isArabic
+                          ? 'كتب تطوير المهارات المتوفرة'
+                          : 'Available Skill Books',
+                      style: const TextStyle(
+                        color: Color(0xFFD5E4F7),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
                       ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          _heroSkillAsset(def, i),
-                          fit: BoxFit.cover,
-                          errorBuilder:
-                              (BuildContext _, Object _, StackTrace? _) =>
+                    ),
+                  ),
+                  Text(
+                    '${heroState.skillBooks}',
+                    style: const TextStyle(
+                      color: AppColors.goldBright,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (int i = 0; i < def.skills.length; i++) ...<Widget>[
+              Builder(
+                builder: (BuildContext context) {
+                  final HeroSkillSpec skill = def.skills[i];
+                  final int skillLv = owned?.skillLevelFor(skill.key) ?? 1;
+                  final bool isMaxSkill = skillLv >= HeroCatalog.maxSkillLevel;
+                  final int bookCost = skillLv * 2;
+                  final bool canAfford =
+                      isUnlocked &&
+                      !isMaxSkill &&
+                      (heroState.skillBooks >= bookCost || shards >= bookCost);
+
+                  return Container(
+                    key: Key('hero_skill_node_$i'),
+                    margin: EdgeInsets.only(
+                      bottom: i == def.skills.length - 1 ? 0 : 8,
+                    ),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF172338),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: i == 0
+                            ? AppColors.neonTechAccent.withValues(alpha: 0.75)
+                            : const Color(0xFF2C4468),
+                      ),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: i == 0
+                                  ? AppColors.neonTechAccent
+                                  : AppColors.goldBright,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              _heroSkillAsset(def, i),
+                              fit: BoxFit.cover,
+                              errorBuilder: (
+                                BuildContext _,
+                                Object _,
+                                StackTrace? _,
+                              ) =>
                                   Icon(
-                            i == 0 ? LucideIcons.sparkles : def.icon,
-                            color: i == 0
-                                ? AppColors.neonTechAccent
-                                : AppColors.goldBright,
-                            size: 20,
+                                i == 0 ? LucideIcons.sparkles : def.icon,
+                                color: i == 0
+                                    ? AppColors.neonTechAccent
+                                    : AppColors.goldBright,
+                                size: 20,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            isArabic
-                                ? def.skills[i].nameAr
-                                : def.skills[i].nameEn,
-                            style: textTheme.labelLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      isArabic ? skill.nameAr : skill.nameEn,
+                                      style: textTheme.labelLarge?.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0B1424),
+                                      borderRadius: BorderRadius.circular(99),
+                                      border: Border.all(
+                                        color: AppColors.goldPrimary,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Lv.$skillLv/${HeroCatalog.maxSkillLevel}',
+                                      style: const TextStyle(
+                                        color: AppColors.goldBright,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isArabic ? skill.descAr : skill.descEn,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              if (isUnlocked && !isMaxSkill) ...<Widget>[
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: <Widget>[
+                                    Text(
+                                      isArabic
+                                          ? 'التكلفة: $bookCost كتاب مهارة'
+                                          : 'Cost: $bookCost Skill Books',
+                                      style: TextStyle(
+                                        color: canAfford
+                                            ? const Color(0xFF86EFAC)
+                                            : const Color(0xFFFCA5A5),
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    ElevatedButton(
+                                      key: Key('hero_skill_upgrade_btn_$i'),
+                                      onPressed: heroState.isMutating
+                                          ? null
+                                          : () async {
+                                              final bool ok = await ref
+                                                  .read(
+                                                    heroControllerProvider
+                                                        .notifier,
+                                                  )
+                                                  .upgradeHeroSkill(
+                                                    heroKey: def.heroKey,
+                                                    skillKey: skill.key,
+                                                  );
+                                              if (!context.mounted) return;
+                                              final HeroesState latest = ref
+                                                  .read(heroControllerProvider);
+                                              final String msg = ok
+                                                  ? (latest.feedbackMessage ??
+                                                      'تمت ترقية المهارة بنجاح!')
+                                                  : (latest.errorMessage ??
+                                                      'تحتاج $bookCost كتاب مهارة للترقية.');
+                                              ScaffoldMessenger.of(context)
+                                                ..hideCurrentSnackBar()
+                                                ..showSnackBar(
+                                                  SnackBar(content: Text(msg)),
+                                                );
+                                            },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: canAfford
+                                            ? AppColors.goldPrimary
+                                            : const Color(0xFF28354B),
+                                        foregroundColor: canAfford
+                                            ? const Color(0xFF1A1104)
+                                            : Colors.white60,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 4,
+                                        ),
+                                        minimumSize: const Size(66, 28),
+                                      ),
+                                      child: Text(
+                                        isArabic ? 'ترقية' : 'Upgrade',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ] else if (isMaxSkill)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    isArabic ? 'المستوى الأقصى ✓' : 'MAX LEVEL ✓',
+                                    style: const TextStyle(
+                                      color: Color(0xFF4ADE80),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isArabic
-                                ? def.skills[i].descAr
-                                : def.skills[i].descEn,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ],
           ],

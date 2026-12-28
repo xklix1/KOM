@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kom/core/audio/sound_service.dart';
 import 'package:kom/core/utils/uuid_generator.dart';
+import 'package:kom/features/bag/application/bag_controller.dart';
 import 'package:kom/features/boot/domain/boot_models.dart';
 import 'package:kom/features/gear/data/gear_repository.dart';
 import 'package:kom/features/gear/domain/gear_catalog.dart';
@@ -13,10 +15,12 @@ class GearController extends StateNotifier<GearState> {
   GearController({
     required this._repository,
     this._onProfileUpdated,
+    this._onBagChanged,
   }) : super(const GearState());
 
   final GearRepository? _repository;
   final ValueChanged<PlayerProfile>? _onProfileUpdated;
+  final VoidCallback? _onBagChanged;
 
   StreamSubscription<void>? _gearSubscription;
   String? _activeUserId;
@@ -153,16 +157,23 @@ class GearController extends StateNotifier<GearState> {
       );
       state = state.copyWith(isMutating: false, clearMutatingSlot: true);
       _onProfileUpdated?.call(snapshot.profile);
+      _onBagChanged?.call();
       return true;
     } on GearActionException catch (error) {
       if (!mounted) {
         return false;
       }
+      if (error.message.contains('INSUFFICIENT_GEAR_MATERIALS')) {
+        _onBagChanged?.call();
+      }
+      final String cleanMsg = error.message.contains('INSUFFICIENT_GEAR_MATERIALS')
+          ? 'لا تملك مواد تطوير عتاد كافية — يمكنك الحصول عليها من مهاجمة المتمردين أو المتجر.'
+          : error.message;
       state = state.copyWith(
         isMutating: false,
         clearMutatingSlot: true,
         isOffline: error.isOffline,
-        errorMessage: error.message,
+        errorMessage: cleanMsg,
       );
       return false;
     } on Object catch (error) {
@@ -209,16 +220,23 @@ class GearController extends StateNotifier<GearState> {
       );
       state = state.copyWith(isMutating: false, clearMutatingSlot: true);
       _onProfileUpdated?.call(snapshot.profile);
+      _onBagChanged?.call();
       return true;
     } on GearActionException catch (error) {
       if (!mounted) {
         return false;
       }
+      if (error.message.contains('INSUFFICIENT_GEAR_MATERIALS')) {
+        _onBagChanged?.call();
+      }
+      final String cleanMsg = error.message.contains('INSUFFICIENT_GEAR_MATERIALS')
+          ? 'لا تملك مواد تطوير عتاد كافية — يمكنك الحصول عليها من مهاجمة المتمردين أو المتجر.'
+          : error.message;
       state = state.copyWith(
         isMutating: false,
         clearMutatingSlot: true,
         isOffline: error.isOffline,
-        errorMessage: error.message,
+        errorMessage: cleanMsg,
       );
       return false;
     }
@@ -305,16 +323,23 @@ class GearController extends StateNotifier<GearState> {
       );
       state = state.copyWith(isMutating: false, clearMutatingSlot: true);
       _onProfileUpdated?.call(snapshot.profile);
+      _onBagChanged?.call();
       return true;
     } on GearActionException catch (error) {
       if (!mounted) {
         return false;
       }
+      if (error.message.contains('INSUFFICIENT_GEAR_MATERIALS')) {
+        _onBagChanged?.call();
+      }
+      final String cleanMsg = error.message.contains('INSUFFICIENT_GEAR_MATERIALS')
+          ? 'لا تملك مواد تطوير عتاد كافية — يمكنك الحصول عليها من مهاجمة المتمردين أو المتجر.'
+          : error.message;
       state = state.copyWith(
         isMutating: false,
         clearMutatingSlot: true,
         isOffline: error.isOffline,
-        errorMessage: error.message,
+        errorMessage: cleanMsg,
       );
       return false;
     }
@@ -354,16 +379,23 @@ class GearController extends StateNotifier<GearState> {
       );
       state = state.copyWith(isMutating: false, clearMutatingSlot: true);
       _onProfileUpdated?.call(snapshot.profile);
+      _onBagChanged?.call();
       return true;
     } on GearActionException catch (error) {
       if (!mounted) {
         return false;
       }
+      if (error.message.contains('INSUFFICIENT_GEAR_MATERIALS')) {
+        _onBagChanged?.call();
+      }
+      final String cleanMsg = error.message.contains('INSUFFICIENT_GEAR_MATERIALS')
+          ? 'لا تملك مواد تطوير عتاد كافية — يمكنك الحصول عليها من مهاجمة المتمردين أو المتجر.'
+          : error.message;
       state = state.copyWith(
         isMutating: false,
         clearMutatingSlot: true,
         isOffline: error.isOffline,
-        errorMessage: error.message,
+        errorMessage: cleanMsg,
       );
       return false;
     }
@@ -532,6 +564,9 @@ final StateNotifierProvider<GearController, GearState> gearControllerProvider =
       repository: ref.watch(gearRepositoryProvider),
       onProfileUpdated: (PlayerProfile profile) {
         ref.read(hqControllerProvider.notifier).applyServerProfile(profile);
+      },
+      onBagChanged: () {
+        unawaited(ref.read(bagControllerProvider.notifier).refreshBag());
       },
     );
   },
